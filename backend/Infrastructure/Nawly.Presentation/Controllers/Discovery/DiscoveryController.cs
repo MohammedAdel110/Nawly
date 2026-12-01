@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Nawly.Abstraction.IServices.Catalog;
 using Nawly.Abstraction.IServices.Geography;
 using Nawly.Abstraction.IServices.Promotion;
@@ -9,7 +10,11 @@ using Nawly.Abstraction.IServices.Store;
 using Nawly.Shared.Common.Params.Catalog;
 using Nawly.Shared.Common.Params.Review;
 using Nawly.Shared.Common.Params.Store;
+using Nawly.Shared.Common.Results;
+using Nawly.Shared.DTOs.Catalog;
 using Nawly.Shared.DTOs.Store;
+using Nawly.Shared.EnumHelper.StoreEnums;
+using Nawly.Shared.EnumHelper.SupportEnums;
 
 namespace Nawly.Presentation.Controllers.Discovery;
 
@@ -57,6 +62,7 @@ public sealed class DiscoveryController(
     [HttpGet("stores")]
     public async Task<IActionResult> SearchStores([FromQuery] StoreQueryParams queryParams, CancellationToken ct)
     {
+        queryParams.Status ??= StoreStatus.Active;
         var result = await storeService.SearchStoresAsync(queryParams, ct);
         return HandleResult(result);
     }
@@ -66,6 +72,9 @@ public sealed class DiscoveryController(
     public async Task<IActionResult> GetStoreBySlug(string slug, CancellationToken ct)
     {
         var result = await storeService.GetStoreBySlugAsync(slug, ct);
+        if (result.IsSuccess && result.Value.Status != StoreStatus.Active)
+            return HandleResult(Result.Failure<StoreDetailsDto>(Error.NotFound("store.not_found", "Store not found.")));
+
         return HandleResult(result);
     }
 
@@ -74,6 +83,9 @@ public sealed class DiscoveryController(
     public async Task<IActionResult> GetStoreById(Guid storeId, CancellationToken ct)
     {
         var result = await storeService.GetStoreByIdAsync(storeId, ct);
+        if (result.IsSuccess && result.Value.Status != StoreStatus.Active)
+            return HandleResult(Result.Failure<StoreDetailsDto>(Error.NotFound("store.not_found", "Store not found.")));
+
         return HandleResult(result);
     }
 
@@ -81,6 +93,10 @@ public sealed class DiscoveryController(
     [HttpGet("stores/{storeId:guid}/menu")]
     public async Task<IActionResult> GetStoreMenu(Guid storeId, CancellationToken ct)
     {
+        var storeCheck = await storeService.GetStoreByIdAsync(storeId, ct);
+        if (storeCheck.IsFailure || storeCheck.Value.Status != StoreStatus.Active)
+            return HandleResult(Result.Failure<StoreMenuDto>(Error.NotFound("store.not_found", "Store not found.")));
+
         var result = await catalogService.GetStoreMenuAsync(storeId, includeUnavailable: false, ct);
         return HandleResult(result);
     }
@@ -90,6 +106,7 @@ public sealed class DiscoveryController(
     public async Task<IActionResult> GetStoreReviews(Guid storeId, [FromQuery] ReviewQueryParams queryParams, CancellationToken ct)
     {
         queryParams.StoreId = storeId;
+        queryParams.Status = ReviewStatus.Visible;
         var result = await reviewService.GetReviewsAsync(queryParams, ct);
         return HandleResult(result);
     }
@@ -103,6 +120,7 @@ public sealed class DiscoveryController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth-login")]
     [HttpPost("stores/apply")]
     public async Task<IActionResult> ApplyStore([FromBody] ApplyStoreDto request, CancellationToken ct)
     {

@@ -5,27 +5,46 @@ namespace Nawly.Services.Mapping.DeliveryMapping;
 
 public static class DeliveryMappingExtensions
 {
-    public static DeliveryDto ToDto(this Delivery delivery) => new(
-        delivery.Id,
-        delivery.OrderId,
-        delivery.Order?.OrderNumber ?? string.Empty,
-        delivery.CourierId,
-        delivery.Courier?.User?.FullName,
-        delivery.Courier?.User?.PhoneNumber,
-        delivery.Status,
-        delivery.DistanceKm,
-        delivery.CourierPayout,
-        delivery.CodAmount,
-        delivery.CodCollectedAmount,
-        delivery.AssignedAt,
-        delivery.ArrivedStoreAt,
-        delivery.PickedUpAt,
-        delivery.ArrivedCustomerAt,
-        delivery.DeliveredAt,
-        delivery.FailedAt,
-        delivery.FailureReasonCode,
-        delivery.FailureNote,
-        delivery.ProofPhotoRef);
+    public static DeliveryDto ToDto(this Delivery delivery, bool isAdminViewer = false)
+    {
+        var order = delivery.Order;
+        var store = order?.Store;
+        var maskCustomerPii = !isAdminViewer && delivery.IsTerminal;
+
+        return new DeliveryDto(
+            delivery.Id,
+            delivery.OrderId,
+            order?.OrderNumber ?? string.Empty,
+            delivery.CourierId,
+            delivery.Courier?.User?.FullName,
+            delivery.Courier?.User?.PhoneNumber,
+            delivery.Status,
+            delivery.DistanceKm,
+            delivery.CourierPayout,
+            delivery.CodAmount,
+            delivery.CodCollectedAmount,
+            delivery.AssignedAt,
+            delivery.ArrivedStoreAt,
+            delivery.PickedUpAt,
+            delivery.ArrivedCustomerAt,
+            delivery.DeliveredAt,
+            delivery.FailedAt,
+            delivery.FailureReasonCode,
+            delivery.FailureNote,
+            delivery.ProofPhotoRef,
+            store?.Name,
+            store?.NameAr,
+            store?.AddressText,
+            store?.Phone,
+            order?.CustomerName,
+            maskCustomerPii ? null : order?.CustomerPhone,
+            order?.AreaName,
+            maskCustomerPii ? order?.AreaName : order?.AddressDescription,
+            store?.Latitude,
+            store?.Longitude,
+            maskCustomerPii ? null : order?.Latitude,
+            maskCustomerPii ? null : order?.Longitude);
+    }
 
     public static DeliveryOfferDto ToDto(this DeliveryOffer offer)
     {

@@ -1,3 +1,5 @@
+using Nawly.Shared.Common.Pagination;
+using Nawly.Shared.Common.Params.Delivery;
 using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Admin;
 using Nawly.Shared.DTOs.Delivery;
@@ -12,6 +14,9 @@ public interface IDeliveryService
     Task<Result<DeliveryDto>> AcceptOfferAsync(Guid courierUserId, Guid offerId, CancellationToken ct = default);
     Task<Result> DeclineOfferAsync(Guid courierUserId, Guid offerId, CancellationToken ct = default);
     Task<Result<DeliveryDto?>> GetActiveDeliveryForCourierAsync(Guid courierUserId, CancellationToken ct = default);
+    Task<Result<DeliveryDto>> GetDeliveryByIdForCourierAsync(Guid courierUserId, Guid deliveryId, CancellationToken ct = default);
+    Task<Result<PaginationResponse<DeliveryDto>>> SearchDeliveriesForCourierAsync(Guid courierUserId, DeliveryQueryParams queryParams, CancellationToken ct = default);
+    Task<Result<PaginationResponse<DeliveryDto>>> SearchDeliveriesAsync(DeliveryQueryParams queryParams, CancellationToken ct = default);
     Task<Result<DeliveryDto>> MarkArrivedAtStoreAsync(Guid courierUserId, Guid deliveryId, CancellationToken ct = default);
     Task<Result<DeliveryDto>> MarkPickedUpAsync(Guid courierUserId, Guid deliveryId, CancellationToken ct = default);
     Task<Result<DeliveryDto>> MarkArrivedAtCustomerAsync(Guid courierUserId, Guid deliveryId, CancellationToken ct = default);

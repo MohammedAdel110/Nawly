@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Cart;
 using Nawly.Abstraction.IServices.Pricing;
@@ -8,6 +9,7 @@ using Nawly.Domain.ValueObjects;
 using Nawly.Services.Mapping.CartMapping;
 using Nawly.Services.Specifications.CatalogSpec;
 using Nawly.Services.Specifications.OrderSpec;
+using Nawly.Shared.Common.Configuration;
 using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Cart;
 using Nawly.Shared.EnumHelper.OrderEnums;
@@ -21,9 +23,9 @@ public sealed class CartService(
     IUnitOfWork unitOfWork,
     IPricingPolicy pricingPolicy,
     IPromotionService promotionService,
-    IClock clock) : ICartService
+    IClock clock,
+    IOptions<NawlyOperationalOptions> operationalOptions) : ICartService
 {
-    private const decimal DefaultNewAccountCodLimit = 400m;
 
     public async Task<Result<CartDto?>> GetActiveCartAsync(Guid userId, CancellationToken ct = default)
     {
@@ -47,15 +49,12 @@ public sealed class CartService(
         if (product is null || !product.IsOrderable)
             return Result.Failure<CartDto>(Error.NotFound("cart.product_unavailable", "Product is not available."));
 
-        var validOptionIds = product.OptionGroups
-            .Where(g => !g.IsDeleted)
-            .SelectMany(g => g.Options)
-            .Where(o => !o.IsDeleted && o.IsAvailable)
-            .Select(o => o.Id)
-            .ToHashSet();
+        if (product.StockQuantity.HasValue && product.StockQuantity.Value < request.Quantity)
+            return Result.Failure<CartDto>(Error.Unprocessable("cart.insufficient_stock", $"Only {product.StockQuantity.Value} left of {product.Name}."));
 
-        if (request.SelectedOptionIds.Any(id => !validOptionIds.Contains(id)))
-            return Result.Failure<CartDto>(Error.Validation("cart.invalid_option", "One or more selected options are unavailable."));
+        var optionValidation = product.ValidateSelectedOptions(request.SelectedOptionIds);
+        if (optionValidation.IsFailure)
+            return Result.Failure<CartDto>(optionValidation.Error);
 
         var customer = await ServiceHelpers.ResolveOrCreateCustomerProfileAsync(unitOfWork, userId, ct);
         var cartRepo = unitOfWork.GetRepository<CartEntity, Guid>();
@@ -173,7 +172,18 @@ public sealed class CartService(
         foreach (var item in cart.Items.Where(i => !i.IsDeleted))
         {
             if (item.Product is null || !item.Product.IsOrderable)
+            {
                 violations.Add(new QuoteViolationDto("cart.item_unavailable", $"{item.Product?.Name ?? "Item"} is unavailable.", item.ProductId));
+                continue;
+            }
+
+            if (item.Product.StockQuantity.HasValue && item.Product.StockQuantity.Value < item.Quantity)
+                violations.Add(new QuoteViolationDto("cart.insufficient_stock", $"Only {item.Product.StockQuantity.Value} left of {item.Product.Name}.", item.ProductId));
+
+            var selectedIds = item.Options.Where(o => !o.IsDeleted).Select(o => o.ProductOptionId).ToList();
+            var optCheck = item.Product.ValidateSelectedOptions(selectedIds);
+            if (optCheck.IsFailure)
+                violations.Add(new QuoteViolationDto(optCheck.Error.Code, optCheck.Error.Message, item.ProductId));
         }
 
         var mapped = cart.ToDto();
@@ -219,6 +229,9 @@ public sealed class CartService(
                     var addrPt = address.GetGeoPoint();
                     if (storePt is not null && addrPt is not null)
                         distanceKm = storePt.HaversineDistanceKm(addrPt);
+
+                    if (addrPt is not null && !Geography.GeographyService.IsPointWithinZonePolygon(zone.PolygonGeoJson, addrPt.Latitude, addrPt.Longitude))
+                        violations.Add(new QuoteViolationDto("address.outside_zone_polygon", "Address coordinates fall outside the configured delivery zone boundary."));
                 }
             }
         }
@@ -245,7 +258,7 @@ public sealed class CartService(
                 discountAmount = couponResult.Value.DiscountAmount;
                 couponApplied = true;
                 appliedCode = couponResult.Value.Code;
-                isFreeDeliveryCoupon = preCouponDeliveryFee > 0m && discountAmount == preCouponDeliveryFee;
+                isFreeDeliveryCoupon = couponResult.Value.CouponType == Shared.EnumHelper.PromotionEnums.CouponType.FreeDelivery;
             }
             else
             {
@@ -275,7 +288,11 @@ public sealed class CartService(
             if (customer.IsCodBlocked)
                 violations.Add(new QuoteViolationDto("checkout.cod_blocked", "Cash on Delivery is unavailable for this account."));
 
-            var codCap = await ServiceHelpers.GetDecimalSettingAsync(unitOfWork, "Checkout:NewAccountCodLimitEgp", DefaultNewAccountCodLimit, ct);
+            var codCap = await ServiceHelpers.GetDecimalSettingAsync(
+                unitOfWork,
+                "Checkout:NewAccountCodLimitEgp",
+                operationalOptions.Value.NewAccountCodLimitEgp,
+                ct);
             if (customer.IsNewAccountForCodCap() && quote.Total > codCap)
                 violations.Add(new QuoteViolationDto("checkout.cod_limit_exceeded", $"New accounts are capped at {codCap:0.00} EGP for Cash on Delivery."));
         }

@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Identity;
 using Nawly.Abstraction.IServices.Auth;
+using Nawly.Abstraction.IServices.Notification;
 using Nawly.Abstraction.IServices.Store;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
 using Nawly.Domain.Models.Catalog;
@@ -15,6 +17,7 @@ using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Store;
 using Nawly.Shared.EnumHelper.OrderEnums;
 using Nawly.Shared.EnumHelper.StoreEnums;
+using Nawly.Shared.EnumHelper.UserEnums;
 using OrderEntity = Nawly.Domain.Models.Ordering.Order;
 using StoreEntity = Nawly.Domain.Models.Catalog.Store;
 
@@ -22,7 +25,9 @@ namespace Nawly.Services.ServicesImplementation.Store;
 
 public sealed class StoreService(
     IUnitOfWork unitOfWork,
-    IClock clock) : IStoreService
+    UserManager<AppUser> userManager,
+    IClock clock,
+    IRealtimeNotifier realtimeNotifier) : IStoreService
 {
     public async Task<Result<PaginationResponse<StoreSummaryDto>>> SearchStoresAsync(
         StoreQueryParams queryParams,
@@ -152,11 +157,20 @@ public sealed class StoreService(
             PhoneNumber = ownerPhone.Value,
             PhoneNumberConfirmed = true,
             UserName = ownerPhone.Value,
-            NormalizedUserName = ownerPhone.Value.ToUpperInvariant(),
-            SecurityStamp = Guid.NewGuid().ToString("N"),
+            Status = UserStatus.Active,
             CreatedAt = clock.UtcNow
         };
-        owner.PasswordHash = ServiceHelpers.HashPassword(owner, request.OwnerPassword);
+
+        var createOwner = await userManager.CreateAsync(owner, request.OwnerPassword);
+        if (!createOwner.Succeeded)
+        {
+            return Result.Failure<StoreDetailsDto>(
+                Error.Validation(
+                    "store.owner_creation_failed",
+                    string.Join("; ", createOwner.Errors.Select(e => e.Description))));
+        }
+
+        await userManager.AddToRoleAsync(owner, RoleNames.StoreOwner);
 
         var store = new StoreEntity
         {
@@ -188,11 +202,11 @@ public sealed class StoreService(
         {
             StoreId = store.Id,
             UserId = owner.Id,
+            User = owner,
             StoreRole = StoreRole.Owner,
             IsActive = true
         });
 
-        await userRepo.AddAsync(owner, ct);
         await unitOfWork.GetRepository<StoreEntity, Guid>().AddAsync(store, ct);
         await unitOfWork.SaveChangesAsync(ct);
 
@@ -226,6 +240,34 @@ public sealed class StoreService(
         store.DefaultPrepMinutes = request.DefaultPrepMinutes;
         store.BusyExtraMinutes = request.BusyExtraMinutes;
         store.IsAcceptingOrders = request.IsAcceptingOrders;
+        if (request.LogoRef is not null)
+            store.LogoRef = string.IsNullOrWhiteSpace(request.LogoRef) ? null : request.LogoRef.Trim();
+        if (request.CoverRef is not null)
+            store.CoverRef = string.IsNullOrWhiteSpace(request.CoverRef) ? null : request.CoverRef.Trim();
+
+        if (request.DeliveryZoneIds is not null)
+        {
+            var zoneRepo = unitOfWork.GetRepository<StoreDeliveryZone, Guid>();
+            foreach (var existingZone in store.DeliveryZones.Where(dz => !dz.IsDeleted))
+            {
+                existingZone.IsDeleted = true;
+                existingZone.DeletedAt = clock.UtcNow;
+                zoneRepo.Update(existingZone);
+            }
+
+            foreach (var zoneId in request.DeliveryZoneIds.Distinct())
+            {
+                var createdZone = new StoreDeliveryZone
+                {
+                    StoreId = store.Id,
+                    ZoneId = zoneId,
+                    CreatedAt = clock.UtcNow
+                };
+                store.DeliveryZones.Add(createdZone);
+                await zoneRepo.AddAsync(createdZone, ct);
+            }
+        }
+
         store.UpdatedBy = actorUserId.ToString();
         store.UpdatedAt = clock.UtcNow;
         store.RefreshNormalizedSearchText();
@@ -233,7 +275,14 @@ public sealed class StoreService(
         repo.Update(store);
         await unitOfWork.SaveChangesAsync(ct);
 
-        return Result.Success(store.ToDetailsDto(clock.CairoLocalTime, clock.CairoDayOfWeek, clock.UtcNow));
+        var now = clock.UtcNow;
+        var cairoTime = clock.CairoLocalTime;
+        var cairoDay = clock.CairoDayOfWeek;
+        await realtimeNotifier.NotifyStoreAvailabilityChangedAsync(
+            store.ToAvailabilityChangedDto(cairoTime, cairoDay, now),
+            ct);
+
+        return Result.Success(store.ToDetailsDto(cairoTime, cairoDay, now));
     }
 
     public async Task<Result> UpdateOpeningHoursAsync(
@@ -257,7 +306,7 @@ public sealed class StoreService(
 
         foreach (var h in hours)
         {
-            await hourRepo.AddAsync(new StoreOpeningHour
+            var createdHour = new StoreOpeningHour
             {
                 StoreId = store.Id,
                 DayOfWeek = h.DayOfWeek,
@@ -265,13 +314,20 @@ public sealed class StoreService(
                 ClosesAt = h.ClosesAt,
                 CrossesMidnight = h.CrossesMidnight,
                 CreatedAt = clock.UtcNow
-            }, ct);
+            };
+            store.OpeningHours.Add(createdHour);
+            await hourRepo.AddAsync(createdHour, ct);
         }
 
         store.UpdatedBy = actorUserId.ToString();
         store.UpdatedAt = clock.UtcNow;
         repo.Update(store);
         await unitOfWork.SaveChangesAsync(ct);
+
+        await realtimeNotifier.NotifyStoreAvailabilityChangedAsync(
+            store.ToAvailabilityChangedDto(clock.CairoLocalTime, clock.CairoDayOfWeek, clock.UtcNow),
+            ct);
+
         return Result.Success();
     }
 
@@ -282,7 +338,7 @@ public sealed class StoreService(
         CancellationToken ct = default)
     {
         var repo = unitOfWork.GetRepository<StoreEntity, Guid>();
-        var store = await repo.GetByIdAsync(storeId, ct);
+        var store = await repo.GetByIdWithSpecAsync(new StoreWithDetailsSpecification(storeId, asNoTracking: false), ct);
         if (store is null || store.IsDeleted)
             return Result.Failure(Error.NotFound("store.not_found", "Store not found."));
 
@@ -302,13 +358,18 @@ public sealed class StoreService(
         store.UpdatedAt = clock.UtcNow;
         repo.Update(store);
         await unitOfWork.SaveChangesAsync(ct);
+
+        await realtimeNotifier.NotifyStoreAvailabilityChangedAsync(
+            store.ToAvailabilityChangedDto(clock.CairoLocalTime, clock.CairoDayOfWeek, clock.UtcNow),
+            ct);
+
         return Result.Success();
     }
 
     public async Task<Result> ResumeStoreAsync(Guid storeId, Guid actorUserId, CancellationToken ct = default)
     {
         var repo = unitOfWork.GetRepository<StoreEntity, Guid>();
-        var store = await repo.GetByIdAsync(storeId, ct);
+        var store = await repo.GetByIdWithSpecAsync(new StoreWithDetailsSpecification(storeId, asNoTracking: false), ct);
         if (store is null || store.IsDeleted)
             return Result.Failure(Error.NotFound("store.not_found", "Store not found."));
 
@@ -318,6 +379,11 @@ public sealed class StoreService(
         store.UpdatedAt = clock.UtcNow;
         repo.Update(store);
         await unitOfWork.SaveChangesAsync(ct);
+
+        await realtimeNotifier.NotifyStoreAvailabilityChangedAsync(
+            store.ToAvailabilityChangedDto(clock.CairoLocalTime, clock.CairoDayOfWeek, clock.UtcNow),
+            ct);
+
         return Result.Success();
     }
 
@@ -336,6 +402,9 @@ public sealed class StoreService(
         AddStoreStaffDto request,
         CancellationToken ct = default)
     {
+        if (request.StoreRole == StoreRole.Owner)
+            return Result.Failure<StoreStaffDto>(Error.Validation("store.cannot_assign_owner", "Additional store owners cannot be assigned via staff management."));
+
         if (!PhoneNumber.TryParseEgyptianMobile(request.PhoneNumber, out var phone) || phone is null)
             return Result.Failure<StoreStaffDto>(Error.Validation("store.invalid_phone", "Staff phone must be a valid Egyptian mobile number."));
 
@@ -343,10 +412,29 @@ public sealed class StoreService(
         if (store is null || store.IsDeleted)
             return Result.Failure<StoreStaffDto>(Error.NotFound("store.not_found", "Store not found."));
 
+        var staffRepo = unitOfWork.GetRepository<StoreStaff, Guid>();
         var userRepo = unitOfWork.GetRepository<AppUser, Guid>();
         var user = await userRepo.GetByIdWithSpecAsync(new UserByPhoneSpecification(phone.Value), ct);
 
-        if (user is null)
+        if (user is not null)
+        {
+            var existingRoles = await userManager.GetRolesAsync(user);
+            if (existingRoles.Any(RoleNames.IsAdminRole) || existingRoles.Contains(RoleNames.Courier))
+            {
+                return Result.Failure<StoreStaffDto>(Error.Conflict(
+                    "store.user_role_conflict",
+                    "This phone number is already registered to a non-vendor account."));
+            }
+
+            var otherStoreStaff = await staffRepo.GetByIdWithSpecAsync(new Specifications.AuthSpec.ActiveStoreStaffByUserIdSpecification(user.Id), ct);
+            if (otherStoreStaff is not null && otherStoreStaff.StoreId != storeId)
+            {
+                return Result.Failure<StoreStaffDto>(Error.Conflict(
+                    "store.staff_assigned_other_store",
+                    "This user is already assigned to another store."));
+            }
+        }
+        else
         {
             user = new AppUser
             {
@@ -354,15 +442,22 @@ public sealed class StoreService(
                 PhoneNumber = phone.Value,
                 PhoneNumberConfirmed = true,
                 UserName = phone.Value,
-                NormalizedUserName = phone.Value.ToUpperInvariant(),
-                SecurityStamp = Guid.NewGuid().ToString("N"),
+                Status = UserStatus.Active,
                 CreatedAt = clock.UtcNow
             };
-            user.PasswordHash = ServiceHelpers.HashPassword(user, request.Password);
-            await userRepo.AddAsync(user, ct);
+            var createStaffUser = await userManager.CreateAsync(user, request.Password);
+            if (!createStaffUser.Succeeded)
+            {
+                return Result.Failure<StoreStaffDto>(
+                    Error.Validation(
+                        "store.staff_creation_failed",
+                        string.Join("; ", createStaffUser.Errors.Select(e => e.Description))));
+            }
         }
 
-        var staffRepo = unitOfWork.GetRepository<StoreStaff, Guid>();
+        if (!await userManager.IsInRoleAsync(user, RoleNames.StoreStaff))
+            await userManager.AddToRoleAsync(user, RoleNames.StoreStaff);
+
         var existingStaff = await staffRepo.GetByIdWithSpecAsync(new StoreStaffByUserSpecification(storeId, user.Id), ct);
         if (existingStaff is not null)
             return Result.Failure<StoreStaffDto>(Error.Conflict("store.staff_already_exists", "User is already assigned to this store."));

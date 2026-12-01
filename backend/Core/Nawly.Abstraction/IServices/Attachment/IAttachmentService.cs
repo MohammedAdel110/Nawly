@@ -1,3 +1,4 @@
+using Nawly.Abstraction.IServices.Storage;
 using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Attachment;
 
@@ -14,4 +15,11 @@ public interface IAttachmentService
         CancellationToken ct = default);
 
     Task<Result<string>> GetDownloadUrlAsync(string storageKey, CancellationToken ct = default);
+
+    Task<Result<StoredFileReadResult>> OpenPrivateMediaAsync(
+        string storageKey,
+        long? expiresUnixSeconds,
+        string? signature,
+        bool bypassSignatureForAuthorizedStaff,
+        CancellationToken ct = default);
 }

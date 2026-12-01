@@ -55,18 +55,25 @@ public sealed class CourierProfileConfiguration : IEntityTypeConfiguration<Couri
 {
     public void Configure(EntityTypeBuilder<CourierProfile> builder)
     {
-        builder.ToTable("courier_profiles");
+        builder.ToTable("courier_profiles", t =>
+        {
+            t.HasCheckConstraint("ck_courier_profiles_cash_non_negative", "cash_on_hand >= 0");
+            t.HasCheckConstraint("ck_courier_profiles_max_concurrent_positive", "max_concurrent_deliveries >= 1");
+        });
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Id).ValueGeneratedNever();
         builder.Property(c => c.NationalIdImageRef).IsRequired().HasMaxLength(300);
         builder.Property(c => c.PhotoRef).HasMaxLength(300);
+        builder.Property(c => c.LicensePlate).HasMaxLength(32);
         builder.Property(c => c.CashOnHand).HasPrecision(12, 2);
         builder.Property(c => c.RatingAvg).HasPrecision(5, 2);
         builder.Property(c => c.RejectionReason).HasMaxLength(500);
+        builder.Property(c => c.RowVersion).IsRowVersion();
         builder.Property(c => c.CreatedBy).HasMaxLength(100);
         builder.Property(c => c.UpdatedBy).HasMaxLength(100);
 
         builder.HasIndex(c => c.UserId).IsUnique();
+        builder.HasIndex(c => c.AreaId);
 
         // Partial index targeting only online village couriers for sub-millisecond dispatch queries.
         builder.HasIndex(c => new { c.IsOnline, c.Status, c.LastLocationAt })

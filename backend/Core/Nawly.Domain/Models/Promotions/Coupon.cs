@@ -16,6 +16,7 @@ public class Coupon : BaseGuidEntity
     public DateTimeOffset EndsAt { get; set; }
     public int? UsageLimitTotal { get; set; }
     public int? UsageLimitPerUser { get; set; }
+    public int UsedCount { get; set; }
     public Guid? StoreId { get; set; }
     public CouponFundingSource FundedBy { get; set; } = CouponFundingSource.Platform;
     public bool IsActive { get; set; } = true;
@@ -43,7 +44,8 @@ public class Coupon : BaseGuidEntity
         if (MinOrderAmount.HasValue && subtotal < MinOrderAmount.Value)
             return Result.Failure<decimal>(Error.Unprocessable("coupon.min_order_not_met", $"Minimum order for this coupon is {MinOrderAmount.Value:0.00} EGP."));
 
-        if (UsageLimitTotal.HasValue && totalRedemptions >= UsageLimitTotal.Value)
+        var effectiveTotalRedemptions = Math.Max(UsedCount, totalRedemptions);
+        if (UsageLimitTotal.HasValue && effectiveTotalRedemptions >= UsageLimitTotal.Value)
             return Result.Failure<decimal>(Error.Unprocessable("coupon.usage_limit_reached", "Coupon usage limit has been reached."));
 
         if (UsageLimitPerUser.HasValue && userRedemptions >= UsageLimitPerUser.Value)

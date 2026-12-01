@@ -14,4 +14,7 @@ public sealed record Error(string Code, string Message, int StatusCode = 400)
     public static Error NotFound(string code, string message) => new(code, message, 404);
     public static Error Conflict(string code, string message) => new(code, message, 409);
     public static Error Unprocessable(string code, string message) => new(code, message, 422);
+    public static Error Locked(string code, string message) => new(code, message, 423);
+    public static Error TooManyRequests(string code, string message) => new(code, message, 429);
+    public static Error ServiceUnavailable(string code, string message) => new(code, message, 503);
 }

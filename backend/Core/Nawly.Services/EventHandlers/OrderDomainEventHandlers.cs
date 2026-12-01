@@ -1,12 +1,16 @@
+using Nawly.Abstraction.IServices.Delivery;
 using Nawly.Abstraction.IServices.Finance;
 using Nawly.Abstraction.IServices.Notification;
+using Nawly.Domain.Contracts.SpecificReposPattern;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
 using Nawly.Domain.Events;
 using Nawly.Domain.Models.Identity;
+using Nawly.Services.Specifications.OrderSpec;
 using Nawly.Services.Specifications.PaymentSpec;
 using Nawly.Shared.EnumHelper.NotificationEnums;
 using Nawly.Shared.EnumHelper.OrderEnums;
 using Nawly.Shared.EnumHelper.PaymentEnums;
+using Nawly.Shared.EnumHelper.StoreEnums;
 
 namespace Nawly.Services.EventHandlers;
 
@@ -134,11 +138,33 @@ public sealed class OrderPreparingEventHandler(
 
 public sealed class OrderReadyForPickupEventHandler(
     IUnitOfWork unitOfWork,
+    IOrderRepository orderRepository,
+    IDeliveryService deliveryService,
     IRealtimeNotifier realtimeNotifier,
     INotificationService notificationService) : IDomainEventHandler<OrderReadyForPickupEvent>
 {
-    public Task HandleAsync(OrderReadyForPickupEvent domainEvent, CancellationToken cancellationToken = default)
-        => OrderNotificationHelper.NotifyCustomerAsync(
+    public async Task HandleAsync(OrderReadyForPickupEvent domainEvent, CancellationToken cancellationToken = default)
+    {
+        if (domainEvent.FulfilmentType == FulfilmentType.Delivery)
+        {
+            var order = await orderRepository.GetByIdWithSpecAsync(
+                new OrderWithDetailsSpecification(domainEvent.OrderId, asNoTracking: true),
+                cancellationToken);
+
+            if (order is not null
+                && !order.IsTerminal
+                && order.Store.DeliveryMode == DeliveryMode.PlatformCourier)
+            {
+                var createResult = await deliveryService.CreateForOrderAsync(domainEvent.OrderId, cancellationToken);
+                if (createResult.IsFailure)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed creating delivery for ReadyForPickup order {domainEvent.OrderId}: {createResult.Error.Code} ({createResult.Error.Message}).");
+                }
+            }
+        }
+
+        await OrderNotificationHelper.NotifyCustomerAsync(
             unitOfWork,
             realtimeNotifier,
             notificationService,
@@ -153,6 +179,7 @@ public sealed class OrderReadyForPickupEventHandler(
                 : "Your order is ready and awaiting courier pickup.",
             null,
             cancellationToken);
+    }
 }
 
 public sealed class OrderPickedUpEventHandler(
@@ -224,4 +251,25 @@ public sealed class OrderCancelledEventHandler(
             null,
             cancellationToken);
     }
+}
+
+public sealed class OrderFailedEventHandler(
+    IUnitOfWork unitOfWork,
+    IRealtimeNotifier realtimeNotifier,
+    INotificationService notificationService) : IDomainEventHandler<OrderFailedEvent>
+{
+    public Task HandleAsync(OrderFailedEvent domainEvent, CancellationToken cancellationToken = default)
+        => OrderNotificationHelper.NotifyCustomerAsync(
+            unitOfWork,
+            realtimeNotifier,
+            notificationService,
+            domainEvent.OrderId,
+            domainEvent.CustomerId,
+            domainEvent.StoreId,
+            OrderStatus.Failed,
+            NotificationType.OrderCancelled,
+            "Delivery Failed",
+            domainEvent.Reason ?? "We could not complete delivery of your order.",
+            null,
+            cancellationToken);
 }

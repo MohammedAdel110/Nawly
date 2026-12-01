@@ -10,7 +10,7 @@ public sealed class OutboxProcessorWorker(
     IServiceScopeFactory scopeFactory,
     ILogger<OutboxProcessorWorker> logger) : BackgroundService
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
 
     private static readonly IReadOnlyDictionary<string, Type> DomainEventTypes =
         typeof(IDomainEvent).Assembly
@@ -39,7 +39,7 @@ public sealed class OutboxProcessorWorker(
         }
     }
 
-    private async Task ProcessPendingOutboxMessagesAsync(CancellationToken ct)
+    public async Task ProcessPendingOutboxMessagesAsync(CancellationToken ct, bool bypassGraceWindow = false)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<NawlyDbContext>();
@@ -47,12 +47,41 @@ public sealed class OutboxProcessorWorker(
         var clock = scope.ServiceProvider.GetRequiredService<IClock>();
 
         var now = clock.UtcNow;
-        var graceCutoff = now.AddSeconds(-5);
+        var graceCutoff = bypassGraceWindow ? now : now.AddSeconds(-2);
+        var lockExpiry = now.AddMinutes(2);
+
+        var candidateIds = await dbContext.OutboxMessages
+            .AsNoTracking()
+            .Where(m => !m.IsDeleted
+                && m.ProcessedAt == null
+                && (m.LockedUntil == null || m.LockedUntil <= now)
+                && m.OccurredAt <= graceCutoff
+                && m.Attempts < 5)
+            .OrderBy(m => m.OccurredAt)
+            .Select(m => m.Id)
+            .Take(25)
+            .ToListAsync(ct);
+
+        if (candidateIds.Count == 0)
+            return;
+
+        if (dbContext.Database.IsRelational())
+        {
+            var claimed = await dbContext.OutboxMessages
+                .Where(m => candidateIds.Contains(m.Id)
+                    && m.ProcessedAt == null
+                    && (m.LockedUntil == null || m.LockedUntil <= now))
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(m => m.LockedUntil, lockExpiry),
+                    ct);
+
+            if (claimed == 0)
+                return;
+        }
 
         var messages = await dbContext.OutboxMessages
-            .Where(m => !m.IsDeleted && m.ProcessedAt == null && m.OccurredAt <= graceCutoff && m.Attempts < 5)
+            .Where(m => candidateIds.Contains(m.Id) && m.ProcessedAt == null)
             .OrderBy(m => m.OccurredAt)
-            .Take(25)
             .ToListAsync(ct);
 
         if (messages.Count == 0)
@@ -81,6 +110,7 @@ public sealed class OutboxProcessorWorker(
                 if (message.ProcessedAt is null)
                 {
                     message.ProcessedAt = clock.UtcNow;
+                    message.LockedUntil = null;
                     message.Attempts += 1;
                     message.Error = null;
                 }
@@ -89,6 +119,7 @@ public sealed class OutboxProcessorWorker(
             {
                 logger.LogWarning(ex, "Failed processing OutboxMessage {MessageId} ({Type}).", message.Id, message.Type);
                 message.Attempts += 1;
+                message.LockedUntil = clock.UtcNow.AddSeconds(Math.Min(300, 15 * message.Attempts));
                 message.Error = ex.Message.Length > 1000 ? ex.Message[..1000] : ex.Message;
             }
         }

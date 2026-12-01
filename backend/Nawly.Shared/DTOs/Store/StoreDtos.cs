@@ -19,7 +19,8 @@ public sealed record StoreSummaryDto(
     decimal RatingAvg,
     int RatingCount,
     bool IsOpenNow,
-    DeliveryMode DeliveryMode);
+    DeliveryMode DeliveryMode,
+    StoreStatus Status = StoreStatus.Active);
 
 public sealed record StoreDetailsDto(
     Guid Id,
@@ -48,7 +49,9 @@ public sealed record StoreDetailsDto(
     int BusyExtraMinutes,
     decimal RatingAvg,
     int RatingCount,
-    IReadOnlyList<StoreOpeningHourDto> OpeningHours);
+    IReadOnlyList<StoreOpeningHourDto> OpeningHours,
+    IReadOnlyList<Guid>? DeliveryZoneIds = null,
+    string? RejectionReason = null);
 
 public sealed record StoreOpeningHourDto(DayOfWeek DayOfWeek, TimeOnly OpensAt, TimeOnly ClosesAt, bool CrossesMidnight);
 
@@ -84,7 +87,10 @@ public sealed record UpdateStoreSettingsDto(
     decimal MinOrderAmount,
     int DefaultPrepMinutes,
     int BusyExtraMinutes,
-    bool IsAcceptingOrders);
+    bool IsAcceptingOrders,
+    string? LogoRef = null,
+    string? CoverRef = null,
+    IReadOnlyList<Guid>? DeliveryZoneIds = null);
 
 public sealed record PauseStoreDto(int? DurationMinutes, bool UntilTomorrow = false);
 
@@ -99,3 +105,17 @@ public sealed record StoreDashboardDto(
     int DefaultPrepMinutes,
     bool IsAcceptingOrders,
     DateTimeOffset? PausedUntil);
+
+public sealed record StoreAvailabilityChangedDto(
+    Guid StoreId,
+    string Slug,
+    StoreStatus Status,
+    bool IsAcceptingOrders,
+    bool IsOpenNow,
+    DateTimeOffset? PausedUntil,
+    int DefaultPrepMinutes,
+    int BusyExtraMinutes,
+    decimal MinOrderAmount,
+    DeliveryMode DeliveryMode,
+    StoreSummaryDto Summary,
+    DateTimeOffset UpdatedAt);

@@ -8,7 +8,10 @@ public sealed class DeliveryConfiguration : IEntityTypeConfiguration<Domain.Mode
 {
     public void Configure(EntityTypeBuilder<Domain.Models.Delivery.Delivery> builder)
     {
-        builder.ToTable("deliveries");
+        builder.ToTable("deliveries", t =>
+        {
+            t.HasCheckConstraint("ck_deliveries_amounts_non_negative", "courier_payout >= 0 AND cod_amount >= 0 AND pin_attempts >= 0");
+        });
         builder.HasKey(d => d.Id);
         builder.Property(d => d.Id).ValueGeneratedNever();
         builder.Property(d => d.CourierPayout).HasPrecision(12, 2);

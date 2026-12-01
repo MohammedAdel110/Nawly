@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nawly.Abstraction.IServices.Payment;
+using Nawly.Presentation.Filters;
 using Nawly.Shared.EnumHelper.PaymentEnums;
 
 namespace Nawly.Presentation.Controllers.Webhooks;
@@ -10,6 +11,7 @@ namespace Nawly.Presentation.Controllers.Webhooks;
 [Route("api/v1/webhooks")]
 public sealed class WebhooksController(IPaymentService paymentService) : ApiBaseController
 {
+    [OnlinePaymentsGate]
     [HttpPost("payments/{provider}")]
     public async Task<IActionResult> ProcessPaymentWebhook([FromRoute] PaymentProvider provider, CancellationToken ct)
     {

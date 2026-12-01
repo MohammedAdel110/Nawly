@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Courier;
 using Nawly.Abstraction.IServices.Notification;
@@ -16,11 +17,13 @@ using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Courier;
 using Nawly.Shared.EnumHelper.DeliveryEnums;
 using Nawly.Shared.EnumHelper.FinanceEnums;
+using Nawly.Shared.EnumHelper.UserEnums;
 
 namespace Nawly.Services.ServicesImplementation.Courier;
 
 public sealed class CourierService(
     IUnitOfWork unitOfWork,
+    UserManager<AppUser> userManager,
     IDeliveryRepository deliveryRepository,
     IRealtimeNotifier realtimeNotifier,
     IClock clock) : ICourierService
@@ -41,11 +44,20 @@ public sealed class CourierService(
             PhoneNumber = phone.Value,
             PhoneNumberConfirmed = true,
             UserName = phone.Value,
-            NormalizedUserName = phone.Value.ToUpperInvariant(),
-            SecurityStamp = Guid.NewGuid().ToString("N"),
+            Status = UserStatus.Active,
             CreatedAt = clock.UtcNow
         };
-        user.PasswordHash = ServiceHelpers.HashPassword(user, request.Password);
+
+        var createResult = await userManager.CreateAsync(user, request.Password);
+        if (!createResult.Succeeded)
+        {
+            return Result.Failure<CourierProfileDto>(
+                Error.Validation(
+                    "courier.user_creation_failed",
+                    string.Join("; ", createResult.Errors.Select(e => e.Description))));
+        }
+
+        await userManager.AddToRoleAsync(user, RoleNames.Courier);
 
         var profile = new CourierProfile
         {
@@ -55,10 +67,11 @@ public sealed class CourierService(
             VehicleType = request.VehicleType,
             NationalIdImageRef = request.NationalIdImageRef,
             PhotoRef = request.PhotoRef,
+            LicensePlate = string.IsNullOrWhiteSpace(request.LicensePlate) ? null : request.LicensePlate.Trim(),
+            AreaId = request.AreaId,
             CreatedAt = clock.UtcNow
         };
 
-        await userRepo.AddAsync(user, ct);
         await unitOfWork.GetRepository<CourierProfile, Guid>().AddAsync(profile, ct);
         await unitOfWork.SaveChangesAsync(ct);
 
@@ -73,6 +86,31 @@ public sealed class CourierService(
 
         if (profile is null)
             return Result.Failure<CourierProfileDto>(Error.NotFound("courier.not_found", "Courier profile not found."));
+
+        return Result.Success(profile.ToDto());
+    }
+
+    public async Task<Result<CourierProfileDto>> UpdateProfileAsync(
+        Guid userId,
+        UpdateCourierProfileDto request,
+        CancellationToken ct = default)
+    {
+        var repo = unitOfWork.GetRepository<CourierProfile, Guid>();
+        var profile = await repo.GetByIdWithSpecAsync(new CourierByUserIdSpecification(userId), ct);
+        if (profile is null)
+            return Result.Failure<CourierProfileDto>(Error.NotFound("courier.not_found", "Courier profile not found."));
+
+        profile.VehicleType = request.VehicleType;
+        if (request.PhotoRef is not null)
+            profile.PhotoRef = string.IsNullOrWhiteSpace(request.PhotoRef) ? null : request.PhotoRef.Trim();
+        if (request.LicensePlate is not null)
+            profile.LicensePlate = string.IsNullOrWhiteSpace(request.LicensePlate) ? null : request.LicensePlate.Trim();
+        if (request.AreaId.HasValue)
+            profile.AreaId = request.AreaId;
+
+        profile.UpdatedAt = clock.UtcNow;
+        repo.Update(profile);
+        await unitOfWork.SaveChangesAsync(ct);
 
         return Result.Success(profile.ToDto());
     }
@@ -130,28 +168,37 @@ public sealed class CourierService(
         if (profile is null)
             return Result.Failure(Error.NotFound("courier.not_found", "Courier profile not found."));
 
-        var timestamp = request.RecordedAt ?? clock.UtcNow;
-        profile.UpdateLocation(request.Latitude, request.Longitude, timestamp);
-        profile.UpdatedAt = clock.UtcNow;
+        if (profile.Status != CourierStatus.Approved)
+            return Result.Failure(Error.Forbidden("courier.not_approved", "Only approved couriers can update live location."));
+
+        // Ignore client-supplied RecordedAt timestamps for dispatch freshness; always use authoritative server UTC time.
+        var serverTimestamp = clock.UtcNow;
+        var previousLocationAt = profile.LastLocationAt;
+        profile.UpdateLocation(request.Latitude, request.Longitude, serverTimestamp);
+        profile.UpdatedAt = serverTimestamp;
         repo.Update(profile);
 
         var activeDeliveries = await deliveryRepository.GetActiveByCourierIdAsync(profile.Id, ct);
         var activeDeliveryId = activeDeliveries.FirstOrDefault()?.Id;
 
-        await unitOfWork.GetRepository<CourierLocationHistory, Guid>().AddAsync(new CourierLocationHistory
+        // Coalesce historical GPS row inserts to at most 1 row per 30s per courier while keeping SignalR live pings unthrottled.
+        if (!previousLocationAt.HasValue || Math.Abs((serverTimestamp - previousLocationAt.Value).TotalSeconds) >= 30d)
         {
-            CourierId = profile.Id,
-            DeliveryId = activeDeliveryId,
-            Latitude = request.Latitude,
-            Longitude = request.Longitude,
-            RecordedAt = timestamp,
-            CreatedAt = clock.UtcNow
-        }, ct);
+            await unitOfWork.GetRepository<CourierLocationHistory, Guid>().AddAsync(new CourierLocationHistory
+            {
+                CourierId = profile.Id,
+                DeliveryId = activeDeliveryId,
+                Latitude = request.Latitude,
+                Longitude = request.Longitude,
+                RecordedAt = serverTimestamp,
+                CreatedAt = serverTimestamp
+            }, ct);
+        }
 
         await unitOfWork.SaveChangesAsync(ct);
 
         foreach (var delivery in activeDeliveries)
-            await realtimeNotifier.NotifyCourierLocationAsync(delivery.OrderId, request.Latitude, request.Longitude, timestamp, ct);
+            await realtimeNotifier.NotifyCourierLocationAsync(delivery.OrderId, request.Latitude, request.Longitude, serverTimestamp, ct);
 
         return Result.Success();
     }

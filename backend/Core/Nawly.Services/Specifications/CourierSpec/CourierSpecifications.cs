@@ -17,6 +17,17 @@ public sealed class CourierByUserIdSpecification : BaseSpecifications<CourierPro
     }
 }
 
+public sealed class CourierByIdWithUserSpecification : BaseSpecifications<CourierProfile, Guid>
+{
+    public CourierByIdWithUserSpecification(Guid courierId, bool asNoTracking = false)
+        : base(c => c.Id == courierId && !c.IsDeleted)
+    {
+        AddInclude(c => c.User);
+        if (asNoTracking)
+            ApplyAsNoTracking();
+    }
+}
+
 public sealed class CouriersFilterSpecification : BaseSpecifications<CourierProfile, Guid>
 {
     public CouriersFilterSpecification(CourierQueryParams queryParams)
@@ -64,6 +75,17 @@ public sealed class CourierCompletedDeliveriesSpecification : BaseSpecifications
             && d.DeliveredAt <= periodEnd)
     {
         AddOrderBy(d => d.DeliveredAt!, isDescending: true);
+        ApplyAsNoTracking();
+    }
+}
+
+public sealed class CouriersWithCashOnHandSpecification : BaseSpecifications<CourierProfile, Guid>
+{
+    public CouriersWithCashOnHandSpecification()
+        : base(c => !c.IsDeleted && c.CashOnHand > 0m)
+    {
+        AddInclude(c => c.User);
+        AddOrderBy(c => c.CashOnHand, isDescending: true);
         ApplyAsNoTracking();
     }
 }

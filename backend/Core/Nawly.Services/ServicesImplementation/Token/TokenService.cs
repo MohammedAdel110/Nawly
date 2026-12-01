@@ -13,12 +13,16 @@ using Nawly.Shared.EnumHelper.UserEnums;
 
 namespace Nawly.Services.ServicesImplementation.Token;
 
+public sealed record JwtSigningOptions(string SecretKey);
+
 public sealed class TokenService(
     IConfiguration configuration,
     IClock clock,
-    IUnitOfWork unitOfWork) : ITokenService
+    IUnitOfWork unitOfWork,
+    ICurrentUser? currentUser = null,
+    JwtSigningOptions? signingOptions = null) : ITokenService
 {
-    private const string FallbackSecret = "Nawly-Dev-JWT-Signing-Key-Change-In-Production-2026!";
+    private readonly SymmetricSecurityKey _signingKey = CreateSigningKey(signingOptions?.SecretKey ?? configuration["Jwt:SecretKey"]);
 
     public async Task<IssuedTokensResult> GenerateTokensAsync(
         Guid userId,
@@ -28,7 +32,10 @@ public sealed class TokenService(
         IReadOnlyCollection<string> roles,
         Guid? storeId = null,
         Guid? courierId = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? deviceName = null,
+        Guid? familyId = null,
+        bool autoSave = true)
     {
         var now = clock.UtcNow;
         var accessMinutes = int.TryParse(configuration["Jwt:AccessTokenMinutes"], out var mins) && mins > 0 ? mins : 15;
@@ -43,6 +50,8 @@ public sealed class TokenService(
             new(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(JwtRegisteredClaimNames.Jti, jti.ToString()),
+            new(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
+            new("iat_ms", now.ToUnixTimeMilliseconds().ToString(), ClaimValueTypes.Integer64),
             new(JwtRegisteredClaimNames.PhoneNumber, phoneNumber),
             new(JwtRegisteredClaimNames.Name, fullName),
             new("preferred_language", preferredLanguage.ToString())
@@ -64,13 +73,17 @@ public sealed class TokenService(
             UserId = userId,
             TokenHash = HashToken(rawRefreshToken),
             JwtId = jti,
-            FamilyId = Guid.CreateVersion7(),
+            FamilyId = familyId ?? Guid.CreateVersion7(),
+            DeviceName = string.IsNullOrWhiteSpace(deviceName) ? null : deviceName.Trim(),
+            CreatedByIp = currentUser?.IpAddress,
+            UserAgent = currentUser?.UserAgent,
             ExpiresAt = refreshExpires,
             CreatedAt = now
         };
 
         await unitOfWork.GetRepository<RefreshToken, Guid>().AddAsync(refreshEntity, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+        if (autoSave)
+            await unitOfWork.SaveChangesAsync(ct);
 
         var dto = new AuthTokenDto(
             accessToken,
@@ -83,7 +96,7 @@ public sealed class TokenService(
             rawRefreshToken,
             refreshExpires);
 
-        return new IssuedTokensResult(dto, rawRefreshToken, refreshExpires);
+        return new IssuedTokensResult(dto, rawRefreshToken, refreshExpires, refreshEntity.Id);
     }
 
     public string GenerateRefreshToken()
@@ -96,14 +109,16 @@ public sealed class TokenService(
     }
 
     public string HashToken(string rawToken)
-        => ServiceHelpers.HashSecretCode(rawToken);
+        => ServiceHelpers.HashSecretCode(rawToken, deterministic: true);
 
-    public string GenerateMfaChallengeToken(Guid userId)
+    public string GenerateMfaChallengeToken(Guid userId, Guid? challengeId = null)
     {
         var now = clock.UtcNow;
+        var resolvedChallengeId = challengeId ?? Guid.CreateVersion7();
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, userId.ToString()),
+            new(JwtRegisteredClaimNames.Jti, resolvedChallengeId.ToString("D")),
             new("mfa_challenge", "true")
         };
 
@@ -111,6 +126,9 @@ public sealed class TokenService(
     }
 
     public Guid? ValidateMfaChallengeToken(string challengeToken)
+        => ValidateMfaChallengeTokenWithId(challengeToken)?.UserId;
+
+    public (Guid UserId, Guid ChallengeId)? ValidateMfaChallengeTokenWithId(string challengeToken)
     {
         if (string.IsNullOrWhiteSpace(challengeToken))
             return null;
@@ -135,7 +153,11 @@ public sealed class TokenService(
                 return null;
 
             var sub = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-            return Guid.TryParse(sub, out var userId) ? userId : null;
+            var jti = principal.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+            if (!Guid.TryParse(sub, out var userId) || !Guid.TryParse(jti, out var challengeId))
+                return null;
+
+            return (userId, challengeId);
         }
         catch
         {
@@ -157,11 +179,15 @@ public sealed class TokenService(
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
-    private SymmetricSecurityKey GetSigningKey()
+    private SymmetricSecurityKey GetSigningKey() => _signingKey;
+
+    private static SymmetricSecurityKey CreateSigningKey(string? secret)
     {
-        var secret = configuration["Jwt:SecretKey"];
         if (string.IsNullOrWhiteSpace(secret) || Encoding.UTF8.GetByteCount(secret) < 32)
-            secret = FallbackSecret;
+        {
+            throw new InvalidOperationException(
+                "Jwt:SecretKey must be configured and at least 32 UTF-8 bytes.");
+        }
 
         return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
     }

@@ -21,6 +21,7 @@ public sealed class ReviewService(
     IUnitOfWork unitOfWork,
     IOrderRepository orderRepository,
     IDeliveryRepository deliveryRepository,
+    ICurrentUser currentUser,
     IClock clock) : IReviewService
 {
     public async Task<Result<ReviewDto>> CreateReviewAsync(
@@ -48,22 +49,6 @@ public sealed class ReviewService(
         var delivery = await deliveryRepository.GetByOrderIdAsync(orderId, ct);
         var courierId = delivery?.CourierId;
 
-        var review = new Domain.Models.Engagement.Review
-        {
-            OrderId = order.Id,
-            CustomerId = customer.Id,
-            Customer = customer,
-            StoreId = order.StoreId,
-            Store = order.Store,
-            CourierId = courierId,
-            StoreRating = request.StoreRating,
-            CourierRating = courierId.HasValue ? request.CourierRating : null,
-            Comment = request.Comment?.Trim(),
-            CreatedAt = clock.UtcNow
-        };
-
-        await reviewRepo.AddAsync(review, ct);
-
         var storeRepo = unitOfWork.GetRepository<StoreEntity, Guid>();
         var store = await storeRepo.GetByIdAsync(order.StoreId, ct);
         if (store is not null)
@@ -85,6 +70,21 @@ public sealed class ReviewService(
             }
         }
 
+        var review = new Domain.Models.Engagement.Review
+        {
+            OrderId = order.Id,
+            CustomerId = customer.Id,
+            Customer = customer,
+            StoreId = order.StoreId,
+            Store = store!,
+            CourierId = courierId,
+            StoreRating = request.StoreRating,
+            CourierRating = courierId.HasValue ? request.CourierRating : null,
+            Comment = request.Comment?.Trim(),
+            CreatedAt = clock.UtcNow
+        };
+
+        await reviewRepo.AddAsync(review, ct);
         await unitOfWork.SaveChangesAsync(ct);
         return Result.Success(review.ToDto());
     }
@@ -111,8 +111,8 @@ public sealed class ReviewService(
         CancellationToken ct = default)
     {
         var repo = unitOfWork.GetRepository<Domain.Models.Engagement.Review, Guid>();
-        var review = await repo.GetByIdAsync(reviewId, ct);
-        if (review is null || review.IsDeleted || review.StoreId != storeId)
+        var review = await repo.GetByIdWithSpecAsync(new ReviewByIdWithDetailsSpecification(reviewId), ct);
+        if (review is null || review.StoreId != storeId)
             return Result.Failure<ReviewDto>(Error.NotFound("review.not_found", "Review not found."));
 
         review.StoreReply = request.Reply.Trim();
@@ -131,14 +131,57 @@ public sealed class ReviewService(
         CancellationToken ct = default)
     {
         var repo = unitOfWork.GetRepository<Domain.Models.Engagement.Review, Guid>();
-        var review = await repo.GetByIdAsync(reviewId, ct);
-        if (review is null || review.IsDeleted)
+        var review = await repo.GetByIdWithSpecAsync(new ReviewByIdWithDetailsSpecification(reviewId), ct);
+        if (review is null)
             return Result.Failure<ReviewDto>(Error.NotFound("review.not_found", "Review not found."));
 
+        var oldStatus = review.Status;
         review.Status = request.Status;
         review.UpdatedAt = clock.UtcNow;
         review.UpdatedBy = adminUserId.ToString();
         repo.Update(review);
+        await unitOfWork.SaveChangesAsync(ct);
+
+        // Recalculate Store and Courier visible rating aggregates after moderation change.
+        var storeReviews = await repo.GetAllWithSpecAsync(new VisibleReviewsForStoreSpecification(review.StoreId), ct);
+        var storeRepo = unitOfWork.GetRepository<StoreEntity, Guid>();
+        var store = await storeRepo.GetByIdAsync(review.StoreId, ct);
+        if (store is not null)
+        {
+            store.RatingCount = storeReviews.Count;
+            store.RatingAvg = storeReviews.Count > 0
+                ? decimal.Round((decimal)storeReviews.Average(r => r.StoreRating), 2, MidpointRounding.AwayFromZero)
+                : 0m;
+            storeRepo.Update(store);
+        }
+
+        if (review.CourierId.HasValue)
+        {
+            var courierReviews = await repo.GetAllWithSpecAsync(new VisibleReviewsForCourierSpecification(review.CourierId.Value), ct);
+            var courierRepo = unitOfWork.GetRepository<CourierProfile, Guid>();
+            var courier = await courierRepo.GetByIdAsync(review.CourierId.Value, ct);
+            if (courier is not null)
+            {
+                courier.RatingCount = courierReviews.Count;
+                courier.RatingAvg = courierReviews.Count > 0
+                    ? decimal.Round((decimal)courierReviews.Average(r => r.CourierRating!.Value), 2, MidpointRounding.AwayFromZero)
+                    : 0m;
+                courierRepo.Update(courier);
+            }
+        }
+
+        await ServiceHelpers.WriteAuditLogAsync(
+            unitOfWork,
+            clock,
+            currentUser,
+            adminUserId,
+            "ModerateReview",
+            nameof(Domain.Models.Engagement.Review),
+            review.Id.ToString(),
+            oldStatus.ToString(),
+            $"{request.Status} ({request.Reason})",
+            ct);
+
         await unitOfWork.SaveChangesAsync(ct);
 
         return Result.Success(review.ToDto());

@@ -25,6 +25,7 @@ public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
 
         builder.HasIndex(l => new { l.EntityType, l.EntityId, l.At });
         builder.HasIndex(l => new { l.UserId, l.At });
+        builder.HasIndex(l => l.At);
     }
 }
 
@@ -58,8 +59,8 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         builder.Property(m => m.CreatedBy).HasMaxLength(100);
         builder.Property(m => m.UpdatedBy).HasMaxLength(100);
 
-        builder.HasIndex(m => new { m.ProcessedAt, m.LockedUntil, m.OccurredAt })
-            .HasFilter("processed_at IS NULL");
+        builder.HasIndex(m => new { m.OccurredAt, m.LockedUntil })
+            .HasFilter("processed_at IS NULL AND is_deleted = false");
     }
 }
 

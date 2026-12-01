@@ -9,5 +9,8 @@ public interface ICurrentUser
     Guid? StoreId { get; }
     IReadOnlyCollection<string> Roles { get; }
     bool IsAuthenticated { get; }
+    string? IpAddress { get; }
+    string? UserAgent { get; }
+    string? CorrelationId { get; }
     bool HasRole(string role);
 }

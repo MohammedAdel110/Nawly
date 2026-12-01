@@ -63,12 +63,13 @@ public class Store : AggregateRoot
         if (PausedUntil.HasValue && PausedUntil.Value > utcNow)
             return false;
 
-        if (OpeningHours.Count == 0)
+        var activeHours = OpeningHours.Where(h => !h.IsDeleted).ToList();
+        if (activeHours.Count == 0)
             return false;
 
         var previousDay = (DayOfWeek)(((int)cairoDayOfWeek + 6) % 7);
 
-        return OpeningHours.Any(h =>
+        return activeHours.Any(h =>
             (!h.CrossesMidnight && h.DayOfWeek == cairoDayOfWeek && cairoLocalTime >= h.OpensAt && cairoLocalTime <= h.ClosesAt) ||
             (h.CrossesMidnight && h.DayOfWeek == cairoDayOfWeek && cairoLocalTime >= h.OpensAt) ||
             (h.CrossesMidnight && h.DayOfWeek == previousDay && cairoLocalTime <= h.ClosesAt));

@@ -9,5 +9,6 @@ public enum DeliveryStatus
     PickedUp = 4,
     AtCustomer = 5,
     Delivered = 6,
-    Failed = 7
+    Failed = 7,
+    Cancelled = 8
 }

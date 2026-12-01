@@ -6,6 +6,8 @@ using Nawly.Abstraction.IServices.Support;
 using Nawly.Shared.Common.Params.Support;
 using Nawly.Shared.DTOs.Profile;
 using Nawly.Shared.DTOs.Support;
+using Nawly.Shared.EnumHelper.SupportEnums;
+using Nawly.Shared.EnumHelper.UserEnums;
 
 namespace Nawly.Presentation.Controllers.Profile;
 
@@ -81,7 +83,8 @@ public sealed class ProfileController(
         if (!TryGetAuthenticatedUserId(out var userId))
             return UnauthorizedProblem();
 
-        var result = await supportService.GetTicketDetailsAsync(ticketId, userId, CurrentUser.HasRole("Admin"), ct);
+        var isAdmin = CurrentUser.Roles.Any(RoleNames.IsAdminRole);
+        var result = await supportService.GetTicketDetailsAsync(ticketId, userId, isAdmin, ct);
         return HandleResult(result);
     }
 
@@ -91,7 +94,34 @@ public sealed class ProfileController(
         if (!TryGetAuthenticatedUserId(out var userId))
             return UnauthorizedProblem();
 
-        var result = await supportService.ReplyToTicketAsync(ticketId, userId, CurrentUser.HasRole("Admin"), request, ct);
+        var isAdmin = CurrentUser.Roles.Any(RoleNames.IsAdminRole);
+        var result = await supportService.ReplyToTicketAsync(ticketId, userId, isAdmin, request, ct);
+        return HandleResult(result);
+    }
+
+    [HttpPost("tickets/{ticketId:guid}/close")]
+    public async Task<IActionResult> CloseTicket(Guid ticketId, CancellationToken ct)
+    {
+        if (!TryGetAuthenticatedUserId(out var userId))
+            return UnauthorizedProblem();
+
+        var isAdmin = CurrentUser.Roles.Any(RoleNames.IsAdminRole);
+        var result = await supportService.UpdateTicketStatusAsync(
+            ticketId,
+            userId,
+            isAdmin,
+            new UpdateTicketStatusDto(TicketStatus.Closed),
+            ct);
+        return HandleResult(result);
+    }
+
+    [HttpPost("password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto request, CancellationToken ct)
+    {
+        if (!TryGetAuthenticatedUserId(out var userId))
+            return UnauthorizedProblem();
+
+        var result = await profileService.ChangePasswordAsync(userId, request, ct);
         return HandleResult(result);
     }
 }

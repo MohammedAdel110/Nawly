@@ -61,15 +61,14 @@ public sealed class WaveDispatchAndPrivacyTests
             FixedUtcNow);
         order.Store = new Store { Name = "Al-Nawa Bakery", NameAr = "مخبز النوى" };
         order.DeliveryNotes = "Call upon arrival";
-        order.DeliveryConfirmationCode = "7391";
 
         order.Accept(Guid.NewGuid(), 15, 10, FixedUtcNow.AddMinutes(1));
         order.MarkReadyForPickup(Guid.NewGuid(), FixedUtcNow.AddMinutes(10));
         order.MarkPickedUp(Guid.NewGuid(), OrderActorRole.Courier, Guid.NewGuid(), FixedUtcNow.AddMinutes(12));
 
-        var customerViewPickedUp = order.ToDetailsDto(OrderActorRole.Customer, "Ahmed", "+201000000001");
-        var storeViewPickedUp = order.ToDetailsDto(OrderActorRole.Store, "Ahmed", "+201000000001");
-        var courierViewPickedUp = order.ToDetailsDto(OrderActorRole.Courier, "Ahmed", "+201000000001");
+        var customerViewPickedUp = order.ToDetailsDto(OrderActorRole.Customer, "Ahmed", "+201000000001", "7391");
+        var storeViewPickedUp = order.ToDetailsDto(OrderActorRole.Store, "Ahmed", "+201000000001", "7391");
+        var courierViewPickedUp = order.ToDetailsDto(OrderActorRole.Courier, "Ahmed", "+201000000001", "7391");
 
         Assert.Equal("7391", customerViewPickedUp.DeliveryConfirmationCode);
         Assert.Equal("+201000000001", customerViewPickedUp.CourierPhone);
@@ -82,8 +81,8 @@ public sealed class WaveDispatchAndPrivacyTests
         Assert.Null(courierViewPickedUp.DeliveryConfirmationCode);
 
         order.MarkDelivered(Guid.NewGuid(), OrderActorRole.Courier, Guid.NewGuid(), FixedUtcNow.AddMinutes(22));
-        var customerViewDelivered = order.ToDetailsDto(OrderActorRole.Customer, "Ahmed", "+201000000001");
-        var adminViewDelivered = order.ToDetailsDto(OrderActorRole.Admin, "Ahmed", "+201000000001");
+        var customerViewDelivered = order.ToDetailsDto(OrderActorRole.Customer, "Ahmed", "+201000000001", "7391");
+        var adminViewDelivered = order.ToDetailsDto(OrderActorRole.Admin, "Ahmed", "+201000000001", "7391");
 
         Assert.Null(customerViewDelivered.DeliveryConfirmationCode);
         Assert.Null(customerViewDelivered.CourierPhone);

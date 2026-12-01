@@ -22,5 +22,7 @@ public static class CourierMappingExtensions
         courier.RatingAvg,
         courier.RatingCount,
         courier.LastDeliveredAt,
-        courier.RejectionReason);
+        courier.RejectionReason,
+        courier.LicensePlate,
+        courier.AreaId);
 }

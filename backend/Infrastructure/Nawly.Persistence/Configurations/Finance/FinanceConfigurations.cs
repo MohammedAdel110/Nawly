@@ -8,14 +8,26 @@ public sealed class LedgerEntryConfiguration : IEntityTypeConfiguration<LedgerEn
 {
     public void Configure(EntityTypeBuilder<LedgerEntry> builder)
     {
-        builder.ToTable("ledger_entries");
+        builder.ToTable("ledger_entries", t =>
+        {
+            t.HasCheckConstraint("ck_ledger_entries_amount_positive", "amount > 0");
+        });
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.ReferenceType).IsRequired().HasMaxLength(40);
+        builder.Property(e => e.ReferenceId).IsRequired().HasMaxLength(100);
+        builder.Property(e => e.EntryCode).IsRequired().HasMaxLength(60);
+        builder.Property(e => e.IdempotencyKey).IsRequired().HasMaxLength(220);
         builder.Property(e => e.Amount).HasPrecision(12, 2);
         builder.Property(e => e.Description).IsRequired().HasMaxLength(400);
         builder.Property(e => e.CreatedBy).HasMaxLength(100);
         builder.Property(e => e.UpdatedBy).HasMaxLength(100);
 
+        builder.HasIndex(e => e.IdempotencyKey).IsUnique();
+        builder.HasIndex(e => new { e.ReferenceType, e.ReferenceId, e.AccountType, e.AccountId, e.EntryCode, e.Direction })
+            .IsUnique()
+            .HasDatabaseName("ix_ledger_entries_reference_account_entry_unique")
+            .AreNullsDistinct(false);
         builder.HasIndex(e => new { e.AccountType, e.AccountId, e.SettlementId, e.CreatedAt });
         builder.HasIndex(e => e.OrderId);
 
@@ -58,6 +70,9 @@ public sealed class SettlementLineConfiguration : IEntityTypeConfiguration<Settl
         builder.Property(l => l.UpdatedBy).HasMaxLength(100);
 
         builder.HasIndex(l => l.SettlementId);
+        builder.HasIndex(l => l.LedgerEntryId)
+            .IsUnique()
+            .HasFilter("is_deleted = false");
 
         builder.HasOne(l => l.Settlement)
             .WithMany(s => s.Lines)

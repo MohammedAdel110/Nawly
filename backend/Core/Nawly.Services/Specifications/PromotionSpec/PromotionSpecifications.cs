@@ -60,6 +60,14 @@ public sealed class CouponRedemptionsCountSpecification : BaseSpecifications<Cou
     }
 }
 
+public sealed class CouponRedemptionsByOrderSpecification : BaseSpecifications<CouponRedemption, Guid>
+{
+    public CouponRedemptionsByOrderSpecification(Guid orderId)
+        : base(r => !r.IsDeleted && r.OrderId == orderId)
+    {
+    }
+}
+
 public sealed class ActiveBannersSpecification : BaseSpecifications<Banner, Guid>
 {
     public ActiveBannersSpecification(DateTimeOffset utcNow)

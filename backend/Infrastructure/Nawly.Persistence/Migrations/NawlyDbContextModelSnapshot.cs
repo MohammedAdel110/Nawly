@@ -348,7 +348,12 @@ namespace Nawly.Persistence.Migrations
                     b.HasIndex("StoreId", "MenuCategoryId", "IsAvailable", "SortOrder")
                         .HasDatabaseName("ix_products_store_id_menu_category_id_is_available_sort_order");
 
-                    b.ToTable("products", (string)null);
+                    b.ToTable("products", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_products_price_non_negative", "price >= 0");
+
+                            t.HasCheckConstraint("ck_products_stock_non_negative", "stock_quantity IS NULL OR stock_quantity >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Nawly.Domain.Models.Catalog.ProductOption", b =>
@@ -677,12 +682,18 @@ namespace Nawly.Persistence.Migrations
 
                     b.HasIndex("Slug")
                         .IsUnique()
-                        .HasDatabaseName("ix_stores_slug");
+                        .HasDatabaseName("ix_stores_slug")
+                        .HasFilter("is_deleted = false");
 
                     b.HasIndex("Status", "CategoryId", "AreaId")
                         .HasDatabaseName("ix_stores_status_category_id_area_id");
 
-                    b.ToTable("stores", (string)null);
+                    b.ToTable("stores", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stores_commission_range", "commission_rate >= 0 AND commission_rate <= 100");
+
+                            t.HasCheckConstraint("ck_stores_min_order_non_negative", "min_order_amount >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Nawly.Domain.Models.Catalog.StoreCategory", b =>
@@ -928,7 +939,8 @@ namespace Nawly.Persistence.Migrations
                         .HasName("pk_store_staff");
 
                     b.HasIndex("UserId")
-                        .HasDatabaseName("ix_store_staff_user_id");
+                        .HasDatabaseName("ix_store_staff_user_id")
+                        .HasFilter("is_deleted = false");
 
                     b.HasIndex("StoreId", "UserId")
                         .IsUnique()
@@ -1152,6 +1164,10 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("pickup_code_hash");
 
+                    b.Property<int>("PinAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("pin_attempts");
+
                     b.Property<string>("ProofPhotoRef")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -1189,7 +1205,10 @@ namespace Nawly.Persistence.Migrations
                     b.HasIndex("Status", "CreatedAt")
                         .HasDatabaseName("ix_deliveries_status_created_at");
 
-                    b.ToTable("deliveries", (string)null);
+                    b.ToTable("deliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_deliveries_amounts_non_negative", "courier_payout >= 0 AND cod_amount >= 0 AND pin_attempts >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Nawly.Domain.Models.Delivery.DeliveryOffer", b =>
@@ -1570,7 +1589,10 @@ namespace Nawly.Persistence.Migrations
                     b.HasIndex("StoreId", "Status", "CreatedAt")
                         .HasDatabaseName("ix_reviews_store_id_status_created_at");
 
-                    b.ToTable("reviews", (string)null);
+                    b.ToTable("reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reviews_ratings_range", "store_rating BETWEEN 1 AND 5 AND (courier_rating IS NULL OR courier_rating BETWEEN 1 AND 5)");
+                        });
                 });
 
             modelBuilder.Entity("Nawly.Domain.Models.Engagement.SupportMessage", b =>
@@ -1774,7 +1796,8 @@ namespace Nawly.Persistence.Migrations
 
                     b.HasIndex("UserId", "Endpoint")
                         .IsUnique()
-                        .HasDatabaseName("ix_web_push_subscriptions_user_id_endpoint");
+                        .HasDatabaseName("ix_web_push_subscriptions_user_id_endpoint")
+                        .HasFilter("is_deleted = false");
 
                     b.ToTable("web_push_subscriptions", (string)null);
                 });
@@ -1825,6 +1848,18 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("direction");
 
+                    b.Property<string>("EntryCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("entry_code");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(220)
+                        .HasColumnType("character varying(220)")
+                        .HasColumnName("idempotency_key");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
@@ -1840,6 +1875,18 @@ namespace Nawly.Persistence.Migrations
                     b.Property<Guid?>("PaymentId")
                         .HasColumnType("uuid")
                         .HasColumnName("payment_id");
+
+                    b.Property<string>("ReferenceId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference_id");
+
+                    b.Property<string>("ReferenceType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("reference_type");
 
                     b.Property<Guid?>("SettlementId")
                         .HasColumnType("uuid")
@@ -1857,6 +1904,10 @@ namespace Nawly.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_ledger_entries");
 
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_entries_idempotency_key");
+
                     b.HasIndex("OrderId")
                         .HasDatabaseName("ix_ledger_entries_order_id");
 
@@ -1866,7 +1917,16 @@ namespace Nawly.Persistence.Migrations
                     b.HasIndex("AccountType", "AccountId", "SettlementId", "CreatedAt")
                         .HasDatabaseName("ix_ledger_entries_account_type_account_id_settlement_id_create");
 
-                    b.ToTable("ledger_entries", (string)null);
+                    b.HasIndex("ReferenceType", "ReferenceId", "AccountType", "AccountId", "EntryCode", "Direction")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_entries_reference_account_entry_unique");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ReferenceType", "ReferenceId", "AccountType", "AccountId", "EntryCode", "Direction"), false);
+
+                    b.ToTable("ledger_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ledger_entries_amount_positive", "amount > 0");
+                        });
                 });
 
             modelBuilder.Entity("Nawly.Domain.Models.Finance.Settlement", b =>
@@ -2022,7 +2082,9 @@ namespace Nawly.Persistence.Migrations
                         .HasName("pk_settlement_lines");
 
                     b.HasIndex("LedgerEntryId")
-                        .HasDatabaseName("ix_settlement_lines_ledger_entry_id");
+                        .IsUnique()
+                        .HasDatabaseName("ix_settlement_lines_ledger_entry_id")
+                        .HasFilter("is_deleted = false");
 
                     b.HasIndex("SettlementId")
                         .HasDatabaseName("ix_settlement_lines_settlement_id");
@@ -2452,6 +2514,10 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AreaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("area_id");
+
                     b.Property<decimal>("CashOnHand")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
@@ -2494,6 +2560,11 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_location_at");
 
+                    b.Property<string>("LicensePlate")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("license_plate");
+
                     b.Property<int>("MaxConcurrentDeliveries")
                         .HasColumnType("integer")
                         .HasColumnName("max_concurrent_deliveries");
@@ -2523,6 +2594,12 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("rejection_reason");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -2547,6 +2624,9 @@ namespace Nawly.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_courier_profiles");
 
+                    b.HasIndex("AreaId")
+                        .HasDatabaseName("ix_courier_profiles_area_id");
+
                     b.HasIndex("UserId")
                         .IsUnique()
                         .HasDatabaseName("ix_courier_profiles_user_id");
@@ -2555,7 +2635,12 @@ namespace Nawly.Persistence.Migrations
                         .HasDatabaseName("ix_courier_profiles_is_online_status_last_location_at")
                         .HasFilter("is_online = true AND is_deleted = false");
 
-                    b.ToTable("courier_profiles", (string)null);
+                    b.ToTable("courier_profiles", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_courier_profiles_cash_non_negative", "cash_on_hand >= 0");
+
+                            t.HasCheckConstraint("ck_courier_profiles_max_concurrent_positive", "max_concurrent_deliveries >= 1");
+                        });
                 });
 
             modelBuilder.Entity("Nawly.Domain.Models.Identity.CustomerProfile", b =>
@@ -2975,6 +3060,29 @@ namespace Nawly.Persistence.Migrations
                     b.ToTable("cart_item_options", (string)null);
                 });
 
+            modelBuilder.Entity("Nawly.Domain.Models.Ordering.DailyOrderSequence", b =>
+                {
+                    b.Property<DateOnly>("CairoDate")
+                        .HasColumnType("date")
+                        .HasColumnName("cairo_date");
+
+                    b.Property<int>("LastValue")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_value");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("CairoDate")
+                        .HasName("pk_daily_order_sequences");
+
+                    b.ToTable("daily_order_sequences", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_daily_order_sequences_last_value_positive", "last_value >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Nawly.Domain.Models.Ordering.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3093,16 +3201,6 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("delivered_at");
 
-                    b.Property<string>("DeliveryConfirmationCode")
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("delivery_confirmation_code");
-
-                    b.Property<string>("DeliveryConfirmationCodeHash")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("delivery_confirmation_code_hash");
-
                     b.Property<decimal>("DeliveryFee")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
@@ -3112,6 +3210,17 @@ namespace Nawly.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("delivery_notes");
+
+                    b.Property<int>("DeliveryPinAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("delivery_pin_attempts");
+
+                    b.Property<string>("DeliveryPinCiphertext")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("delivery_pin_ciphertext");
 
                     b.Property<decimal>("DiscountAmount")
                         .HasPrecision(12, 2)
@@ -3200,6 +3309,11 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
+                    b.Property<decimal>("StoreFundedDiscount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("store_funded_discount");
+
                     b.Property<Guid>("StoreId")
                         .HasColumnType("uuid")
                         .HasColumnName("store_id");
@@ -3234,9 +3348,15 @@ namespace Nawly.Persistence.Migrations
                     b.HasIndex("CouponId")
                         .HasDatabaseName("ix_orders_coupon_id");
 
+                    b.HasIndex("EstimatedDeliveryAt")
+                        .HasDatabaseName("ix_orders_estimated_delivery_at");
+
                     b.HasIndex("OrderNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_orders_order_number");
+
+                    b.HasIndex("PlacedAt")
+                        .HasDatabaseName("ix_orders_placed_at");
 
                     b.HasIndex("CustomerId", "IdempotencyKey")
                         .IsUnique()
@@ -3252,7 +3372,12 @@ namespace Nawly.Persistence.Migrations
                     b.HasIndex("StoreId", "Status", "PlacedAt")
                         .HasDatabaseName("ix_orders_store_id_status_placed_at");
 
-                    b.ToTable("orders", (string)null);
+                    b.ToTable("orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_orders_amounts_non_negative", "subtotal >= 0 AND delivery_fee >= 0 AND service_fee >= 0 AND tax_amount >= 0 AND discount_amount >= 0 AND store_funded_discount >= 0 AND total >= 0");
+
+                            t.HasCheckConstraint("ck_orders_delivery_pin_attempts_non_negative", "delivery_pin_attempts >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Nawly.Domain.Models.Ordering.OrderItem", b =>
@@ -3588,6 +3713,9 @@ namespace Nawly.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_payments_order_id_idempotency_key");
 
+                    b.HasIndex("Status", "InitiatedAt")
+                        .HasDatabaseName("ix_payments_status_initiated_at");
+
                     b.ToTable("payments", (string)null);
                 });
 
@@ -3840,6 +3968,9 @@ namespace Nawly.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_audit_logs");
 
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_audit_logs_at");
+
                     b.HasIndex("UserId", "At")
                         .HasDatabaseName("ix_audit_logs_user_id_at");
 
@@ -3988,9 +4119,9 @@ namespace Nawly.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_outbox_messages");
 
-                    b.HasIndex("ProcessedAt", "LockedUntil", "OccurredAt")
-                        .HasDatabaseName("ix_outbox_messages_processed_at_locked_until_occurred_at")
-                        .HasFilter("processed_at IS NULL");
+                    b.HasIndex("OccurredAt", "LockedUntil")
+                        .HasDatabaseName("ix_outbox_messages_occurred_at_locked_until")
+                        .HasFilter("processed_at IS NULL AND is_deleted = false");
 
                     b.ToTable("outbox_messages", (string)null);
                 });
@@ -4140,6 +4271,12 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("usage_limit_total");
 
+                    b.Property<int>("UsedCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("used_count");
+
                     b.Property<decimal>("Value")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
@@ -4156,7 +4293,10 @@ namespace Nawly.Persistence.Migrations
                     b.HasIndex("StoreId")
                         .HasDatabaseName("ix_coupons_store_id");
 
-                    b.ToTable("coupons", (string)null);
+                    b.ToTable("coupons", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_coupons_used_count_bounds", "used_count >= 0 AND (usage_limit_total IS NULL OR used_count <= usage_limit_total)");
+                        });
                 });
 
             modelBuilder.Entity("Nawly.Domain.Models.Promotions.CouponRedemption", b =>
@@ -4212,6 +4352,12 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<int>("UserRedemptionSequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("user_redemption_sequence");
+
                     b.HasKey("Id")
                         .HasName("pk_coupon_redemptions");
 
@@ -4225,7 +4371,15 @@ namespace Nawly.Persistence.Migrations
                     b.HasIndex("CouponId", "UserId")
                         .HasDatabaseName("ix_coupon_redemptions_coupon_id_user_id");
 
-                    b.ToTable("coupon_redemptions", (string)null);
+                    b.HasIndex("CouponId", "UserId", "UserRedemptionSequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_coupon_redemptions_coupon_id_user_id_user_redemption_sequen")
+                        .HasFilter("is_deleted = false");
+
+                    b.ToTable("coupon_redemptions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_coupon_redemptions_sequence_positive", "user_redemption_sequence >= 1");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

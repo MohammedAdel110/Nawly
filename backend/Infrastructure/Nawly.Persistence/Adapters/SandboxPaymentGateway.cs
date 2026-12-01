@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Nawly.Abstraction.IServices.Payment;
 using Nawly.Shared.Common.Results;
 using Nawly.Shared.EnumHelper.PaymentEnums;
@@ -8,16 +9,32 @@ using Nawly.Shared.EnumHelper.PaymentEnums;
 namespace Nawly.Persistence.Adapters;
 
 /// <summary>
-/// Deterministic sandbox payment gateway for local development and testing when live Paymob/Fawry credentials are absent.
+/// Deterministic sandbox payment gateway for local development and non-production testing when live Paymob/Fawry credentials are absent.
+/// Strictly prohibited in Production.
 /// </summary>
-public sealed class SandboxPaymentGateway(IConfiguration configuration) : IPaymentGateway
+public sealed class SandboxPaymentGateway : IPaymentGateway
 {
+    private readonly IConfiguration _configuration;
+
+    public SandboxPaymentGateway(
+        IConfiguration configuration,
+        IHostEnvironment? hostEnvironment = null)
+    {
+        if (hostEnvironment is not null && !hostEnvironment.IsDevelopment() && !hostEnvironment.IsStaging())
+        {
+            throw new InvalidOperationException(
+                "SandboxPaymentGateway cannot be registered or instantiated in Production.");
+        }
+
+        _configuration = configuration;
+    }
+
     public Task<Result<GatewayIntentionResult>> CreateIntentionAsync(
         GatewayIntentionRequest request,
         CancellationToken ct = default)
     {
         var providerOrderId = $"sbx_ord_{request.PaymentId:N}";
-        var baseRedirect = configuration["Payments:SandboxCheckoutBaseUrl"]?.TrimEnd('/')
+        var baseRedirect = _configuration["Payments:SandboxCheckoutBaseUrl"]?.TrimEnd('/')
             ?? "https://sandbox.nawly.local/pay";
 
         var redirectUrl = $"{baseRedirect}/{providerOrderId}?order={Uri.EscapeDataString(request.OrderNumber)}&amount={request.Amount:0.00}";
@@ -33,9 +50,9 @@ public sealed class SandboxPaymentGateway(IConfiguration configuration) : IPayme
 
     public bool VerifyWebhookSignature(string rawPayload, IReadOnlyDictionary<string, string> headers)
     {
-        var configuredSecret = configuration["Payments:WebhookSecret"];
+        var configuredSecret = _configuration["Payments:WebhookSecret"];
         if (string.IsNullOrWhiteSpace(configuredSecret))
-            return true;
+            return false;
 
         var headerEntry = headers.FirstOrDefault(h =>
             h.Key.Contains("signature", StringComparison.OrdinalIgnoreCase) ||

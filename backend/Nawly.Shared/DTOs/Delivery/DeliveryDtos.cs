@@ -22,7 +22,19 @@ public sealed record DeliveryDto(
     DateTimeOffset? FailedAt,
     DeliveryFailureReason? FailureReasonCode,
     string? FailureNote,
-    string? ProofPhotoRef);
+    string? ProofPhotoRef,
+    string? StoreName = null,
+    string? StoreNameAr = null,
+    string? StoreAddress = null,
+    string? StorePhone = null,
+    string? CustomerName = null,
+    string? CustomerPhone = null,
+    string? AreaName = null,
+    string? DeliveryAddress = null,
+    double? StoreLatitude = null,
+    double? StoreLongitude = null,
+    double? CustomerLatitude = null,
+    double? CustomerLongitude = null);
 
 public sealed record DeliveryOfferDto(
     Guid OfferId,

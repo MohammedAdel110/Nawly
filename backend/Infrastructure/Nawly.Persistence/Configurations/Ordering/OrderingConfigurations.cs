@@ -88,7 +88,11 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
     public void Configure(EntityTypeBuilder<Order> builder)
     {
-        builder.ToTable("orders");
+        builder.ToTable("orders", t =>
+        {
+            t.HasCheckConstraint("ck_orders_amounts_non_negative", "subtotal >= 0 AND delivery_fee >= 0 AND service_fee >= 0 AND tax_amount >= 0 AND discount_amount >= 0 AND store_funded_discount >= 0 AND total >= 0");
+            t.HasCheckConstraint("ck_orders_delivery_pin_attempts_non_negative", "delivery_pin_attempts >= 0");
+        });
         builder.HasKey(o => o.Id);
         builder.Property(o => o.Id).ValueGeneratedNever();
         builder.Property(o => o.OrderNumber).IsRequired().HasMaxLength(32);
@@ -98,6 +102,7 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.ServiceFee).HasPrecision(12, 2);
         builder.Property(o => o.TaxAmount).HasPrecision(12, 2);
         builder.Property(o => o.DiscountAmount).HasPrecision(12, 2);
+        builder.Property(o => o.StoreFundedDiscount).HasPrecision(12, 2);
         builder.Property(o => o.Total).HasPrecision(12, 2);
         builder.Property(o => o.CashRounding).HasPrecision(12, 2);
         builder.Property(o => o.CommissionRate).HasPrecision(5, 2);
@@ -115,8 +120,8 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Apartment).HasMaxLength(20);
         builder.Property(o => o.DeliveryNotes).HasMaxLength(300);
         builder.Property(o => o.CancelReasonText).HasMaxLength(500);
-        builder.Property(o => o.DeliveryConfirmationCode).HasMaxLength(16);
-        builder.Property(o => o.DeliveryConfirmationCodeHash).HasMaxLength(128);
+        builder.Property(o => o.DeliveryPinCiphertext).HasMaxLength(160);
+        builder.Property(o => o.DeliveryPinAttempts).HasDefaultValue(0);
         builder.Property(o => o.RowVersion).IsRowVersion();
         builder.Property(o => o.CreatedBy).HasMaxLength(100);
         builder.Property(o => o.UpdatedBy).HasMaxLength(100);
@@ -125,6 +130,8 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => new { o.CustomerId, o.IdempotencyKey }).IsUnique();
         builder.HasIndex(o => new { o.StoreId, o.Status, o.PlacedAt });
         builder.HasIndex(o => new { o.CustomerId, o.PlacedAt });
+        builder.HasIndex(o => o.PlacedAt);
+        builder.HasIndex(o => o.EstimatedDeliveryAt);
         builder.HasIndex(o => new { o.Status, o.PlacedAt })
             .HasFilter("status = 1 AND is_deleted = false");
 
@@ -223,5 +230,17 @@ public sealed class OrderStatusHistoryConfiguration : IEntityTypeConfiguration<O
         builder.Property(h => h.UpdatedBy).HasMaxLength(100);
 
         builder.HasIndex(h => new { h.OrderId, h.At });
+    }
+}
+
+public sealed class DailyOrderSequenceConfiguration : IEntityTypeConfiguration<DailyOrderSequence>
+{
+    public void Configure(EntityTypeBuilder<DailyOrderSequence> builder)
+    {
+        builder.ToTable("daily_order_sequences", t =>
+        {
+            t.HasCheckConstraint("ck_daily_order_sequences_last_value_positive", "last_value >= 0");
+        });
+        builder.HasKey(s => s.CairoDate);
     }
 }

@@ -14,6 +14,14 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
             headers.TryAdd("X-Frame-Options", "DENY");
             headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
             headers.TryAdd("X-Permitted-Cross-Domain-Policies", "none");
+            headers.TryAdd("Permissions-Policy", "camera=(self), geolocation=(self), microphone=(), payment=()");
+            if (!context.Request.Path.StartsWithSegments("/swagger") &&
+                !context.Request.Path.StartsWithSegments("/scalar"))
+            {
+                headers.TryAdd(
+                    "Content-Security-Policy",
+                    "default-src 'self'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'");
+            }
             return Task.CompletedTask;
         });
 

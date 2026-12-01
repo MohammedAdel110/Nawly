@@ -1,11 +1,14 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nawly.Domain.Models.Catalog;
 using Nawly.Domain.Models.Geography;
 using Nawly.Domain.Models.Identity;
 using Nawly.Domain.Models.Platform;
+using Nawly.Services;
 using Nawly.Shared.EnumHelper.DeliveryEnums;
 using Nawly.Shared.EnumHelper.StoreEnums;
 using Nawly.Shared.EnumHelper.UserEnums;
@@ -18,28 +21,40 @@ namespace Nawly.Persistence.Seeds;
 /// </summary>
 public static class SeederAsync
 {
+    public const string DevDefaultAdminPassword = "Admin@Nawly2026!";
+    public const string DevDefaultDemoPassword = "NawlyDemo@2026!";
+
     public static async Task SeedAsync(
         AppDbContext dbContext,
         RoleManager<AppRole> roleManager,
         UserManager<AppUser> userManager,
         IConfiguration configuration,
+        IHostEnvironment environment,
         ILogger logger,
         CancellationToken ct = default)
     {
+        var enableDemoData = configuration.GetValue<bool>("Seeding:EnableDemoData");
+        if (enableDemoData && !environment.IsDevelopment() && !environment.IsStaging())
+        {
+            throw new InvalidOperationException(
+                "Demo data seeding ('Seeding:EnableDemoData') is strictly prohibited in Production.");
+        }
+
         var nowUtc = DateTimeOffset.UtcNow;
 
         await SeedRolesAsync(roleManager, logger);
-        await SeedSystemSettingsAsync(dbContext, nowUtc, ct);
-        await SeedSuperAdminAsync(userManager, configuration, nowUtc, logger);
+        await SeedSystemSettingsAsync(dbContext, configuration, nowUtc, ct);
+        await SeedSuperAdminAsync(userManager, configuration, environment, nowUtc, logger);
         var (zoneCore, zoneOutskirts, areas) = await SeedNawaGeographyAsync(dbContext, nowUtc, ct);
         var categories = await SeedStoreCategoriesAsync(dbContext, nowUtc, ct);
 
-        if (configuration.GetValue<bool>("Seeding:EnableDemoData"))
+        if (enableDemoData)
         {
             await SeedDemoDataAsync(
                 dbContext,
                 userManager,
                 configuration,
+                environment,
                 zoneCore,
                 zoneOutskirts,
                 areas,
@@ -81,17 +96,26 @@ public static class SeederAsync
         }
     }
 
-    private static async Task SeedSystemSettingsAsync(AppDbContext dbContext, DateTimeOffset nowUtc, CancellationToken ct)
+    private static async Task SeedSystemSettingsAsync(
+        AppDbContext dbContext,
+        IConfiguration configuration,
+        DateTimeOffset nowUtc,
+        CancellationToken ct)
     {
+        var ops = ApplicationServiceExtensions.BindOperationalOptions(configuration);
+        var onlinePaymentsInitial = configuration.GetValue<bool>("Payments:OnlinePaymentsEnabled", false) ? "true" : "false";
         var defaults = new (string Key, string Value, string Type, string Description)[]
         {
-            ("Finance:DefaultCommissionRate", "0.12", "decimal", "Default platform commission rate fraction (0.12 = 12%)."),
-            ("Checkout:NewAccountCodLimitEgp", "300", "decimal", "Maximum COD order total in EGP for newly registered customer accounts."),
-            ("Dispatch:OfferValiditySeconds", "30", "int", "Seconds a courier delivery offer remains open before expiring."),
-            ("Dispatch:MaxWaves", "3", "int", "Maximum automatic dispatch waves before escalating to operations."),
-            ("Order:StoreAcceptTimeoutMinutes", "5", "int", "Minutes a store has to accept a newly placed order before auto-cancel."),
-            ("Courier:MaxCashOnHandLimitEgp", "2000", "decimal", "COD cash threshold requiring courier settlement before further COD runs."),
-            ("Payments:OnlinePaymentsEnabled", "false", "bool", "Whether online payment methods (Card/Wallet) are enabled at checkout. Initially false (Cash only).")
+            ("Finance:DefaultCommissionRate", ops.DefaultCommissionRate.ToString(CultureInfo.InvariantCulture), "decimal", "Default platform commission rate fraction (0.12 = 12%)."),
+            ("Checkout:NewAccountCodLimitEgp", ops.NewAccountCodLimitEgp.ToString(CultureInfo.InvariantCulture), "decimal", "Maximum COD order total in EGP for newly registered customer accounts."),
+            ("Dispatch:OfferValiditySeconds", ops.DispatchOfferValiditySeconds.ToString(CultureInfo.InvariantCulture), "int", "Seconds a courier delivery offer remains open before expiring."),
+            ("Dispatch:MaxWaves", ops.DispatchMaxWaves.ToString(CultureInfo.InvariantCulture), "int", "Maximum automatic dispatch waves before escalating to operations."),
+            ("Order:StoreAcceptTimeoutMinutes", ops.StoreAcceptTimeoutMinutes.ToString(CultureInfo.InvariantCulture), "int", "Minutes a store has to accept a newly placed order before auto-cancel."),
+            ("Courier:MaxCashOnHandLimitEgp", ops.MaxCourierCashOnHandLimitEgp.ToString(CultureInfo.InvariantCulture), "decimal", "COD cash threshold requiring courier settlement before further COD runs."),
+            ("Courier:BasePayoutEgp", ops.BaseCourierPayout.ToString(CultureInfo.InvariantCulture), "decimal", "Fixed base payout in EGP earned by a courier per completed delivery."),
+            ("Courier:PerKmPayoutEgp", ops.PerKmCourierPayout.ToString(CultureInfo.InvariantCulture), "decimal", "Variable distance payout rate in EGP per kilometer earned by a courier."),
+            ("Delivery:DefaultTravelMinutes", ops.DefaultTravelMinutes.ToString(CultureInfo.InvariantCulture), "int", "Default estimated courier transit duration in minutes when zone travel estimate is absent."),
+            ("Payments:OnlinePaymentsEnabled", onlinePaymentsInitial, "bool", "Whether online payment methods (Card/Wallet) are enabled at checkout. Initially false (Cash only).")
         };
 
         var existingKeys = await dbContext.SystemSettings
@@ -123,15 +147,54 @@ public static class SeederAsync
     private static async Task SeedSuperAdminAsync(
         UserManager<AppUser> userManager,
         IConfiguration configuration,
+        IHostEnvironment environment,
         DateTimeOffset nowUtc,
         ILogger logger)
     {
-        var adminPhone = configuration["Seeding:AdminPhone"] ?? "+201000000001";
+        var isDevelopment = environment.IsDevelopment();
+        var adminPhone = configuration["Seeding:AdminPhone"];
+        if (string.IsNullOrWhiteSpace(adminPhone))
+        {
+            if (!isDevelopment)
+            {
+                var existingAdmins = await userManager.GetUsersInRoleAsync(RoleNames.AdminSuper);
+                if (existingAdmins.Count > 0)
+                    return;
+
+                throw new InvalidOperationException(
+                    "Seeding:AdminPhone and Seeding:AdminPassword must be explicitly configured when bootstrapping the initial SuperAdmin in non-Development environments.");
+            }
+
+            adminPhone = "+201000000001";
+        }
+
         var existing = await userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == adminPhone);
         if (existing is not null)
             return;
 
-        var adminPassword = configuration["Seeding:AdminPassword"] ?? "Admin@Nawly2026!";
+        string adminPassword;
+        if (isDevelopment)
+        {
+            var configuredDevPassword = configuration["Seeding:AdminPassword"];
+            adminPassword = string.IsNullOrWhiteSpace(configuredDevPassword)
+                ? DevDefaultAdminPassword
+                : configuredDevPassword;
+        }
+        else
+        {
+            var configuredPassword = configuration["Seeding:AdminPassword"];
+            if (string.IsNullOrWhiteSpace(configuredPassword) ||
+                string.Equals(configuredPassword, DevDefaultAdminPassword, StringComparison.Ordinal) ||
+                string.Equals(configuredPassword, DevDefaultDemoPassword, StringComparison.Ordinal) ||
+                configuredPassword.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Seeding:AdminPassword must be explicitly configured with a non-default secret in non-Development environments.");
+            }
+
+            adminPassword = configuredPassword;
+        }
+
         var admin = new AppUser
         {
             FullName = "Nawly Super Admin",
@@ -147,10 +210,14 @@ public static class SeederAsync
         var createResult = await userManager.CreateAsync(admin, adminPassword);
         if (!createResult.Succeeded)
         {
-            logger.LogWarning(
-                "Failed seeding SuperAdmin {Phone}: {Errors}",
-                adminPhone,
-                string.Join("; ", createResult.Errors.Select(e => e.Description)));
+            var errors = string.Join("; ", createResult.Errors.Select(e => e.Description));
+            if (!isDevelopment)
+            {
+                throw new InvalidOperationException(
+                    $"Failed seeding initial SuperAdmin in {environment.EnvironmentName}: {errors}");
+            }
+
+            logger.LogWarning("Failed seeding SuperAdmin {Phone}: {Errors}", adminPhone, errors);
             return;
         }
 
@@ -245,7 +312,6 @@ public static class SeederAsync
         {
             new() { Id = Guid.Parse("33333333-3333-3333-3333-333333330001"), Name = "Restaurants & Grills", NameAr = "مطاعم ومشويات", SortOrder = 1, IsActive = true, CreatedAt = nowUtc, CreatedBy = "system-seed" },
             new() { Id = Guid.Parse("33333333-3333-3333-3333-333333330002"), Name = "Grocery & Supermarket", NameAr = "سوبر ماركت وبقالة", SortOrder = 2, IsActive = true, CreatedAt = nowUtc, CreatedBy = "system-seed" },
-            new() { Id = Guid.Parse("33333333-3333-3333-3333-333333330003"), Name = "Pharmacy & Wellness", NameAr = "صيدليات وعناية", SortOrder = 3, IsActive = true, CreatedAt = nowUtc, CreatedBy = "system-seed" },
             new() { Id = Guid.Parse("33333333-3333-3333-3333-333333330004"), Name = "Bakery & Sweets", NameAr = "مخابز وحلويات", SortOrder = 4, IsActive = true, CreatedAt = nowUtc, CreatedBy = "system-seed" },
             new() { Id = Guid.Parse("33333333-3333-3333-3333-333333330005"), Name = "Fresh Produce & Butcher", NameAr = "خضار وفاكهة وجزارة", SortOrder = 5, IsActive = true, CreatedAt = nowUtc, CreatedBy = "system-seed" }
         };
@@ -259,6 +325,7 @@ public static class SeederAsync
         AppDbContext dbContext,
         UserManager<AppUser> userManager,
         IConfiguration configuration,
+        IHostEnvironment environment,
         DeliveryZone zoneCore,
         DeliveryZone zoneOutskirts,
         IReadOnlyList<Area> areas,
@@ -267,12 +334,40 @@ public static class SeederAsync
         ILogger logger,
         CancellationToken ct)
     {
+        if (environment.IsProduction())
+        {
+            throw new InvalidOperationException(
+                "Demo data seeding ('Seeding:EnableDemoData') is strictly prohibited in Production.");
+        }
+
         if (await dbContext.Stores.AnyAsync(ct))
             return;
 
         var defaultArea = areas[0];
         var restaurantCategory = categories[0];
-        var demoPassword = configuration["Seeding:DemoPassword"] ?? "NawlyDemo@2026!";
+
+        string demoPassword;
+        if (environment.IsDevelopment())
+        {
+            var configuredDemo = configuration["Seeding:DemoPassword"];
+            demoPassword = string.IsNullOrWhiteSpace(configuredDemo)
+                ? DevDefaultDemoPassword
+                : configuredDemo;
+        }
+        else
+        {
+            var configuredDemo = configuration["Seeding:DemoPassword"];
+            if (string.IsNullOrWhiteSpace(configuredDemo) ||
+                string.Equals(configuredDemo, DevDefaultDemoPassword, StringComparison.Ordinal) ||
+                string.Equals(configuredDemo, DevDefaultAdminPassword, StringComparison.Ordinal) ||
+                configuredDemo.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Seeding:DemoPassword must be explicitly configured with a non-default secret when demo seeding is enabled outside Development.");
+            }
+
+            demoPassword = configuredDemo;
+        }
 
         // 1. Demo Store Owner & Store
         var owner = await EnsureDemoUserAsync(

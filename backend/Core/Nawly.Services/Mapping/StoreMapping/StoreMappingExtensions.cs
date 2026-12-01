@@ -55,7 +55,8 @@ public static class StoreMappingExtensions
             store.RatingAvg,
             store.RatingCount,
             store.IsCurrentlyOpen(cairoLocalTime, cairoDayOfWeek, utcNow),
-            store.DeliveryMode);
+            store.DeliveryMode,
+            store.Status);
     }
 
     public static StoreDetailsDto ToDetailsDto(
@@ -94,5 +95,32 @@ public static class StoreMappingExtensions
                 .OrderBy(h => h.DayOfWeek)
                 .ThenBy(h => h.OpensAt)
                 .Select(h => h.ToDto())
-                .ToList());
+                .ToList(),
+            store.DeliveryZones
+                .Where(dz => !dz.IsDeleted)
+                .Select(dz => dz.ZoneId)
+                .ToList(),
+            store.RejectionReason);
+
+    public static StoreAvailabilityChangedDto ToAvailabilityChangedDto(
+        this Store store,
+        TimeOnly cairoLocalTime,
+        DayOfWeek cairoDayOfWeek,
+        DateTimeOffset utcNow)
+    {
+        var summary = store.ToSummaryDto(cairoLocalTime, cairoDayOfWeek, utcNow);
+        return new StoreAvailabilityChangedDto(
+            store.Id,
+            store.Slug,
+            store.Status,
+            store.IsAcceptingOrders,
+            summary.IsOpenNow,
+            store.PausedUntil,
+            store.DefaultPrepMinutes,
+            store.BusyExtraMinutes,
+            store.MinOrderAmount,
+            store.DeliveryMode,
+            summary,
+            utcNow);
+    }
 }

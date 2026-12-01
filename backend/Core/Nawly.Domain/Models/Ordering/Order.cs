@@ -11,6 +11,8 @@ namespace Nawly.Domain.Models.Ordering;
 
 public class Order : AggregateRoot
 {
+    public const int MaxDeliveryPinAttempts = 5;
+
     private readonly List<OrderItem> _items = [];
     private readonly List<OrderStatusHistory> _statusHistory = [];
 
@@ -28,6 +30,7 @@ public class Order : AggregateRoot
     public decimal ServiceFee { get; set; }
     public decimal TaxAmount { get; set; }
     public decimal DiscountAmount { get; set; }
+    public decimal StoreFundedDiscount { get; set; }
     public decimal Total { get; set; }
     public decimal CashRounding { get; set; }
     public Guid? CouponId { get; set; }
@@ -63,8 +66,8 @@ public class Order : AggregateRoot
     public OrderActorRole? CancelledBy { get; private set; }
     public CancelReasonCode? CancelReasonCode { get; private set; }
     public string? CancelReasonText { get; private set; }
-    public string? DeliveryConfirmationCode { get; set; }
-    public string? DeliveryConfirmationCodeHash { get; set; }
+    public string? DeliveryPinCiphertext { get; set; }
+    public int DeliveryPinAttempts { get; set; }
     public Guid IdempotencyKey { get; set; }
     public uint RowVersion { get; set; }
 
@@ -90,6 +93,7 @@ public class Order : AggregateRoot
     };
 
     public bool IsTerminal => Status is OrderStatus.Delivered or OrderStatus.Rejected or OrderStatus.Cancelled or OrderStatus.Failed;
+    public bool IsDeliveryPinLocked => DeliveryPinAttempts >= MaxDeliveryPinAttempts;
 
     public static Order CreateNew(
         string orderNumber,
@@ -98,7 +102,8 @@ public class Order : AggregateRoot
         PaymentMethod paymentMethod,
         FulfilmentType fulfilmentType,
         Guid idempotencyKey,
-        DateTimeOffset utcNow)
+        DateTimeOffset utcNow,
+        Guid? actorUserId = null)
     {
         var initialStatus = paymentMethod == PaymentMethod.Cash ? OrderStatus.Placed : OrderStatus.PendingPayment;
         var initialPaymentStatus = paymentMethod == PaymentMethod.Cash ? PaymentStatus.Unpaid : PaymentStatus.Pending;
@@ -122,7 +127,7 @@ public class Order : AggregateRoot
             OrderId = order.Id,
             FromStatus = initialStatus,
             ToStatus = initialStatus,
-            ActorUserId = customerId,
+            ActorUserId = actorUserId ?? customerId,
             ActorRole = OrderActorRole.Customer,
             At = utcNow
         });
@@ -180,7 +185,7 @@ public class Order : AggregateRoot
             return Result.Failure(Error.Validation("order.invalid_reject_reason", "The selected rejection reason is not allowed for a store."));
 
         Transition(OrderStatus.Rejected, actorUserId, actorRole, reasonCode, reasonText, utcNow);
-        DeliveryConfirmationCode = null;
+        DeliveryPinCiphertext = null;
         CancelledAt = utcNow;
         CancelledBy = actorRole;
         CancelReasonCode = reasonCode;
@@ -233,7 +238,7 @@ public class Order : AggregateRoot
             return InvalidTransition(OrderStatus.Delivered);
 
         Transition(OrderStatus.Delivered, actorUserId, actorRole, null, null, utcNow);
-        DeliveryConfirmationCode = null;
+        DeliveryPinCiphertext = null;
         DeliveredAt = utcNow;
         if (PaymentMethod == PaymentMethod.Cash)
             PaymentStatus = PaymentStatus.Paid;
@@ -248,7 +253,7 @@ public class Order : AggregateRoot
             return InvalidTransition(OrderStatus.Failed);
 
         Transition(OrderStatus.Failed, actorUserId, actorRole, reasonCode, reasonText, utcNow);
-        DeliveryConfirmationCode = null;
+        DeliveryPinCiphertext = null;
         CancelReasonCode = reasonCode;
         CancelReasonText = reasonText;
         Raise(new OrderFailedEvent(Id, StoreId, CustomerId, reasonText));
@@ -274,7 +279,7 @@ public class Order : AggregateRoot
 
         var previous = Status;
         Transition(OrderStatus.Cancelled, actorUserId, actorRole, reasonCode, reasonText, utcNow);
-        DeliveryConfirmationCode = null;
+        DeliveryPinCiphertext = null;
         CancelledAt = utcNow;
         CancelledBy = actorRole;
         CancelReasonCode = reasonCode;

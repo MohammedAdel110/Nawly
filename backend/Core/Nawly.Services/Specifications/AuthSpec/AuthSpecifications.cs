@@ -14,6 +14,14 @@ public sealed class LatestOtpChallengeSpecification : BaseSpecifications<OtpChal
     }
 }
 
+public sealed class RecentOtpChallengesCountSpecification : BaseSpecifications<OtpChallenge, Guid>
+{
+    public RecentOtpChallengesCountSpecification(string phoneNumber, DateTimeOffset sinceUtc)
+        : base(o => !o.IsDeleted && o.PhoneNumber == phoneNumber && o.CreatedAt >= sinceUtc)
+    {
+    }
+}
+
 public sealed class UserByPhoneOrEmailSpecification : BaseSpecifications<AppUser, Guid>
 {
     public UserByPhoneOrEmailSpecification(string identifier)
@@ -27,6 +35,7 @@ public sealed class ActiveStoreStaffByUserIdSpecification : BaseSpecifications<S
     public ActiveStoreStaffByUserIdSpecification(Guid userId)
         : base(s => s.UserId == userId && s.IsActive && !s.IsDeleted)
     {
+        AddOrderBy(s => s.StoreRole, isDescending: false);
         ApplyAsNoTracking();
     }
 }

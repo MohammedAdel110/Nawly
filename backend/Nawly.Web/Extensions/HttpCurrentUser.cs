@@ -45,6 +45,21 @@ public sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor) : 
 
     public bool IsAuthenticated => Principal?.Identity?.IsAuthenticated == true;
 
+    public string? IpAddress => httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+
+    public string? UserAgent
+    {
+        get
+        {
+            var ua = httpContextAccessor.HttpContext?.Request.Headers.UserAgent.ToString();
+            if (string.IsNullOrWhiteSpace(ua))
+                return null;
+            return ua.Length > 300 ? ua[..300] : ua;
+        }
+    }
+
+    public string? CorrelationId => httpContextAccessor.HttpContext?.TraceIdentifier;
+
     public bool HasRole(string role)
         => !string.IsNullOrWhiteSpace(role) &&
            (Principal?.IsInRole(role) == true ||

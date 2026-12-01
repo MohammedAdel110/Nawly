@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.SignalR;
 using Nawly.Abstraction.IServices.Notification;
+using Nawly.Shared.DTOs.Catalog;
 using Nawly.Shared.DTOs.Delivery;
 using Nawly.Shared.DTOs.Order;
+using Nawly.Shared.DTOs.Store;
 using Nawly.Shared.EnumHelper.OrderEnums;
 
 namespace Nawly.Web.Hubs;
@@ -9,7 +11,8 @@ namespace Nawly.Web.Hubs;
 public sealed class SignalRRealtimeNotifier(
     IHubContext<OrderTrackingHub> orderTrackingHub,
     IHubContext<DispatchHub> dispatchHub,
-    IHubContext<StoreOrdersHub> storeOrdersHub) : IRealtimeNotifier
+    IHubContext<StoreOrdersHub> storeOrdersHub,
+    IHubContext<StoreCatalogHub> storeCatalogHub) : IRealtimeNotifier
 {
     public async Task NotifyOrderStatusChangedAsync(
         Guid orderId,
@@ -79,4 +82,18 @@ public sealed class SignalRRealtimeNotifier(
     public Task NotifyDispatchAlertAsync(Guid orderId, string reason, CancellationToken ct = default)
         => dispatchHub.Clients.Group("admin:dispatch")
             .SendAsync("DispatchAlert", new { orderId, reason }, ct);
+
+    public Task NotifyStoreAvailabilityChangedAsync(StoreAvailabilityChangedDto update, CancellationToken ct = default)
+        => Task.WhenAll(
+            storeCatalogHub.Clients.All
+                .SendAsync("StoreAvailabilityChanged", update, ct),
+            storeOrdersHub.Clients.Group($"store:{update.StoreId}")
+                .SendAsync("StoreAvailabilityChanged", update, ct));
+
+    public Task NotifyProductAvailabilityChangedAsync(ProductAvailabilityChangedDto update, CancellationToken ct = default)
+        => Task.WhenAll(
+            storeCatalogHub.Clients.All
+                .SendAsync("ProductAvailabilityChanged", update, ct),
+            storeOrdersHub.Clients.Group($"store:{update.StoreId}")
+                .SendAsync("ProductAvailabilityChanged", update, ct));
 }

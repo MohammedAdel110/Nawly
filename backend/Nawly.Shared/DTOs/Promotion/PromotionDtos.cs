@@ -36,7 +36,8 @@ public sealed record CouponValidationDto(
     bool IsValid,
     string Code,
     decimal DiscountAmount,
-    string? FailureReason = null);
+    string? FailureReason = null,
+    CouponType? CouponType = null);
 
 public sealed record ValidateCouponRequestDto(
     Guid StoreId,

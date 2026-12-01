@@ -14,6 +14,7 @@ namespace Nawly.Services.ServicesImplementation.Promotion;
 
 public sealed class PromotionService(
     IUnitOfWork unitOfWork,
+    ICurrentUser currentUser,
     IClock clock) : IPromotionService
 {
     public async Task<Result<CouponValidationDto>> ValidateCouponAsync(
@@ -33,14 +34,13 @@ public sealed class PromotionService(
             return Result.Success(new CouponValidationDto(false, normalized, 0m, "Coupon code not found."));
 
         var redemptionRepo = unitOfWork.GetRepository<CouponRedemption, Guid>();
-        var totalRedemptions = await redemptionRepo.GetCountAsync(new CouponRedemptionsCountSpecification(coupon.Id), ct);
         var userRedemptions = await redemptionRepo.GetCountAsync(new CouponRedemptionsCountSpecification(coupon.Id, userId), ct);
 
-        var calc = coupon.CalculateDiscount(subtotal, deliveryFee, storeId, totalRedemptions, userRedemptions, clock.UtcNow);
+        var calc = coupon.CalculateDiscount(subtotal, deliveryFee, storeId, coupon.UsedCount, userRedemptions, clock.UtcNow);
         if (calc.IsFailure)
-            return Result.Success(new CouponValidationDto(false, coupon.Code, 0m, calc.Error.Message));
+            return Result.Success(new CouponValidationDto(false, coupon.Code, 0m, calc.Error.Message, coupon.Type));
 
-        return Result.Success(new CouponValidationDto(true, coupon.Code, calc.Value));
+        return Result.Success(new CouponValidationDto(true, coupon.Code, calc.Value, null, coupon.Type));
     }
 
     public async Task<Result<PaginationResponse<CouponDto>>> GetCouponsAsync(
@@ -90,6 +90,11 @@ public sealed class PromotionService(
             };
 
             await repo.AddAsync(created, ct);
+            if (currentUser.UserId is Guid actorId)
+            {
+                await ServiceHelpers.WriteAuditLogAsync(
+                    unitOfWork, clock, currentUser, actorId, "CreateCoupon", nameof(Coupon), created.Id.ToString(), null, created.Code, ct);
+            }
             await unitOfWork.SaveChangesAsync(ct);
             return Result.Success(created.ToDto());
         }
@@ -97,6 +102,13 @@ public sealed class PromotionService(
         var coupon = await repo.GetByIdAsync(couponId.Value, ct);
         if (coupon is null || coupon.IsDeleted)
             return Result.Failure<CouponDto>(Error.NotFound("promotion.coupon_not_found", "Coupon not found."));
+
+        if (request.UsageLimitTotal.HasValue && request.UsageLimitTotal.Value < coupon.UsedCount)
+        {
+            return Result.Failure<CouponDto>(Error.Unprocessable(
+                "promotion.invalid_usage_limit",
+                $"Total usage limit ({request.UsageLimitTotal.Value}) cannot be less than already redeemed count ({coupon.UsedCount})."));
+        }
 
         coupon.Code = normalizedCode;
         coupon.Type = request.Type;
@@ -113,6 +125,11 @@ public sealed class PromotionService(
         coupon.UpdatedAt = clock.UtcNow;
 
         repo.Update(coupon);
+        if (currentUser.UserId is Guid updateActorId)
+        {
+            await ServiceHelpers.WriteAuditLogAsync(
+                unitOfWork, clock, currentUser, updateActorId, "UpdateCoupon", nameof(Coupon), coupon.Id.ToString(), null, coupon.Code, ct);
+        }
         await unitOfWork.SaveChangesAsync(ct);
         return Result.Success(coupon.ToDto());
     }

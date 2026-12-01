@@ -25,7 +25,11 @@ public sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
 {
     public void Configure(EntityTypeBuilder<Store> builder)
     {
-        builder.ToTable("stores");
+        builder.ToTable("stores", t =>
+        {
+            t.HasCheckConstraint("ck_stores_min_order_non_negative", "min_order_amount >= 0");
+            t.HasCheckConstraint("ck_stores_commission_range", "commission_rate >= 0 AND commission_rate <= 100");
+        });
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.Slug).IsRequired().HasMaxLength(160);
@@ -46,7 +50,9 @@ public sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
         builder.Property(s => s.CreatedBy).HasMaxLength(100);
         builder.Property(s => s.UpdatedBy).HasMaxLength(100);
 
-        builder.HasIndex(s => s.Slug).IsUnique();
+        builder.HasIndex(s => s.Slug)
+            .IsUnique()
+            .HasFilter("is_deleted = false");
         builder.HasIndex(s => new { s.Status, s.CategoryId, s.AreaId });
 
         builder.HasIndex(s => s.NormalizedSearchText)
@@ -125,6 +131,8 @@ public sealed class StoreStaffConfiguration : IEntityTypeConfiguration<StoreStaf
         builder.HasIndex(st => new { st.StoreId, st.UserId })
             .IsUnique()
             .HasFilter("is_deleted = false");
+        builder.HasIndex(st => st.UserId)
+            .HasFilter("is_deleted = false");
 
         builder.HasOne(st => st.Store)
             .WithMany(s => s.Staff)
@@ -163,7 +171,11 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     public void Configure(EntityTypeBuilder<Product> builder)
     {
-        builder.ToTable("products");
+        builder.ToTable("products", t =>
+        {
+            t.HasCheckConstraint("ck_products_price_non_negative", "price >= 0");
+            t.HasCheckConstraint("ck_products_stock_non_negative", "stock_quantity IS NULL OR stock_quantity >= 0");
+        });
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Id).ValueGeneratedNever();
         builder.Property(p => p.Name).IsRequired().HasMaxLength(180);

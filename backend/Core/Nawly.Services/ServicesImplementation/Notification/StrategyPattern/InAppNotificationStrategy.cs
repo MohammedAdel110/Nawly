@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Nawly.Abstraction.IServices.Notification;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
 using Nawly.Shared.Common.Results;
@@ -25,11 +26,28 @@ public sealed class InAppNotificationStrategy(IUnitOfWork unitOfWork) : INotific
             Type = type,
             Title = title,
             Body = body,
-            DataJson = dataJson,
+            DataJson = NormalizeDataJson(dataJson),
             Channels = NotificationChannelFlags.InApp
         }, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
         return Result.Success();
+    }
+
+    internal static string? NormalizeDataJson(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+
+        var trimmed = raw.Trim();
+        try
+        {
+            using var _ = JsonDocument.Parse(trimmed);
+            return trimmed;
+        }
+        catch (JsonException)
+        {
+            return JsonSerializer.Serialize(new { note = raw });
+        }
     }
 }

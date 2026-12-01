@@ -28,18 +28,36 @@ public sealed class PaymentService(
     IPaymentGateway paymentGateway,
     IDomainEventDispatcher domainEventDispatcher,
     IRealtimeNotifier realtimeNotifier,
+    ICurrentUser currentUser,
     IConfiguration configuration,
     IClock clock) : IPaymentService
 {
+    private static readonly Error OnlinePaymentsDisabledError = Error.ServiceUnavailable(
+        "payment.online_disabled",
+        "Online payments are currently disabled; only Cash on Delivery is supported.");
+
+    public async Task<bool> IsOnlinePaymentsEnabledAsync(CancellationToken ct = default)
+    {
+        var rawConfig = configuration["Payments:OnlinePaymentsEnabled"];
+        if (!string.IsNullOrWhiteSpace(rawConfig) && bool.TryParse(rawConfig, out var configEnabled))
+        {
+            if (!configEnabled)
+                return false;
+
+            return await ServiceHelpers.GetBoolSettingAsync(unitOfWork, "Payments:OnlinePaymentsEnabled", fallback: true, ct);
+        }
+
+        return await ServiceHelpers.GetBoolSettingAsync(unitOfWork, "Payments:OnlinePaymentsEnabled", fallback: false, ct);
+    }
+
     public async Task<Result<InitiatePaymentResponseDto>> InitiateAsync(
         Guid userId,
         Guid orderId,
         Guid idempotencyKey,
         CancellationToken ct = default)
     {
-        var onlineEnabled = await ServiceHelpers.GetBoolSettingAsync(unitOfWork, "Payments:OnlinePaymentsEnabled", false, ct);
-        if (!onlineEnabled)
-            return Result.Failure<InitiatePaymentResponseDto>(Error.Unprocessable("payment.online_disabled", "Online payments are currently disabled; only Cash is supported."));
+        if (!await IsOnlinePaymentsEnabledAsync(ct))
+            return Result.Failure<InitiatePaymentResponseDto>(OnlinePaymentsDisabledError);
 
         var order = await orderRepository.GetByIdWithSpecAsync(new OrderWithDetailsSpecification(orderId), ct);
         if (order is null)
@@ -55,7 +73,10 @@ public sealed class PaymentService(
         if (order.Status != OrderStatus.PendingPayment)
             return Result.Failure<InitiatePaymentResponseDto>(Error.Conflict("payment.invalid_order_state", "Order is no longer awaiting payment."));
 
-        var effectiveKey = idempotencyKey == Guid.Empty ? Guid.CreateVersion7() : idempotencyKey;
+        if (idempotencyKey == Guid.Empty)
+            return Result.Failure<InitiatePaymentResponseDto>(Error.Validation("payment.idempotency_required", "Idempotency-Key header is required."));
+
+        var effectiveKey = idempotencyKey;
         var paymentRepo = unitOfWork.GetRepository<Domain.Models.Payments.Payment, Guid>();
         var existing = await paymentRepo.GetByIdWithSpecAsync(new PaymentByIdempotencyKeySpecification(order.Id, effectiveKey), ct);
 
@@ -148,6 +169,9 @@ public sealed class PaymentService(
         IReadOnlyDictionary<string, string> headers,
         CancellationToken ct = default)
     {
+        if (!await IsOnlinePaymentsEnabledAsync(ct))
+            return Result.Failure<WebhookProcessResultDto>(OnlinePaymentsDisabledError);
+
         if (!paymentGateway.VerifyWebhookSignature(rawPayload, headers))
             return Result.Failure<WebhookProcessResultDto>(Error.Unauthorized("payment.invalid_webhook_signature", "Webhook signature verification failed."));
 
@@ -164,7 +188,7 @@ public sealed class PaymentService(
 
             externalEventId = TryGetString(root, "eventId")
                 ?? TryGetString(root, "id")
-                ?? ServiceHelpers.HashSecretCode(rawPayload);
+                ?? ServiceHelpers.HashSecretCode(rawPayload, deterministic: true);
 
             providerOrderId = TryGetString(root, "providerOrderId")
                 ?? TryGetString(root, "orderId");
@@ -216,7 +240,7 @@ public sealed class PaymentService(
         {
             Provider = provider,
             ExternalEventId = externalEventId,
-            PayloadHash = ServiceHelpers.HashSecretCode(rawPayload),
+            PayloadHash = ServiceHelpers.HashSecretCode(rawPayload, deterministic: true),
             Signature = signatureHeader,
             ReceivedAt = clock.UtcNow
         };
@@ -322,6 +346,9 @@ public sealed class PaymentService(
         RefundRequestDto request,
         CancellationToken ct = default)
     {
+        if (!await IsOnlinePaymentsEnabledAsync(ct))
+            return Result.Failure<RefundDto>(OnlinePaymentsDisabledError);
+
         var paymentRepo = unitOfWork.GetRepository<Domain.Models.Payments.Payment, Guid>();
         var payment = await paymentRepo.GetByIdWithSpecAsync(new PaymentWithRefundsSpecification(paymentId), ct);
         if (payment is null)
@@ -365,18 +392,55 @@ public sealed class PaymentService(
             payment.Status = isFullRefund ? PaymentStatus.Refunded : PaymentStatus.PartiallyRefunded;
             paymentRepo.Update(payment);
 
-            await unitOfWork.GetRepository<LedgerEntry, Guid>().AddAsync(new LedgerEntry
+            var ledgerRepo = unitOfWork.GetRepository<LedgerEntry, Guid>();
+            var refundRefId = refund.Id.ToString("D");
+            var refundEntries = new List<LedgerEntry>
             {
-                AccountType = LedgerAccountType.Platform,
-                AccountId = null,
-                OrderId = payment.OrderId,
-                PaymentId = payment.Id,
-                Kind = LedgerEntryKind.Refund,
-                Direction = LedgerDirection.Debit,
-                Amount = refund.Amount,
-                Description = $"Refund processed for payment {payment.Id} ({refund.ReasonCode})",
-                CreatedAt = clock.UtcNow
-            }, ct);
+                LedgerEntry.Create(
+                    referenceType: "Refund",
+                    referenceId: refundRefId,
+                    entryCode: "platform_refund_outflow",
+                    accountType: LedgerAccountType.Platform,
+                    accountId: null,
+                    kind: LedgerEntryKind.Refund,
+                    direction: LedgerDirection.Debit,
+                    amount: refund.Amount,
+                    description: $"Refund processed for payment {payment.Id} ({refund.ReasonCode})",
+                    createdAt: clock.UtcNow,
+                    orderId: payment.OrderId,
+                    paymentId: payment.Id),
+                LedgerEntry.Create(
+                    referenceType: "Refund",
+                    referenceId: refundRefId,
+                    entryCode: "customer_refund_credit",
+                    accountType: LedgerAccountType.Customer,
+                    accountId: payment.Order?.CustomerId,
+                    kind: LedgerEntryKind.Refund,
+                    direction: LedgerDirection.Credit,
+                    amount: refund.Amount,
+                    description: $"Customer refund credited for payment {payment.Id} ({refund.ReasonCode})",
+                    createdAt: clock.UtcNow,
+                    orderId: payment.OrderId,
+                    paymentId: payment.Id)
+            };
+
+            LedgerEntry.EnsureBalancedBatch(refundEntries, $"Refund:{refund.Id}");
+            await ledgerRepo.AddRangeAsync(refundEntries, ct);
+        }
+
+        if (adminUserId != Guid.Empty)
+        {
+            await ServiceHelpers.WriteAuditLogAsync(
+                unitOfWork,
+                clock,
+                currentUser,
+                adminUserId,
+                "RequestRefund",
+                nameof(Refund),
+                refund.Id.ToString(),
+                null,
+                $"{refund.Amount:0.00} EGP ({refund.ReasonCode})",
+                ct);
         }
 
         await unitOfWork.SaveChangesAsync(ct);

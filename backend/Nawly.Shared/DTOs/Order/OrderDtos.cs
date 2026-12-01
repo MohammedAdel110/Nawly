@@ -13,6 +13,7 @@ public sealed record PlaceOrderRequestDto(
     Guid? IdempotencyKey = null);
 
 public sealed record AcceptOrderDto(int PrepMinutes);
+public sealed record CompleteStoreOrderDto(string? ConfirmationCode = null);
 public sealed record RejectOrderDto(CancelReasonCode ReasonCode, string? ReasonText);
 public sealed record CancelOrderDto(CancelReasonCode ReasonCode, string? ReasonText);
 public sealed record AdminChangeOrderStatusDto(OrderStatus NewStatus, CancelReasonCode? ReasonCode, string ReasonText);

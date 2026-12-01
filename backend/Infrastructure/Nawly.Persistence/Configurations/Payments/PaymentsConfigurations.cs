@@ -22,6 +22,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
         builder.HasIndex(p => new { p.OrderId, p.IdempotencyKey }).IsUnique();
         builder.HasIndex(p => p.ProviderOrderId);
+        builder.HasIndex(p => new { p.Status, p.InitiatedAt });
 
         builder.HasOne(p => p.Order)
             .WithMany()

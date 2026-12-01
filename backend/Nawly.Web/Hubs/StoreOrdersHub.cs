@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Nawly.Shared.EnumHelper.UserEnums;
 
 namespace Nawly.Web.Hubs;
 
@@ -21,7 +22,7 @@ public sealed class StoreOrdersHub : Hub
         if (storeId == Guid.Empty)
             throw new HubException("Invalid store id.");
 
-        if (Context.User?.IsInRole("Admin") == true)
+        if (RoleNames.AdminRoles.Any(r => Context.User?.IsInRole(r) == true))
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, $"store:{storeId}");
             return;

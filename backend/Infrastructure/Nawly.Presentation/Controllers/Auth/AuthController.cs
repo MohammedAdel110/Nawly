@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Auth.Login;
@@ -39,6 +41,30 @@ public sealed class AuthController(IAuthService authService) : ApiBaseController
 
     [AllowAnonymous]
     [EnableRateLimiting("auth-login")]
+    [HttpPost("register")]
+    public async Task<IActionResult> RegisterCustomer([FromBody] RegisterCustomerDto request, CancellationToken ct)
+    {
+        var result = await authService.RegisterCustomerAsync(request, ct);
+        if (result.IsSuccess && result.Value.Tokens is { RefreshToken: not null } tokens)
+            AppendRefreshTokenCookie(tokens.RefreshToken, tokens.RefreshTokenExpiresAt);
+
+        return HandleResult(result);
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting("auth-login")]
+    [HttpPost("password/reset")]
+    public async Task<IActionResult> ResetPasswordWithOtp([FromBody] ResetPasswordWithOtpDto request, CancellationToken ct)
+    {
+        var result = await authService.ResetPasswordWithOtpAsync(request, ct);
+        if (result.IsSuccess && result.Value.Tokens is { RefreshToken: not null } tokens)
+            AppendRefreshTokenCookie(tokens.RefreshToken, tokens.RefreshTokenExpiresAt);
+
+        return HandleResult(result);
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting("auth-login")]
     [HttpPost("login/password")]
     public async Task<IActionResult> LoginWithPassword([FromBody] LoginRequestDto request, CancellationToken ct)
     {
@@ -62,6 +88,7 @@ public sealed class AuthController(IAuthService authService) : ApiBaseController
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth-login")]
     [HttpPost("token/refresh")]
     public async Task<IActionResult> RefreshToken(
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RefreshTokenRequestDto? request,
@@ -81,22 +108,20 @@ public sealed class AuthController(IAuthService authService) : ApiBaseController
         return HandleResult(result);
     }
 
-    [Authorize]
+    [AllowAnonymous]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout(
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] LogoutRequestDto? request,
         CancellationToken ct)
     {
-        if (!TryGetAuthenticatedUserId(out var userId))
-            return UnauthorizedProblem();
+        Guid? userId = TryGetAuthenticatedUserId(out var authenticatedId) ? authenticatedId : null;
 
         var refreshToken = !string.IsNullOrWhiteSpace(request?.RefreshToken)
             ? request.RefreshToken
             : Request.Cookies[RefreshTokenCookieName];
 
         var result = await authService.LogoutAsync(userId, refreshToken, ct);
-        if (result.IsSuccess)
-            DeleteRefreshTokenCookie();
+        DeleteRefreshTokenCookie();
 
         return HandleResult(result);
     }
@@ -122,7 +147,10 @@ public sealed class AuthController(IAuthService authService) : ApiBaseController
         if (!TryGetAuthenticatedUserId(out var userId))
             return UnauthorizedProblem();
 
-        var result = await authService.GetActiveSessionsAsync(userId, ct);
+        var rawJti = User.FindFirst("jti")?.Value;
+        Guid? currentJwtId = Guid.TryParse(rawJti, out var parsedJti) ? parsedJti : null;
+
+        var result = await authService.GetActiveSessionsAsync(userId, currentJwtId, ct);
         return HandleResult(result);
     }
 
@@ -139,13 +167,14 @@ public sealed class AuthController(IAuthService authService) : ApiBaseController
 
     private void AppendRefreshTokenCookie(string refreshToken, DateTimeOffset? expiresAt)
     {
+        var isProd = HttpContext.RequestServices.GetService<IHostEnvironment>()?.IsDevelopment() == false;
         Response.Cookies.Append(
             RefreshTokenCookieName,
             refreshToken,
             new CookieOptions
             {
                 HttpOnly = true,
-                Secure = Request.IsHttps,
+                Secure = Request.IsHttps || isProd,
                 SameSite = SameSiteMode.Lax,
                 Expires = expiresAt ?? DateTimeOffset.UtcNow.AddDays(30),
                 Path = "/api/v1/auth"
@@ -154,12 +183,13 @@ public sealed class AuthController(IAuthService authService) : ApiBaseController
 
     private void DeleteRefreshTokenCookie()
     {
+        var isProd = HttpContext.RequestServices.GetService<IHostEnvironment>()?.IsDevelopment() == false;
         Response.Cookies.Delete(
             RefreshTokenCookieName,
             new CookieOptions
             {
                 HttpOnly = true,
-                Secure = Request.IsHttps,
+                Secure = Request.IsHttps || isProd,
                 SameSite = SameSiteMode.Lax,
                 Path = "/api/v1/auth"
             });

@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Nawly.Abstraction.IServices.Notification;
 using Nawly.Shared.Common.Params.Notification;
+using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Notification;
 
 namespace Nawly.Presentation.Controllers.Notification;
@@ -11,7 +13,8 @@ namespace Nawly.Presentation.Controllers.Notification;
 [Route("api/v1/notifications")]
 public sealed class NotificationsController(
     INotificationService notificationService,
-    IConfiguration configuration) : ApiBaseController
+    IConfiguration configuration,
+    IHostEnvironment hostEnvironment) : ApiBaseController
 {
     private const string DevFallbackVapidPublicKey =
         "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8";
@@ -80,8 +83,19 @@ public sealed class NotificationsController(
     [HttpGet("web-push/vapid-public-key")]
     public IActionResult GetVapidPublicKey()
     {
-        var configured = configuration["WebPush:PublicKey"];
-        var publicKey = string.IsNullOrWhiteSpace(configured) ? DevFallbackVapidPublicKey : configured;
-        return Ok(new { publicKey });
+        var configured = configuration["WebPush:PublicKey"]?.Trim();
+        if (!string.IsNullOrWhiteSpace(configured) &&
+            !configured.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase) &&
+            (hostEnvironment.IsDevelopment() || !string.Equals(configured, DevFallbackVapidPublicKey, StringComparison.Ordinal)))
+        {
+            return Ok(new { publicKey = configured });
+        }
+
+        if (hostEnvironment.IsDevelopment())
+            return Ok(new { publicKey = DevFallbackVapidPublicKey });
+
+        return HandleResult(Result.Failure(Error.ServiceUnavailable(
+            "notification.web_push_unavailable",
+            "Web Push notifications are not configured.")));
     }
 }

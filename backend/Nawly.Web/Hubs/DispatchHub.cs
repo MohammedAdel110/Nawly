@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Nawly.Abstraction.IServices.Courier;
 using Nawly.Shared.DTOs.Courier;
+using Nawly.Shared.EnumHelper.UserEnums;
 
 namespace Nawly.Web.Hubs;
 
@@ -15,7 +16,7 @@ public sealed class DispatchHub(ICourierService courierService) : Hub
         if (Guid.TryParse(rawCourierId, out var courierId) && courierId != Guid.Empty)
             await Groups.AddToGroupAsync(Context.ConnectionId, $"courier:{courierId}");
 
-        if (Context.User?.IsInRole("Admin") == true)
+        if (RoleNames.AdminRoles.Any(r => Context.User?.IsInRole(r) == true))
             await Groups.AddToGroupAsync(Context.ConnectionId, "admin:dispatch");
 
         await base.OnConnectedAsync();

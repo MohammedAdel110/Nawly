@@ -35,3 +35,5 @@ public sealed record ReplySupportTicketDto(
     string Body,
     string? AttachmentRef = null,
     TicketStatus? NewStatus = null);
+
+public sealed record UpdateTicketStatusDto(TicketStatus Status);

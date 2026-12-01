@@ -26,6 +26,20 @@ public sealed class SupportService(
         if (user is null)
             return Result.Failure<SupportTicketDto>(Error.NotFound("support.user_not_found", "User not found."));
 
+        if (request.OrderId.HasValue)
+        {
+            var order = await unitOfWork.GetRepository<Domain.Models.Ordering.Order, Guid>().GetByIdAsync(request.OrderId.Value, ct);
+            if (order is null || order.IsDeleted)
+                return Result.Failure<SupportTicketDto>(Error.NotFound("support.order_not_found", "Referenced order not found."));
+
+            var customer = await ServiceHelpers.ResolveCustomerProfileAsync(unitOfWork, userId, ct);
+            var staff = await unitOfWork.GetRepository<Domain.Models.Catalog.StoreStaff, Guid>()
+                .GetByIdWithSpecAsync(new Specifications.AuthSpec.ActiveStoreStaffByUserIdSpecification(userId), ct);
+
+            if ((customer is null || order.CustomerId != customer.Id) && (staff is null || order.StoreId != staff.StoreId))
+                return Result.Failure<SupportTicketDto>(Error.Forbidden("support.order_forbidden", "You can only link orders associated with your account."));
+        }
+
         var ticket = new SupportTicket
         {
             UserId = userId,
@@ -141,6 +155,35 @@ public sealed class SupportService(
         {
             ticket.Status = TicketStatus.Open;
         }
+
+        ticket.UpdatedAt = clock.UtcNow;
+        repo.Update(ticket);
+        await unitOfWork.SaveChangesAsync(ct);
+
+        return Result.Success(ticket.ToDto());
+    }
+
+    public async Task<Result<SupportTicketDto>> UpdateTicketStatusAsync(
+        Guid ticketId,
+        Guid actorUserId,
+        bool isAdmin,
+        UpdateTicketStatusDto request,
+        CancellationToken ct = default)
+    {
+        var repo = unitOfWork.GetRepository<SupportTicket, Guid>();
+        var ticket = await repo.GetByIdWithSpecAsync(new TicketWithMessagesSpecification(ticketId), ct);
+        if (ticket is null)
+            return Result.Failure<SupportTicketDto>(Error.NotFound("support.ticket_not_found", "Support ticket not found."));
+
+        if (!isAdmin && ticket.UserId != actorUserId)
+            return Result.Failure<SupportTicketDto>(Error.Forbidden("support.forbidden", "You cannot update this ticket."));
+
+        if (!isAdmin && request.Status is not (TicketStatus.Closed or TicketStatus.Resolved))
+            return Result.Failure<SupportTicketDto>(Error.Forbidden("support.forbidden", "Customers can only mark tickets resolved or closed."));
+
+        ticket.Status = request.Status;
+        if (isAdmin)
+            ticket.AssignedTo ??= actorUserId;
 
         ticket.UpdatedAt = clock.UtcNow;
         repo.Update(ticket);

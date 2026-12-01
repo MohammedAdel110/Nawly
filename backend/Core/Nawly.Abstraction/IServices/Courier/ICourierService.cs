@@ -9,6 +9,7 @@ public interface ICourierService
 {
     Task<Result<CourierProfileDto>> ApplyAsync(ApplyCourierDto request, CancellationToken ct = default);
     Task<Result<CourierProfileDto>> GetProfileByUserIdAsync(Guid userId, CancellationToken ct = default);
+    Task<Result<CourierProfileDto>> UpdateProfileAsync(Guid userId, UpdateCourierProfileDto request, CancellationToken ct = default);
     Task<Result<CourierProfileDto>> ToggleOnlineAsync(Guid userId, ToggleCourierOnlineDto request, CancellationToken ct = default);
     Task<Result> UpdateLocationAsync(Guid userId, CourierLocationUpdateDto request, CancellationToken ct = default);
     Task<Result<CourierEarningsDto>> GetEarningsAsync(Guid userId, DateTimeOffset periodStart, DateTimeOffset periodEnd, CancellationToken ct = default);

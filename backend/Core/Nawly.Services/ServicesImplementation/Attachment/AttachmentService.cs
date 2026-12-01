@@ -2,12 +2,15 @@ using Nawly.Abstraction.IServices.Attachment;
 using Nawly.Abstraction.IServices.Storage;
 using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Attachment;
+using SkiaSharp;
 
 namespace Nawly.Services.ServicesImplementation.Attachment;
 
 public sealed class AttachmentService(IFileStorage fileStorage) : IAttachmentService
 {
     public const long MaxImageBytes = 5 * 1024 * 1024;
+    public const int MaxImageDimensionPx = 4096;
+    public const long MaxImagePixels = 16_000_000;
 
     private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -15,6 +18,8 @@ public sealed class AttachmentService(IFileStorage fileStorage) : IAttachmentSer
         "image/png",
         "image/webp"
     };
+
+    private static IReadOnlySet<string> AllowedServerFolders => MediaStorageFolders.All;
 
     public async Task<Result<UploadedFileDto>> UploadImageAsync(
         Stream content,
@@ -30,50 +35,191 @@ public sealed class AttachmentService(IFileStorage fileStorage) : IAttachmentSer
         if (sizeBytes <= 0 || sizeBytes > MaxImageBytes)
             return Result.Failure<UploadedFileDto>(Error.Validation("attachment.invalid_size", "Image size must be between 1 byte and 5 MB."));
 
-        if (!AllowedImageContentTypes.Contains(contentType))
+        var normalizedContentType = contentType?.Trim() ?? string.Empty;
+        if (!AllowedImageContentTypes.Contains(normalizedContentType))
             return Result.Failure<UploadedFileDto>(Error.Validation("attachment.unsupported_type", "Only JPEG, PNG, and WebP images are supported."));
 
-        Stream uploadStream = content;
-        MemoryStream? bufferedStream = null;
-
-        try
+        var serverFolder = string.IsNullOrWhiteSpace(folder) ? string.Empty : folder.Trim().ToLowerInvariant();
+        if (!AllowedServerFolders.Contains(serverFolder))
         {
-            if (!content.CanSeek)
+            return Result.Failure<UploadedFileDto>(
+                Error.Validation("attachment.invalid_category", "Upload destination category is not permitted."));
+        }
+
+        await using var inputBuffer = new MemoryStream();
+        await content.CopyToAsync(inputBuffer, ct);
+        if (inputBuffer.Length <= 0 || inputBuffer.Length > MaxImageBytes)
+        {
+            return Result.Failure<UploadedFileDto>(
+                Error.Validation("attachment.invalid_size", "Image size must be between 1 byte and 5 MB."));
+        }
+
+        var header = new byte[Math.Min(12, (int)inputBuffer.Length)];
+        inputBuffer.Position = 0;
+        var totalRead = await inputBuffer.ReadAsync(header.AsMemory(0, header.Length), ct);
+        inputBuffer.Position = 0;
+
+        if (!HasValidImageSignature(normalizedContentType, header, totalRead))
+        {
+            return Result.Failure<UploadedFileDto>(Error.Validation(
+                "attachment.invalid_signature",
+                "File content does not match the declared image format."));
+        }
+
+        await using var sanitizedOutput = new MemoryStream();
+        string canonicalContentType;
+        string safeExt;
+
+        using (var codec = SKCodec.Create(inputBuffer))
+        {
+            if (codec is null)
             {
-                bufferedStream = new MemoryStream();
-                await content.CopyToAsync(bufferedStream, ct);
-                bufferedStream.Position = 0;
-                uploadStream = bufferedStream;
+                return Result.Failure<UploadedFileDto>(Error.Validation(
+                    "attachment.invalid_image",
+                    "Uploaded file could not be decoded as a valid image."));
             }
 
-            var originalPosition = uploadStream.Position;
-            var header = new byte[12];
-            var totalRead = 0;
-            while (totalRead < header.Length)
+            var info = codec.Info;
+            if (info.Width <= 0 ||
+                info.Height <= 0 ||
+                info.Width > MaxImageDimensionPx ||
+                info.Height > MaxImageDimensionPx ||
+                (long)info.Width * info.Height > MaxImagePixels)
             {
-                var read = await uploadStream.ReadAsync(header.AsMemory(totalRead, header.Length - totalRead), ct);
-                if (read == 0)
-                    break;
-                totalRead += read;
+                return Result.Failure<UploadedFileDto>(Error.Validation(
+                    "attachment.dimensions_exceeded",
+                    $"Image dimensions must not exceed {MaxImageDimensionPx}x{MaxImageDimensionPx} pixels."));
             }
 
-            uploadStream.Position = originalPosition;
+            var expectedFormat = normalizedContentType.ToLowerInvariant() switch
+            {
+                "image/png" => SKEncodedImageFormat.Png,
+                "image/webp" => SKEncodedImageFormat.Webp,
+                _ => SKEncodedImageFormat.Jpeg
+            };
 
-            if (!HasValidImageSignature(contentType, header, totalRead))
+            if (codec.EncodedFormat != expectedFormat)
             {
                 return Result.Failure<UploadedFileDto>(Error.Validation(
                     "attachment.invalid_signature",
-                    "File content does not match the declared image format."));
+                    "Encoded image format does not match the declared Content-Type."));
             }
 
-            var sanitizedFolder = string.IsNullOrWhiteSpace(folder) ? "uploads" : folder.Trim().ToLowerInvariant();
-            return await fileStorage.UploadAsync(uploadStream, fileName, contentType, sanitizedFolder, ct);
+            var encodedOrigin = codec.EncodedOrigin;
+
+            // Decode pixels, bake any EXIF orientation into the pixel grid, and re-encode via SkiaSharp
+            // so EXIF/IPTC/XMP metadata and any trailing polyglot bytes are stripped safely.
+            using var rawBitmap = SKBitmap.Decode(codec);
+            if (rawBitmap is null || rawBitmap.Width <= 0 || rawBitmap.Height <= 0)
+            {
+                return Result.Failure<UploadedFileDto>(Error.Validation(
+                    "attachment.invalid_image",
+                    "Uploaded file is corrupted or is not a valid image."));
+            }
+
+            using var orientedBitmap = ShouldNormalizeOrientation(encodedOrigin)
+                ? CreateOrientedBitmap(rawBitmap, encodedOrigin)
+                : null;
+            var targetBitmap = orientedBitmap ?? rawBitmap;
+
+            using var skImage = SKImage.FromBitmap(targetBitmap);
+            if (skImage is null)
+            {
+                return Result.Failure<UploadedFileDto>(Error.Validation(
+                    "attachment.invalid_image",
+                    "Uploaded file is corrupted or is not a valid image."));
+            }
+
+            int quality;
+            if (normalizedContentType.Equals("image/png", StringComparison.OrdinalIgnoreCase))
+            {
+                canonicalContentType = "image/png";
+                safeExt = ".png";
+                quality = 100;
+            }
+            else if (normalizedContentType.Equals("image/webp", StringComparison.OrdinalIgnoreCase))
+            {
+                canonicalContentType = "image/webp";
+                safeExt = ".webp";
+                quality = 85;
+            }
+            else
+            {
+                canonicalContentType = "image/jpeg";
+                safeExt = ".jpg";
+                quality = 85;
+            }
+
+            using var encoded = skImage.Encode(expectedFormat, quality);
+            if (encoded is null || encoded.Size <= 0)
+            {
+                return Result.Failure<UploadedFileDto>(Error.Validation(
+                    "attachment.invalid_image",
+                    "Failed to re-encode uploaded image."));
+            }
+
+            encoded.SaveTo(sanitizedOutput);
         }
-        finally
+
+        if (sanitizedOutput.Length <= 0 || sanitizedOutput.Length > MaxImageBytes)
         {
-            if (bufferedStream is not null)
-                await bufferedStream.DisposeAsync();
+            return Result.Failure<UploadedFileDto>(Error.Validation(
+                "attachment.invalid_size",
+                "Re-encoded image exceeds the maximum permitted size of 5 MB."));
         }
+
+        sanitizedOutput.Position = 0;
+        return await fileStorage.UploadAsync(
+            sanitizedOutput,
+            $"media{safeExt}",
+            canonicalContentType,
+            serverFolder,
+            ct);
+    }
+
+    private static bool ShouldNormalizeOrientation(SKEncodedOrigin origin)
+        => origin is SKEncodedOrigin.TopRight
+            or SKEncodedOrigin.BottomRight
+            or SKEncodedOrigin.BottomLeft
+            or SKEncodedOrigin.LeftTop
+            or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom
+            or SKEncodedOrigin.LeftBottom;
+
+    private static SKBitmap CreateOrientedBitmap(SKBitmap source, SKEncodedOrigin origin)
+    {
+        var w = source.Width;
+        var h = source.Height;
+        var swapDimensions = origin is SKEncodedOrigin.LeftTop
+            or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom
+            or SKEncodedOrigin.LeftBottom;
+
+        var dstWidth = swapDimensions ? h : w;
+        var dstHeight = swapDimensions ? w : h;
+
+        var alphaType = source.AlphaType == SKAlphaType.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul;
+        var dstInfo = new SKImageInfo(dstWidth, dstHeight, SKImageInfo.PlatformColorType, alphaType, source.ColorSpace);
+        var destination = new SKBitmap(dstInfo);
+
+        var matrix = origin switch
+        {
+            SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, w, 0, 1, 0, 0, 0, 1),
+            SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, w, 0, -1, h, 0, 0, 1),
+            SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, h, 0, 0, 1),
+            SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightTop => new SKMatrix(0, -1, h, 1, 0, 0, 0, 0, 1),
+            SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, h, -1, 0, w, 0, 0, 1),
+            SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, w, 0, 0, 1),
+            _ => SKMatrix.Identity
+        };
+
+        using var canvas = new SKCanvas(destination);
+        canvas.Clear(SKColors.Transparent);
+        canvas.SetMatrix(matrix);
+        canvas.DrawBitmap(source, 0, 0);
+        canvas.Flush();
+        return destination;
     }
 
     private static bool HasValidImageSignature(string contentType, byte[] header, int length)
@@ -104,5 +250,26 @@ public sealed class AttachmentService(IFileStorage fileStorage) : IAttachmentSer
             return Task.FromResult(Result.Failure<string>(Error.Validation("attachment.invalid_key", "Storage key is required.")));
 
         return fileStorage.GetSignedUrlAsync(storageKey, TimeSpan.FromMinutes(15), ct);
+    }
+
+    public Task<Result<StoredFileReadResult>> OpenPrivateMediaAsync(
+        string storageKey,
+        long? expiresUnixSeconds,
+        string? signature,
+        bool bypassSignatureForAuthorizedStaff,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(storageKey))
+        {
+            return Task.FromResult(Result.Failure<StoredFileReadResult>(
+                Error.Validation("attachment.invalid_key", "Storage key is required.")));
+        }
+
+        return fileStorage.OpenPrivateReadAsync(
+            storageKey,
+            expiresUnixSeconds,
+            signature,
+            bypassSignatureForAuthorizedStaff,
+            ct);
     }
 }

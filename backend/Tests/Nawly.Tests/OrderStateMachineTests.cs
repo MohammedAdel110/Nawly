@@ -64,7 +64,7 @@ public sealed class OrderStateMachineTests
             FulfilmentType.Delivery,
             Guid.NewGuid(),
             BaseTime);
-        order.DeliveryConfirmationCode = "4829";
+        order.DeliveryPinCiphertext = "ag1:00112233445566778899aabb:11223344:00112233445566778899aabbccddeeff";
 
         Assert.True(order.Accept(storeActorId, 20, 10, BaseTime.AddMinutes(1)).IsSuccess);
         Assert.Equal(OrderStatus.Accepted, order.Status);
@@ -82,7 +82,7 @@ public sealed class OrderStateMachineTests
         Assert.True(order.MarkDelivered(courierId, OrderActorRole.Courier, courierId, BaseTime.AddMinutes(28)).IsSuccess);
         Assert.Equal(OrderStatus.Delivered, order.Status);
         Assert.Equal(PaymentStatus.Paid, order.PaymentStatus);
-        Assert.Null(order.DeliveryConfirmationCode);
+        Assert.Null(order.DeliveryPinCiphertext);
         Assert.True(order.IsTerminal);
     }
 

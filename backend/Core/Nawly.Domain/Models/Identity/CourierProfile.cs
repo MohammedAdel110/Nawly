@@ -21,6 +21,9 @@ public class CourierProfile : BaseGuidEntity
     public int RatingCount { get; set; }
     public DateTimeOffset? LastDeliveredAt { get; set; }
     public string? RejectionReason { get; set; }
+    public string? LicensePlate { get; set; }
+    public Guid? AreaId { get; set; }
+    public uint RowVersion { get; set; }
 
     public AppUser User { get; set; } = null!;
 

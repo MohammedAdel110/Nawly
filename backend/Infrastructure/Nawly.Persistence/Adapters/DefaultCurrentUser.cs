@@ -12,5 +12,8 @@ public sealed class DefaultCurrentUser : ICurrentUser
     public Guid? StoreId => null;
     public IReadOnlyCollection<string> Roles { get; } = Array.Empty<string>();
     public bool IsAuthenticated => false;
+    public string? IpAddress => null;
+    public string? UserAgent => null;
+    public string? CorrelationId => null;
     public bool HasRole(string role) => false;
 }

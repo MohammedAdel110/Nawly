@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Notification;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
@@ -19,7 +20,9 @@ namespace Nawly.Services.ServicesImplementation.Notification;
 public sealed class NotificationService(
     IUnitOfWork unitOfWork,
     IEnumerable<INotificationStrategy> strategies,
-    IClock clock) : INotificationService
+    ICurrentUser currentUser,
+    IClock clock,
+    ILogger<NotificationService>? logger = null) : INotificationService
 {
     public async Task<Result<PaginationResponse<NotificationDto>>> GetUserNotificationsAsync(
         Guid userId,
@@ -134,14 +137,35 @@ public sealed class NotificationService(
         CancellationToken ct = default)
     {
         var executed = false;
+        var succeededCount = 0;
+        Error? lastError = null;
+
         foreach (var strategy in strategies)
         {
             if (channels.HasFlag(strategy.Channel))
             {
-                await strategy.SendAsync(userId, type, title, body, dataJson, ct);
                 executed = true;
+                var strategyResult = await strategy.SendAsync(userId, type, title, body, dataJson, ct);
+                if (strategyResult.IsFailure)
+                {
+                    lastError = strategyResult.Error;
+                    logger?.LogWarning(
+                        "Notification delivery failed on channel {Channel} for user {UserId} ({Type}): {ErrorCode} - {ErrorMessage}",
+                        strategy.Channel,
+                        userId,
+                        type,
+                        strategyResult.Error.Code,
+                        strategyResult.Error.Message);
+                }
+                else
+                {
+                    succeededCount++;
+                }
             }
         }
+
+        if (executed && succeededCount == 0 && lastError is not null)
+            return Result.Failure(lastError);
 
         if (!executed && channels.HasFlag(NotificationChannelFlags.InApp))
         {
@@ -180,21 +204,55 @@ public sealed class NotificationService(
             _ => true
         }).ToList();
 
-        var sentCount = 0;
-        foreach (var user in targets)
+        var cleanTitle = request.Title.Trim();
+        var cleanBody = request.Body.Trim();
+
+        if (request.Channels.HasFlag(NotificationChannelFlags.InApp) && targets.Count > 0)
         {
-            await SendToUserAsync(
-                user.Id,
-                NotificationType.SystemBroadcast,
-                request.Title.Trim(),
-                request.Body.Trim(),
-                request.Channels,
-                request.DataJson,
-                ct);
-            sentCount++;
+            var notifRepo = unitOfWork.GetRepository<NotificationEntity, Guid>();
+            var batch = targets.Select(u => new NotificationEntity
+            {
+                UserId = u.Id,
+                Type = NotificationType.SystemBroadcast,
+                Title = cleanTitle,
+                Body = cleanBody,
+                DataJson = request.DataJson,
+                Channels = request.Channels,
+                CreatedAt = clock.UtcNow
+            }).ToList();
+
+            await notifRepo.AddRangeAsync(batch, ct);
         }
 
-        _ = adminUserId;
-        return Result.Success(sentCount);
+        var externalChannels = request.Channels & ~NotificationChannelFlags.InApp;
+        if (externalChannels != NotificationChannelFlags.None)
+        {
+            foreach (var user in targets)
+            {
+                await SendToUserAsync(
+                    user.Id,
+                    NotificationType.SystemBroadcast,
+                    cleanTitle,
+                    cleanBody,
+                    externalChannels,
+                    request.DataJson,
+                    ct);
+            }
+        }
+
+        await ServiceHelpers.WriteAuditLogAsync(
+            unitOfWork,
+            clock,
+            currentUser,
+            adminUserId,
+            "BroadcastNotification",
+            nameof(NotificationEntity),
+            $"count:{targets.Count}",
+            null,
+            cleanTitle,
+            ct);
+
+        await unitOfWork.SaveChangesAsync(ct);
+        return Result.Success(targets.Count);
     }
 }

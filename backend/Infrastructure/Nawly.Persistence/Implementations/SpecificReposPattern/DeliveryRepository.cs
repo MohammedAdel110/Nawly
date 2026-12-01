@@ -58,6 +58,44 @@ public sealed class DeliveryRepository(AppDbContext dbContext)
         return assignResult.IsSuccess;
     }
 
+    public async Task<CourierProfile?> LockAndGetCourierByIdAsync(
+        Guid courierId,
+        CancellationToken cancellationToken = default)
+    {
+        var isNpgsql = DbContext.Database.ProviderName?
+            .Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
+
+        if (isNpgsql)
+        {
+            await DbContext.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM courier_profiles WHERE id = {courierId} AND is_deleted = false FOR NO KEY UPDATE;",
+                cancellationToken);
+        }
+
+        return await DbContext.CourierProfiles
+            .Include(c => c.User)
+            .FirstOrDefaultAsync(c => c.Id == courierId && !c.IsDeleted, cancellationToken);
+    }
+
+    public async Task<CourierProfile?> LockAndGetCourierByUserIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var isNpgsql = DbContext.Database.ProviderName?
+            .Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
+
+        if (isNpgsql)
+        {
+            await DbContext.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM courier_profiles WHERE user_id = {userId} AND is_deleted = false FOR NO KEY UPDATE;",
+                cancellationToken);
+        }
+
+        return await DbContext.CourierProfiles
+            .Include(c => c.User)
+            .FirstOrDefaultAsync(c => c.UserId == userId && !c.IsDeleted, cancellationToken);
+    }
+
     public async Task<Delivery?> GetByOrderIdAsync(Guid orderId, CancellationToken cancellationToken = default)
         => await DbSet
             .Include(d => d.Courier)
@@ -82,6 +120,7 @@ public sealed class DeliveryRepository(AppDbContext dbContext)
 
     public async Task<IReadOnlyList<CourierProfile>> GetEligibleCouriersForDispatchAsync(
         DateTimeOffset locationUpdatedSinceUtc,
+        decimal? maxCashOnHand = null,
         CancellationToken cancellationToken = default)
         => await DbContext.CourierProfiles
             .Include(c => c.User)
@@ -89,11 +128,12 @@ public sealed class DeliveryRepository(AppDbContext dbContext)
                 && c.Status == CourierStatus.Approved
                 && c.LastLocationAt != null
                 && c.LastLocationAt >= locationUpdatedSinceUtc
-                && !DbSet.Any(d => d.CourierId == c.Id
+                && (maxCashOnHand == null || c.CashOnHand < maxCashOnHand)
+                && DbSet.Count(d => d.CourierId == c.Id
                     && (d.Status == DeliveryStatus.Assigned
                         || d.Status == DeliveryStatus.AtStore
                         || d.Status == DeliveryStatus.PickedUp
-                        || d.Status == DeliveryStatus.AtCustomer)))
+                        || d.Status == DeliveryStatus.AtCustomer)) < c.MaxConcurrentDeliveries)
             .OrderByDescending(c => c.LastLocationAt)
             .ToListAsync(cancellationToken);
 }

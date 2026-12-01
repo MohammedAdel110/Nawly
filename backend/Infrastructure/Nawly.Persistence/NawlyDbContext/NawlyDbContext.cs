@@ -56,6 +56,7 @@ public class NawlyDbContext(DbContextOptions<NawlyDbContext> options)
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderItemOption> OrderItemOptions => Set<OrderItemOption>();
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
+    public DbSet<DailyOrderSequence> DailyOrderSequences => Set<DailyOrderSequence>();
 
     // Delivery
     public DbSet<Delivery> Deliveries => Set<Delivery>();

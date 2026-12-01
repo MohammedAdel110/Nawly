@@ -10,7 +10,6 @@ namespace Nawly.Abstraction.IServices.Finance;
 public interface IFinanceService
 {
     Task RecordOrderCompletedLedgerAsync(Guid orderId, CancellationToken ct = default);
-    Task RecordRefundLedgerAsync(Guid paymentId, decimal amount, string reason, CancellationToken ct = default);
     Task<Result<PaginationResponse<SettlementDto>>> GetSettlementsAsync(SettlementQueryParams queryParams, CancellationToken ct = default);
     Task<Result<SettlementDto>> GetSettlementByIdAsync(Guid settlementId, CancellationToken ct = default);
     Task<Result<IReadOnlyList<SettlementDto>>> GenerateSettlementsAsync(Guid adminUserId, GenerateSettlementsRequestDto request, CancellationToken ct = default);

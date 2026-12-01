@@ -52,9 +52,11 @@ public static class OrderMappingExtensions
         this Order order,
         OrderActorRole viewerRole = OrderActorRole.Customer,
         string? courierFirstName = null,
-        string? courierPhone = null)
+        string? courierPhone = null,
+        string? revealedConfirmationCode = null)
     {
         var isPickup = order.FulfilmentType == FulfilmentType.Pickup;
+        var maskCustomerPiiForCourier = viewerRole == OrderActorRole.Courier && order.IsTerminal;
         var effectiveCourierPhone = viewerRole switch
         {
             OrderActorRole.Admin => courierPhone,
@@ -63,8 +65,10 @@ public static class OrderMappingExtensions
             _ => courierPhone
         };
 
-        var effectiveConfirmationCode = viewerRole == OrderActorRole.Customer && order.Status == OrderStatus.PickedUp
-            ? order.DeliveryConfirmationCode
+        var effectiveConfirmationCode = viewerRole == OrderActorRole.Customer
+            && order.Status == OrderStatus.PickedUp
+            && !order.IsTerminal
+            ? revealedConfirmationCode
             : null;
 
         return new(
@@ -89,14 +93,14 @@ public static class OrderMappingExtensions
             order.CustomerNote,
             order.LeaveAtDoor,
             order.CustomerName,
-            order.CustomerPhone,
-            isPickup ? null : order.AddressLabel,
+            maskCustomerPiiForCourier ? string.Empty : order.CustomerPhone,
+            isPickup || maskCustomerPiiForCourier ? null : order.AddressLabel,
             isPickup ? null : order.AreaName,
-            isPickup ? null : order.AddressDescription,
-            isPickup ? null : order.Building,
-            isPickup ? null : order.Floor,
-            isPickup ? null : order.Apartment,
-            isPickup || viewerRole == OrderActorRole.Store ? null : order.DeliveryNotes,
+            isPickup || maskCustomerPiiForCourier ? null : order.AddressDescription,
+            isPickup || maskCustomerPiiForCourier ? null : order.Building,
+            isPickup || maskCustomerPiiForCourier ? null : order.Floor,
+            isPickup || maskCustomerPiiForCourier ? null : order.Apartment,
+            isPickup || viewerRole == OrderActorRole.Store || maskCustomerPiiForCourier ? null : order.DeliveryNotes,
             order.EstimatedReadyAt,
             order.EstimatedDeliveryAt,
             order.PlacedAt,

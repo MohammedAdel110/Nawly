@@ -1,16 +1,40 @@
+using System.Diagnostics.Metrics;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Nawly.Persistence.Contexts;
 using Scalar.AspNetCore;
 
 namespace Nawly.Web.Extensions;
 
+public static class NawlyMetrics
+{
+    public static readonly Meter Meter = new("Nawly.Platform", "1.0.0");
+    public static readonly Counter<long> ReadinessChecks = Meter.CreateCounter<long>("nawly.health.readiness_checks");
+}
+
 /// <summary>
-/// Configures OpenAPI JWT Bearer security documentation, Scalar UI navigation,
-/// and liveness/readiness health endpoints.
+/// Configures structured JSON logging, OpenAPI JWT Bearer security documentation,
+/// Scalar UI navigation, and liveness/readiness health endpoints.
 /// </summary>
 public static class WebObservabilityExtensions
 {
     private const string BearerSchemeId = "Bearer";
+
+    public static WebApplicationBuilder AddNawlyStructuredLogging(this WebApplicationBuilder builder)
+    {
+        if (!builder.Environment.IsDevelopment())
+        {
+            builder.Logging.ClearProviders();
+            builder.Logging.AddJsonConsole(options =>
+            {
+                options.IncludeScopes = true;
+                options.UseUtcTimestamp = true;
+                options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+            });
+        }
+
+        return builder;
+    }
 
     public static IServiceCollection AddWebObservabilityServices(this IServiceCollection services)
     {
@@ -55,38 +79,31 @@ public static class WebObservabilityExtensions
         {
             app.MapOpenApi();
 
-            app.UseSwaggerUI(options =>
-            {
-                options.SwaggerEndpoint("/openapi/v1.json", "Nawly Delivery Platform API v1");
-                options.RoutePrefix = "swagger";
-                options.DocumentTitle = "Nawly API — Swagger UI";
-                options.EnablePersistAuthorization();
-                options.DisplayRequestDuration();
-            });
-
             app.MapScalarApiReference(options =>
             {
                 options.WithTitle("Nawly Delivery Platform API Reference");
                 options.AddPreferredSecuritySchemes(BearerSchemeId);
             });
 
-            // Opening http://localhost:5082/ directly in a browser opens Swagger UI.
-            app.MapGet("/", () => Results.Redirect("/swagger"))
+            // Opening http://localhost:5082/ directly in a browser opens Scalar API reference UI.
+            app.MapGet("/", () => Results.Redirect("/scalar/v1"))
                 .AllowAnonymous()
                 .ExcludeFromDescription();
         }
 
         app.MapHealthChecks("/health")
             .AllowAnonymous()
+            .DisableRateLimiting()
             .ExcludeFromDescription();
 
         app.MapGet("/health/ready", async (NawlyDbContext dbContext, CancellationToken ct) =>
         {
+            NawlyMetrics.ReadinessChecks.Add(1);
             var canConnect = await dbContext.Database.CanConnectAsync(ct);
+
             var payload = new
             {
                 status = canConnect ? "Healthy" : "Unhealthy",
-                database = canConnect ? "Connected" : "Unreachable",
                 timestampUtc = DateTimeOffset.UtcNow
             };
 
@@ -95,6 +112,30 @@ public static class WebObservabilityExtensions
                 : Results.Json(payload, statusCode: StatusCodes.Status503ServiceUnavailable);
         })
         .AllowAnonymous()
+        .DisableRateLimiting()
+        .ExcludeFromDescription();
+
+        app.MapGet("/api/v1/admin/diagnostics/health", async (NawlyDbContext dbContext, CancellationToken ct) =>
+        {
+            NawlyMetrics.ReadinessChecks.Add(1);
+            var canConnect = await dbContext.Database.CanConnectAsync(ct);
+            var deadLetterOutbox = canConnect
+                ? await dbContext.OutboxMessages.AsNoTracking().CountAsync(m => m.ProcessedAt == null && m.Attempts >= 5, ct)
+                : -1;
+
+            var payload = new
+            {
+                status = canConnect ? "Healthy" : "Unhealthy",
+                database = canConnect ? "Connected" : "Unreachable",
+                deadLetterOutboxCount = deadLetterOutbox,
+                timestampUtc = DateTimeOffset.UtcNow
+            };
+
+            return canConnect
+                ? Results.Ok(payload)
+                : Results.Json(payload, statusCode: StatusCodes.Status503ServiceUnavailable);
+        })
+        .RequireAuthorization("AdminOps")
         .ExcludeFromDescription();
 
         return app;

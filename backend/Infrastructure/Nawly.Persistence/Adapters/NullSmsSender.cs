@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nawly.Abstraction.IServices.Sms;
 using Nawly.Shared.Common.Results;
@@ -5,11 +6,26 @@ using Nawly.Shared.Common.Results;
 namespace Nawly.Persistence.Adapters;
 
 /// <summary>
-/// Development/fallback SMS sender that logs dispatched templates instead of calling an external gateway.
-/// Replace with Twilio/Vodafone/Unifonic adapter in production via DI registration before AddPersistenceServices.
+/// Development-only SMS sender that logs dispatched templates in Development.
+/// Strictly prohibited in non-Development environments.
 /// </summary>
-public sealed class NullSmsSender(ILogger<NullSmsSender> logger) : ISmsSender
+public sealed class NullSmsSender : ISmsSender
 {
+    private readonly ILogger<NullSmsSender> _logger;
+
+    public NullSmsSender(
+        ILogger<NullSmsSender> logger,
+        IHostEnvironment hostEnvironment)
+    {
+        if (!hostEnvironment.IsDevelopment())
+        {
+            throw new InvalidOperationException(
+                "NullSmsSender cannot be registered or instantiated in non-Development environments.");
+        }
+
+        _logger = logger;
+    }
+
     public Task<Result> SendAsync(
         string phoneNumber,
         string templateId,
@@ -17,11 +33,11 @@ public sealed class NullSmsSender(ILogger<NullSmsSender> logger) : ISmsSender
         string purpose,
         CancellationToken ct = default)
     {
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
             if (parameters.TryGetValue("code", out var otpCode) && !string.IsNullOrWhiteSpace(otpCode))
             {
-                logger.LogInformation(
+                _logger.LogInformation(
                     "[Dev Fake SMS] Sent template '{TemplateKey}' ({Purpose}) to {PhoneNumber} | OTP Code: {OtpCode}",
                     templateId,
                     purpose,
@@ -31,7 +47,7 @@ public sealed class NullSmsSender(ILogger<NullSmsSender> logger) : ISmsSender
             else
             {
                 var keys = parameters.Count == 0 ? "<none>" : string.Join(", ", parameters.Keys);
-                logger.LogInformation(
+                _logger.LogInformation(
                     "[NullSmsSender] Purpose={Purpose}, Template={Template}, Phone={Phone}, ParamKeys=[{Keys}]",
                     purpose,
                     templateId,

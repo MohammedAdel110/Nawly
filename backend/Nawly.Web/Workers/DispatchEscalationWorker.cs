@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Delivery;
 using Nawly.Abstraction.IServices.Notification;
 using Nawly.Persistence.Contexts;
+using Nawly.Shared.Common.Configuration;
 using Nawly.Shared.EnumHelper.DeliveryEnums;
 using Nawly.Shared.EnumHelper.OrderEnums;
 
@@ -11,6 +13,7 @@ namespace Nawly.Web.Workers;
 
 public sealed class DispatchEscalationWorker(
     IServiceScopeFactory scopeFactory,
+    IOptions<NawlyOperationalOptions> operationalOptions,
     ILogger<DispatchEscalationWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(15);
@@ -47,6 +50,14 @@ public sealed class DispatchEscalationWorker(
         var clock = scope.ServiceProvider.GetRequiredService<IClock>();
 
         var utcNow = clock.UtcNow;
+
+        var defaultMaxWaves = Math.Clamp(operationalOptions.Value.DispatchMaxWaves, 1, 10);
+        var maxWavesSetting = await dbContext.SystemSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Key == "Dispatch:MaxWaves", ct);
+        var maxWaves = maxWavesSetting is not null && int.TryParse(maxWavesSetting.Value, out var parsedMaxWaves) && parsedMaxWaves > 0
+            ? Math.Clamp(parsedMaxWaves, 1, 10)
+            : defaultMaxWaves;
 
         var pendingDeliveries = await dbContext.Deliveries
             .Include(d => d.Offers)
@@ -92,7 +103,7 @@ public sealed class DispatchEscalationWorker(
                 continue;
 
             var maxWave = delivery.Offers.Count > 0 ? delivery.Offers.Max(o => o.Wave) : 0;
-            if (maxWave < 3)
+            if (maxWave < maxWaves)
             {
                 if (maxWave == 0 && delivery.CreatedAt > utcNow.AddSeconds(-10))
                     continue;
@@ -105,7 +116,7 @@ public sealed class DispatchEscalationWorker(
                 _lastAlertedAt[delivery.Id] = utcNow;
                 await realtimeNotifier.NotifyDispatchAlertAsync(
                     delivery.OrderId,
-                    "All 3 dispatch waves expired without courier acceptance; manual assignment recommended.",
+                    $"All {maxWaves} dispatch waves expired without courier acceptance; manual assignment recommended.",
                     ct);
             }
         }

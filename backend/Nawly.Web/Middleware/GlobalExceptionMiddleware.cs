@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -30,6 +31,35 @@ public sealed class GlobalExceptionMiddleware(
 
             if (!context.Response.HasStarted)
                 context.Response.StatusCode = 499;
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            logger.LogWarning(
+                ex,
+                "Optimistic concurrency conflict on {Method} {Path} (CorrelationId: {CorrelationId})",
+                context.Request.Method,
+                context.Request.Path,
+                context.TraceIdentifier);
+
+            if (context.Response.HasStarted)
+                throw;
+
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            context.Response.ContentType = "application/problem+json";
+
+            var conflictProblem = new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "common.concurrency_conflict",
+                Detail = "This record was modified by another request. Please refresh and try again.",
+                Type = "https://httpstatuses.io/409",
+                Instance = context.Request.Path.Value
+            };
+
+            conflictProblem.Extensions["code"] = "common.concurrency_conflict";
+            conflictProblem.Extensions["correlationId"] = context.TraceIdentifier;
+
+            await JsonSerializer.SerializeAsync(context.Response.Body, conflictProblem, JsonOptions, context.RequestAborted);
         }
         catch (Exception ex)
         {

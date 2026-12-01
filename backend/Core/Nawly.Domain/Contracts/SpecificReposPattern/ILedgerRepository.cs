@@ -13,6 +13,19 @@ public interface ILedgerRepository : IGenericRepo<LedgerEntry, Guid>
         DateTimeOffset periodEndUtc,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<LedgerEntry>> ClaimUnsettledEntriesForSettlementAsync(
+        LedgerAccountType accountType,
+        Guid accountId,
+        DateTimeOffset periodStartUtc,
+        DateTimeOffset periodEndUtc,
+        CancellationToken cancellationToken = default);
+
+    Task<int> TryAssignSettlementAtomicallyAsync(
+        IReadOnlyCollection<Guid> ledgerEntryIds,
+        Guid settlementId,
+        DateTimeOffset updatedAtUtc,
+        CancellationToken cancellationToken = default);
+
     Task<decimal> GetCourierCashBalanceAsync(Guid courierId, CancellationToken cancellationToken = default);
     Task<decimal> GetStoreBalanceSummaryAsync(Guid storeId, CancellationToken cancellationToken = default);
 }

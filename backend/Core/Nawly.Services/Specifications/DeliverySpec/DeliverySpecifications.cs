@@ -75,3 +75,19 @@ public sealed class DeliveriesFilterSpecification : BaseSpecifications<Delivery,
         ApplySplitQuery();
     }
 }
+
+public sealed class DeliveriesCountSpecification : BaseSpecifications<Delivery, Guid>
+{
+    public DeliveriesCountSpecification(DeliveryQueryParams queryParams)
+    {
+        var status = queryParams.Status;
+        var courierId = queryParams.CourierId;
+        var search = queryParams.Search;
+        var hasSearch = !string.IsNullOrWhiteSpace(search);
+
+        Criteria = d => !d.IsDeleted
+            && (status == null || d.Status == status)
+            && (courierId == null || d.CourierId == courierId)
+            && (!hasSearch || d.Order.OrderNumber.Contains(search!));
+    }
+}

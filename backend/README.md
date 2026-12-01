@@ -1,7 +1,7 @@
 # Nawly Backend
 
 ASP.NET Core Web API (.NET 10) for the **Nawa Delivery Platform** — see `../Nawa_Delivery_Platform_SRS.pdf`.
-Clean Architecture following the PharmaBridge reference structure.
+Clean Architecture with modular Domain, Application, Infrastructure, and Presentation layers.
 
 ```
 backend/
@@ -26,6 +26,12 @@ backend/
 ## Run
 
 ```powershell
+# Configure local development secrets (stored outside git via .NET User Secrets)
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=nawly;Username=postgres;Password=<your_password>" --project Nawly.Web
+dotnet user-secrets set "Jwt:SecretKey" "<random-secret-at-least-32-chars>" --project Nawly.Web
+dotnet user-secrets set "Security:CodePepper" "<random-pepper-at-least-32-chars>" --project Nawly.Web
+dotnet user-secrets set "Storage:SigningSecret" "<random-signing-key-at-least-32-chars>" --project Nawly.Web
+
 dotnet build Nawly.slnx
 dotnet run --project Nawly.Web     # Scalar UI at /scalar/v1 (Development)
 ```

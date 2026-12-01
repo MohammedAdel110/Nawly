@@ -21,8 +21,16 @@ public sealed class OrdersController(
         if (!TryGetAuthenticatedUserId(out var userId))
             return UnauthorizedProblem();
 
-        if (!TryResolveIdempotencyKey(request.IdempotencyKey, out var idempotencyKey, out var errorResult))
+        if (!TryResolveIdempotencyKey(
+                request.IdempotencyKey,
+                out var idempotencyKey,
+                out var errorResult,
+                errorCode: "order.invalid_idempotency_key",
+                required: true,
+                requiredErrorCode: "order.idempotency_required"))
+        {
             return errorResult!;
+        }
 
         var result = await orderService.PlaceOrderAsync(userId, request, idempotencyKey, ct);
         return HandleResult(result, StatusCodes.Status201Created);

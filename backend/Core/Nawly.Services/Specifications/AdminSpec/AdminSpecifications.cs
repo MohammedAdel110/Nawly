@@ -7,17 +7,20 @@ namespace Nawly.Services.Specifications.AdminSpec;
 
 public sealed class UsersFilterSpecification : BaseSpecifications<AppUser, Guid>
 {
-    public UsersFilterSpecification(UserQueryParams queryParams)
+    public UsersFilterSpecification(UserQueryParams queryParams, IReadOnlySet<Guid>? roleUserIds = null)
     {
         var status = queryParams.Status;
         var search = queryParams.Search;
         var hasSearch = !string.IsNullOrWhiteSpace(search);
+        var filterByRoleIds = roleUserIds is not null;
 
         Criteria = u => (status == null || u.Status == status)
+            && (!filterByRoleIds || roleUserIds!.Contains(u.Id))
             && (!hasSearch || u.FullName.Contains(search!) || (u.PhoneNumber != null && u.PhoneNumber.Contains(search!)) || (u.Email != null && u.Email.Contains(search!)));
 
         AddInclude(u => u.CustomerProfile!);
         AddInclude(u => u.CourierProfile!);
+        AddInclude(u => u.StoreStaffAssignments);
         AddOrderBy(u => u.CreatedAt, isDescending: true);
         ApplyPaging(queryParams.PageSize, queryParams.PageIndex);
         ApplyAsNoTracking();
@@ -26,13 +29,15 @@ public sealed class UsersFilterSpecification : BaseSpecifications<AppUser, Guid>
 
 public sealed class UsersCountSpecification : BaseSpecifications<AppUser, Guid>
 {
-    public UsersCountSpecification(UserQueryParams queryParams)
+    public UsersCountSpecification(UserQueryParams queryParams, IReadOnlySet<Guid>? roleUserIds = null)
     {
         var status = queryParams.Status;
         var search = queryParams.Search;
         var hasSearch = !string.IsNullOrWhiteSpace(search);
+        var filterByRoleIds = roleUserIds is not null;
 
         Criteria = u => (status == null || u.Status == status)
+            && (!filterByRoleIds || roleUserIds!.Contains(u.Id))
             && (!hasSearch || u.FullName.Contains(search!) || (u.PhoneNumber != null && u.PhoneNumber.Contains(search!)) || (u.Email != null && u.Email.Contains(search!)));
     }
 }

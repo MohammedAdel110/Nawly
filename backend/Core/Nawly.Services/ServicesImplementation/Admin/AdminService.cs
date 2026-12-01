@@ -1,5 +1,8 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
 using Nawly.Abstraction.IServices.Admin;
 using Nawly.Abstraction.IServices.Auth;
+using Nawly.Abstraction.IServices.Notification;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
 using Nawly.Domain.Models.Engagement;
 using Nawly.Domain.Models.Identity;
@@ -9,6 +12,8 @@ using Nawly.Services.Mapping.CourierMapping;
 using Nawly.Services.Mapping.ProfileMapping;
 using Nawly.Services.Mapping.StoreMapping;
 using Nawly.Services.Specifications.AdminSpec;
+using Nawly.Services.Specifications.AuthSpec;
+using Nawly.Services.Specifications.CourierSpec;
 using Nawly.Services.Specifications.OrderSpec;
 using Nawly.Services.Specifications.StoreSpec;
 using Nawly.Shared.Common.Pagination;
@@ -28,7 +33,11 @@ namespace Nawly.Services.ServicesImplementation.Admin;
 
 public sealed class AdminService(
     IUnitOfWork unitOfWork,
-    IClock clock) : IAdminService
+    UserManager<AppUser> userManager,
+    ISessionRevocationCache sessionRevocationCache,
+    ICurrentUser currentUser,
+    IClock clock,
+    IRealtimeNotifier realtimeNotifier) : IAdminService
 {
     public async Task<Result<PlatformDashboardDto>> GetDashboardAsync(CancellationToken ct = default)
     {
@@ -65,14 +74,41 @@ public sealed class AdminService(
         CancellationToken ct = default)
     {
         var repo = unitOfWork.GetRepository<AppUser, Guid>();
-        var users = await repo.GetAllWithSpecAsync(new UsersFilterSpecification(queryParams), ct);
-        var count = await repo.GetCountAsync(new UsersCountSpecification(queryParams), ct);
+        HashSet<Guid>? roleUserIds = null;
 
-        var dtos = users.Select(u =>
+        if (queryParams.Role.HasValue)
         {
-            var roles = InferRoles(u);
-            return u.ToAdminUserDto(roles);
-        }).ToList();
+            var roleName = queryParams.Role.Value.ToString();
+            var usersInRole = await userManager.GetUsersInRoleAsync(roleName);
+            roleUserIds = usersInRole.Select(u => u.Id).ToHashSet();
+        }
+
+        var users = await repo.GetAllWithSpecAsync(new UsersFilterSpecification(queryParams, roleUserIds), ct);
+        var count = await repo.GetCountAsync(new UsersCountSpecification(queryParams, roleUserIds), ct);
+
+        // Batch-resolve admin role memberships without N+1 GetRolesAsync per user row.
+        var adminRoleLookup = new Dictionary<Guid, List<string>>();
+        foreach (var adminRole in RoleNames.AdminRoles)
+        {
+            var members = await userManager.GetUsersInRoleAsync(adminRole);
+            foreach (var m in members)
+            {
+                if (!adminRoleLookup.TryGetValue(m.Id, out var list))
+                {
+                    list = [];
+                    adminRoleLookup[m.Id] = list;
+                }
+                list.Add(adminRole);
+            }
+        }
+
+        var dtos = new List<AdminUserDto>(users.Count);
+        foreach (var u in users)
+        {
+            adminRoleLookup.TryGetValue(u.Id, out var identityRoles);
+            var roles = ResolveUserRoles(u, identityRoles ?? []);
+            dtos.Add(u.ToAdminUserDto(roles));
+        }
 
         return Result.Success(new PaginationResponse<AdminUserDto>(queryParams.PageIndex, queryParams.PageSize, count, dtos));
     }
@@ -83,10 +119,32 @@ public sealed class AdminService(
         SuspendUserDto request,
         CancellationToken ct = default)
     {
+        if (adminUserId == targetUserId)
+            return Result.Failure(Error.Conflict("admin.cannot_suspend_self", "You cannot suspend your own account."));
+
         var repo = unitOfWork.GetRepository<AppUser, Guid>();
         var user = await repo.GetByIdAsync(targetUserId, ct);
         if (user is null)
             return Result.Failure(Error.NotFound("admin.user_not_found", "User not found."));
+
+        var targetRoles = await userManager.GetRolesAsync(user);
+        if (targetRoles.Any(RoleNames.IsAdminRole))
+        {
+            var actorRoles = currentUser.Roles;
+            var actorIsSuper = actorRoles.Any(r => string.Equals(r, RoleNames.AdminSuper, StringComparison.OrdinalIgnoreCase))
+                || (actorRoles.Count == 0 && await IsUserSuperAdminAsync(adminUserId));
+
+            if (!actorIsSuper)
+                return Result.Failure(Error.Forbidden("admin.cannot_suspend_admin", "Only Super Admins can suspend administrator accounts."));
+
+            if (targetRoles.Any(r => string.Equals(r, RoleNames.AdminSuper, StringComparison.OrdinalIgnoreCase)))
+            {
+                var superAdmins = await userManager.GetUsersInRoleAsync(RoleNames.AdminSuper);
+                var otherActiveSupers = superAdmins.Count(a => a.Id != targetUserId && a.Status == UserStatus.Active);
+                if (otherActiveSupers == 0)
+                    return Result.Failure(Error.Conflict("admin.last_super_admin", "Cannot suspend the last active Super Admin."));
+            }
+        }
 
         var previous = user.Status;
         user.Status = UserStatus.Suspended;
@@ -94,8 +152,29 @@ public sealed class AdminService(
         user.UpdatedBy = adminUserId.ToString();
         repo.Update(user);
 
+        var tokenRepo = unitOfWork.GetRepository<RefreshToken, Guid>();
+        var activeTokens = await tokenRepo.GetAllWithSpecAsync(new ActiveRefreshTokensByUserIdSpecification(targetUserId, clock.UtcNow), ct);
+        foreach (var rt in activeTokens)
+        {
+            rt.Revoke("account_suspended", clock.UtcNow);
+            tokenRepo.Update(rt);
+        }
+
+        var courierRepo = unitOfWork.GetRepository<CourierProfile, Guid>();
+        var courierProfile = await courierRepo.GetByIdWithSpecAsync(new CourierByUserIdSpecification(targetUserId), ct);
+        if (courierProfile is { IsOnline: true })
+        {
+            courierProfile.IsOnline = false;
+            courierProfile.UpdatedAt = clock.UtcNow;
+            courierRepo.Update(courierProfile);
+        }
+
         await WriteAuditAsync(adminUserId, "SuspendUser", nameof(AppUser), user.Id.ToString(), previous.ToString(), request.Reason, ct);
         await unitOfWork.SaveChangesAsync(ct);
+
+        sessionRevocationCache.MarkUserSuspended(targetUserId);
+        sessionRevocationCache.RevokeUserTokensIssuedBefore(targetUserId, clock.UtcNow);
+
         return Result.Success();
     }
 
@@ -114,6 +193,8 @@ public sealed class AdminService(
 
         await WriteAuditAsync(adminUserId, "ActivateUser", nameof(AppUser), user.Id.ToString(), previous.ToString(), nameof(UserStatus.Active), ct);
         await unitOfWork.SaveChangesAsync(ct);
+
+        sessionRevocationCache.ClearSuspension(targetUserId);
         return Result.Success();
     }
 
@@ -158,7 +239,15 @@ public sealed class AdminService(
             ct);
 
         await unitOfWork.SaveChangesAsync(ct);
-        return Result.Success(store.ToDetailsDto(clock.CairoLocalTime, clock.CairoDayOfWeek, clock.UtcNow));
+
+        var now = clock.UtcNow;
+        var cairoTime = clock.CairoLocalTime;
+        var cairoDay = clock.CairoDayOfWeek;
+        await realtimeNotifier.NotifyStoreAvailabilityChangedAsync(
+            store.ToAvailabilityChangedDto(cairoTime, cairoDay, now),
+            ct);
+
+        return Result.Success(store.ToDetailsDto(cairoTime, cairoDay, now));
     }
 
     public async Task<Result<CourierProfileDto>> ReviewCourierApplicationAsync(
@@ -168,7 +257,7 @@ public sealed class AdminService(
         CancellationToken ct = default)
     {
         var repo = unitOfWork.GetRepository<CourierProfile, Guid>();
-        var courier = await repo.GetByIdAsync(courierId, ct);
+        var courier = await repo.GetByIdWithSpecAsync(new CourierByIdWithUserSpecification(courierId), ct);
         if (courier is null || courier.IsDeleted)
             return Result.Failure<CourierProfileDto>(Error.NotFound("courier.not_found", "Courier profile not found."));
 
@@ -207,7 +296,11 @@ public sealed class AdminService(
             .GetRepository<SystemSetting, Guid>()
             .GetAllWithSpecAsync(new SystemSettingsSpecification(), ct);
 
-        return Result.Success<IReadOnlyList<SystemSettingDto>>(settings.Select(s => s.ToDto()).ToList());
+        return Result.Success<IReadOnlyList<SystemSettingDto>>(
+            settings
+                .Where(s => !s.Key.StartsWith("order.daily_seq.", StringComparison.OrdinalIgnoreCase))
+                .Select(s => s.ToDto())
+                .ToList());
     }
 
     public async Task<Result<SystemSettingDto>> UpsertSystemSettingAsync(
@@ -263,16 +356,29 @@ public sealed class AdminService(
             items.Select(l => l.ToDto()).ToList()));
     }
 
-    private static IReadOnlyList<string> InferRoles(AppUser user)
+    private static IReadOnlyList<string> ResolveUserRoles(AppUser user, IEnumerable<string> identityRoles)
     {
-        var roles = new List<string>();
-        if (user.CustomerProfile is not null) roles.Add(RoleNames.Customer);
-        if (user.CourierProfile is not null) roles.Add(RoleNames.Courier);
-        if (user.StoreStaffAssignments.Count > 0) roles.Add(RoleNames.StoreStaff);
-        return roles;
+        var set = new HashSet<string>(identityRoles, StringComparer.Ordinal);
+        if (user.CustomerProfile is not null && !user.CustomerProfile.IsDeleted)
+            set.Add(RoleNames.Customer);
+        if (user.CourierProfile is not null && !user.CourierProfile.IsDeleted)
+            set.Add(RoleNames.Courier);
+
+        foreach (var assignment in user.StoreStaffAssignments.Where(s => !s.IsDeleted && s.IsActive))
+        {
+            set.Add(assignment.StoreRole == StoreRole.Owner ? RoleNames.StoreOwner : RoleNames.StoreStaff);
+        }
+
+        return set.ToList();
     }
 
-    private async Task WriteAuditAsync(
+    private async Task<bool> IsUserSuperAdminAsync(Guid userId)
+    {
+        var actor = await userManager.FindByIdAsync(userId.ToString());
+        return actor is not null && await userManager.IsInRoleAsync(actor, RoleNames.AdminSuper);
+    }
+
+    private Task WriteAuditAsync(
         Guid adminUserId,
         string action,
         string entityType,
@@ -280,18 +386,5 @@ public sealed class AdminService(
         string? oldVal,
         string? newVal,
         CancellationToken ct)
-    {
-        await unitOfWork.GetRepository<AuditLog, Guid>().AddAsync(new AuditLog
-        {
-            UserId = adminUserId,
-            Role = "Admin",
-            Action = action,
-            EntityType = entityType,
-            EntityId = entityId,
-            OldValuesJson = oldVal,
-            NewValuesJson = newVal,
-            At = clock.UtcNow,
-            CreatedAt = clock.UtcNow
-        }, ct);
-    }
+        => ServiceHelpers.WriteAuditLogAsync(unitOfWork, clock, currentUser, adminUserId, action, entityType, entityId, oldVal, newVal, ct);
 }

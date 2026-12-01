@@ -9,6 +9,8 @@ namespace Nawly.Domain.Models.Delivery;
 
 public class Delivery : AggregateRoot
 {
+    public const int MaxPinAttempts = 5;
+
     public Guid OrderId { get; set; }
     public Guid? CourierId { get; private set; }
     public DeliveryStatus Status { get; private set; } = DeliveryStatus.Unassigned;
@@ -16,6 +18,7 @@ public class Delivery : AggregateRoot
     public decimal CourierPayout { get; set; }
     public decimal CodAmount { get; set; }
     public decimal? CodCollectedAmount { get; private set; }
+    public int PinAttempts { get; set; }
     public DateTimeOffset? AssignedAt { get; private set; }
     public DateTimeOffset? ArrivedStoreAt { get; private set; }
     public DateTimeOffset? PickedUpAt { get; private set; }
@@ -31,6 +34,9 @@ public class Delivery : AggregateRoot
     public Order Order { get; set; } = null!;
     public CourierProfile? Courier { get; set; }
     public ICollection<DeliveryOffer> Offers { get; set; } = [];
+
+    public bool IsTerminal => Status is DeliveryStatus.Delivered or DeliveryStatus.Failed or DeliveryStatus.Cancelled;
+    public bool IsPinLocked => PinAttempts >= MaxPinAttempts;
 
     public DeliveryOffer CreateOffer(Guid courierId, int wave, DateTimeOffset utcNow, TimeSpan validity)
     {
@@ -177,6 +183,25 @@ public class Delivery : AggregateRoot
         ArrivedStoreAt = null;
         UpdatedAt = utcNow;
         Raise(new DeliveryStatusChangedEvent(Id, OrderId, null, previous, Status));
+        return Result.Success();
+    }
+
+    public Result CancelForOrderCancellation(DateTimeOffset utcNow)
+    {
+        if (IsTerminal)
+            return Result.Success();
+
+        var previous = Status;
+        Status = DeliveryStatus.Cancelled;
+        UpdatedAt = utcNow;
+
+        foreach (var offer in Offers.Where(o => !o.IsDeleted && o.Response == DeliveryOfferResponse.Pending))
+        {
+            offer.Response = DeliveryOfferResponse.Cancelled;
+            offer.RespondedAt = utcNow;
+        }
+
+        Raise(new DeliveryStatusChangedEvent(Id, OrderId, CourierId, previous, Status));
         return Result.Success();
     }
 

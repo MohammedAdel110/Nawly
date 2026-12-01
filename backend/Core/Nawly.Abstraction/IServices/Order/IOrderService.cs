@@ -16,6 +16,8 @@ public interface IOrderService
     Task<Result<OrderDetailsDto>> RejectOrderAsync(Guid storeId, Guid orderId, Guid actorUserId, RejectOrderDto request, CancellationToken ct = default);
     Task<Result<OrderDetailsDto>> MarkPreparingAsync(Guid storeId, Guid orderId, Guid actorUserId, CancellationToken ct = default);
     Task<Result<OrderDetailsDto>> MarkReadyForPickupAsync(Guid storeId, Guid orderId, Guid actorUserId, CancellationToken ct = default);
+    Task<Result<OrderDetailsDto>> MarkOutForSelfDeliveryAsync(Guid storeId, Guid orderId, Guid actorUserId, CancellationToken ct = default);
+    Task<Result<OrderDetailsDto>> CompleteStoreOrderAsync(Guid storeId, Guid orderId, Guid actorUserId, string? confirmationCode = null, CancellationToken ct = default);
     Task<Result<OrderDetailsDto>> CancelByCustomerAsync(Guid customerId, Guid orderId, CancelOrderDto request, CancellationToken ct = default);
     Task<Result<OrderDetailsDto>> AdminChangeStatusAsync(Guid adminUserId, Guid orderId, AdminChangeOrderStatusDto request, CancellationToken ct = default);
     Task<int> AutoRejectExpiredOrdersAsync(TimeSpan timeout, CancellationToken ct = default);

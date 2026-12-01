@@ -6,7 +6,8 @@ namespace Nawly.Abstraction.IServices.Token;
 public sealed record IssuedTokensResult(
     AuthTokenDto Tokens,
     string RefreshToken,
-    DateTimeOffset RefreshTokenExpiresAt);
+    DateTimeOffset RefreshTokenExpiresAt,
+    Guid RefreshTokenId = default);
 
 public interface ITokenService
 {
@@ -18,10 +19,14 @@ public interface ITokenService
         IReadOnlyCollection<string> roles,
         Guid? storeId = null,
         Guid? courierId = null,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        string? deviceName = null,
+        Guid? familyId = null,
+        bool autoSave = true);
 
     string GenerateRefreshToken();
     string HashToken(string rawToken);
-    string GenerateMfaChallengeToken(Guid userId);
+    string GenerateMfaChallengeToken(Guid userId, Guid? challengeId = null);
     Guid? ValidateMfaChallengeToken(string challengeToken);
+    (Guid UserId, Guid ChallengeId)? ValidateMfaChallengeTokenWithId(string challengeToken);
 }

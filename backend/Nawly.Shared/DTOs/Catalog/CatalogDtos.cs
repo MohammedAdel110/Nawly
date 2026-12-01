@@ -62,6 +62,12 @@ public sealed record UpsertProductDto(
 
 public sealed record ToggleProductAvailabilityDto(bool IsAvailable, bool SoldOutUntilNextOpening = false);
 
+public sealed record ProductAvailabilityChangedDto(
+    Guid StoreId,
+    Guid ProductId,
+    bool IsAvailable,
+    DateTimeOffset UpdatedAt);
+
 public sealed record StoreMenuDto(
     Guid StoreId,
     IReadOnlyList<MenuCategoryWithProductsDto> Categories);

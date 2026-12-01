@@ -3,6 +3,7 @@ using Nawly.Domain.ValueObjects;
 using Nawly.Shared.DTOs.Auth.Login;
 using Nawly.Shared.DTOs.Auth.Otp;
 using Nawly.Shared.DTOs.Profile;
+using Nawly.Shared.EnumHelper.UserEnums;
 
 namespace Nawly.Services.Validators;
 
@@ -15,7 +16,10 @@ public sealed class RequestOtpDtoValidator : AbstractValidator<RequestOtpDto>
             .Must(p => PhoneNumber.TryParseEgyptianMobile(p, out _))
             .WithMessage("Phone number must be a valid Egyptian mobile number.");
 
-        RuleFor(x => x.Purpose).IsInEnum();
+        RuleFor(x => x.Purpose)
+            .IsInEnum()
+            .NotEqual(OtpPurpose.MfaChallenge)
+            .WithMessage("Unsupported OTP purpose.");
     }
 }
 
@@ -34,7 +38,72 @@ public sealed class VerifyOtpDtoValidator : AbstractValidator<VerifyOtpDto>
             .Matches("^[0-9]{6}$")
             .WithMessage("OTP code must be 6 numeric digits.");
 
-        RuleFor(x => x.Purpose).IsInEnum();
+        RuleFor(x => x.Purpose)
+            .IsInEnum()
+            .NotEqual(OtpPurpose.MfaChallenge)
+            .WithMessage("Unsupported OTP purpose.");
+    }
+}
+
+public sealed class RegisterCustomerDtoValidator : AbstractValidator<RegisterCustomerDto>
+{
+    public RegisterCustomerDtoValidator()
+    {
+        RuleFor(x => x.FullName)
+            .NotEmpty()
+            .MinimumLength(2)
+            .MaximumLength(150);
+
+        RuleFor(x => x.PhoneNumber)
+            .NotEmpty()
+            .Must(p => PhoneNumber.TryParseEgyptianMobile(p, out _))
+            .WithMessage("Phone number must be a valid Egyptian mobile number.");
+
+        RuleFor(x => x.Password)
+            .NotEmpty()
+            .MinimumLength(8)
+            .MaximumLength(128)
+            .Matches("[a-z]")
+            .WithMessage("Password must be at least 8 characters and include a lowercase English letter and a digit.")
+            .Matches("[0-9]")
+            .WithMessage("Password must include at least one numeric digit.");
+
+        RuleFor(x => x.OtpCode)
+            .NotEmpty()
+            .Length(6)
+            .Matches("^[0-9]{6}$")
+            .WithMessage("OTP code must be 6 numeric digits.");
+
+        RuleFor(x => x.Email)
+            .EmailAddress()
+            .MaximumLength(150)
+            .When(x => !string.IsNullOrWhiteSpace(x.Email));
+    }
+}
+
+public sealed class ResetPasswordWithOtpDtoValidator : AbstractValidator<ResetPasswordWithOtpDto>
+{
+    public ResetPasswordWithOtpDtoValidator()
+    {
+        RuleFor(x => x.PhoneNumber)
+            .NotEmpty()
+            .Must(p => PhoneNumber.TryParseEgyptianMobile(p, out _))
+            .WithMessage("Phone number must be a valid Egyptian mobile number.");
+
+        RuleFor(x => x.OtpCode)
+            .NotEmpty()
+            .Length(6)
+            .Matches("^[0-9]{6}$")
+            .WithMessage("OTP code must be 6 numeric digits.");
+
+        RuleFor(x => x.NewPassword)
+            .NotEmpty()
+            .MinimumLength(8)
+            .MaximumLength(128)
+            .Matches("[a-z]")
+            .WithMessage("Password must be at least 8 characters and include a lowercase English letter and a digit.")
+            .Matches("[0-9]")
+            .WithMessage("Password must include at least one numeric digit.");
     }
 }
 
@@ -48,7 +117,7 @@ public sealed class LoginRequestDtoValidator : AbstractValidator<LoginRequestDto
 
         RuleFor(x => x.Password)
             .NotEmpty()
-            .MinimumLength(8)
+            .MinimumLength(6)
             .MaximumLength(128);
     }
 }

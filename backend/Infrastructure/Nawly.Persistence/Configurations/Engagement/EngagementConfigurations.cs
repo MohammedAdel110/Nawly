@@ -74,7 +74,10 @@ public sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
 {
     public void Configure(EntityTypeBuilder<Review> builder)
     {
-        builder.ToTable("reviews");
+        builder.ToTable("reviews", t =>
+        {
+            t.HasCheckConstraint("ck_reviews_ratings_range", "store_rating BETWEEN 1 AND 5 AND (courier_rating IS NULL OR courier_rating BETWEEN 1 AND 5)");
+        });
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
         builder.Property(r => r.Comment).HasMaxLength(1000);
@@ -170,7 +173,9 @@ public sealed class WebPushSubscriptionConfiguration : IEntityTypeConfiguration<
         builder.Property(w => w.CreatedBy).HasMaxLength(100);
         builder.Property(w => w.UpdatedBy).HasMaxLength(100);
 
-        builder.HasIndex(w => new { w.UserId, w.Endpoint }).IsUnique();
+        builder.HasIndex(w => new { w.UserId, w.Endpoint })
+            .IsUnique()
+            .HasFilter("is_deleted = false");
 
         builder.HasOne(w => w.User)
             .WithMany()

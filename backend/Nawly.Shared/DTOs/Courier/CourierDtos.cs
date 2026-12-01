@@ -8,7 +8,9 @@ public sealed record ApplyCourierDto(
     string Password,
     VehicleType VehicleType,
     string NationalIdImageRef,
-    string? PhotoRef = null);
+    string? PhotoRef = null,
+    string? LicensePlate = null,
+    Guid? AreaId = null);
 
 public sealed record CourierProfileDto(
     Guid Id,
@@ -27,9 +29,17 @@ public sealed record CourierProfileDto(
     decimal RatingAvg,
     int RatingCount,
     DateTimeOffset? LastDeliveredAt,
-    string? RejectionReason);
+    string? RejectionReason,
+    string? LicensePlate = null,
+    Guid? AreaId = null);
 
 public sealed record ToggleCourierOnlineDto(bool IsOnline);
+
+public sealed record UpdateCourierProfileDto(
+    VehicleType VehicleType,
+    string? PhotoRef = null,
+    string? LicensePlate = null,
+    Guid? AreaId = null);
 
 public sealed record CourierLocationUpdateDto(
     double Latitude,

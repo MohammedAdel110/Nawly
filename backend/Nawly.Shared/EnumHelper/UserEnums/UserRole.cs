@@ -26,6 +26,24 @@ public static class RoleNames
     public const string AdminFinance = nameof(UserRole.AdminFinance);
     public const string AdminSupport = nameof(UserRole.AdminSupport);
 
+    public static readonly IReadOnlyList<string> StoreRoles =
+    [
+        StoreOwner,
+        StoreStaff
+    ];
+
+    public static readonly IReadOnlyList<string> AdminRoles =
+    [
+        AdminSuper,
+        AdminOperations,
+        AdminFinance,
+        AdminSupport
+    ];
+
+    public static bool IsAdminRole(string? role)
+        => !string.IsNullOrWhiteSpace(role) &&
+           System.Linq.Enumerable.Contains(AdminRoles, role, System.StringComparer.OrdinalIgnoreCase);
+
     public static readonly IReadOnlyList<string> All =
     [
         Customer,

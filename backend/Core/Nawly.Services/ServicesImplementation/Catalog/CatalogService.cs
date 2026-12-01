@@ -1,5 +1,6 @@
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Catalog;
+using Nawly.Abstraction.IServices.Notification;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
 using Nawly.Domain.Models.Catalog;
 using Nawly.Services.Mapping.CatalogMapping;
@@ -14,7 +15,8 @@ namespace Nawly.Services.ServicesImplementation.Catalog;
 
 public sealed class CatalogService(
     IUnitOfWork unitOfWork,
-    IClock clock) : ICatalogService
+    IClock clock,
+    IRealtimeNotifier realtimeNotifier) : ICatalogService
 {
     public async Task<Result<StoreMenuDto>> GetStoreMenuAsync(
         Guid storeId,
@@ -37,6 +39,21 @@ public sealed class CatalogService(
             products.Where(p => p.MenuCategoryId == cat.Id).Select(p => p.ToDto()).ToList())).ToList();
 
         return Result.Success(new StoreMenuDto(storeId, grouped));
+    }
+
+    public async Task<Result<ProductDto>> GetProductByIdAsync(
+        Guid storeId,
+        Guid productId,
+        CancellationToken ct = default)
+    {
+        var product = await unitOfWork
+            .GetRepository<Product, Guid>()
+            .GetByIdWithSpecAsync(new ProductWithOptionsSpecification(productId, storeId), ct);
+
+        if (product is null)
+            return Result.Failure<ProductDto>(Error.NotFound("catalog.product_not_found", "Product not found."));
+
+        return Result.Success(product.ToDto());
     }
 
     public async Task<Result<PaginationResponse<ProductDto>>> SearchProductsAsync(
@@ -184,6 +201,10 @@ public sealed class CatalogService(
         repo.Update(product);
         await unitOfWork.SaveChangesAsync(ct);
 
+        await realtimeNotifier.NotifyProductAvailabilityChangedAsync(
+            new ProductAvailabilityChangedDto(storeId, product.Id, product.IsAvailable, clock.UtcNow),
+            ct);
+
         return Result.Success(product.ToDto());
     }
 
@@ -218,6 +239,10 @@ public sealed class CatalogService(
 
         repo.Update(product);
         await unitOfWork.SaveChangesAsync(ct);
+
+        await realtimeNotifier.NotifyProductAvailabilityChangedAsync(
+            new ProductAvailabilityChangedDto(storeId, product.Id, product.IsAvailable, clock.UtcNow),
+            ct);
 
         return Result.Success(product.ToDto());
     }

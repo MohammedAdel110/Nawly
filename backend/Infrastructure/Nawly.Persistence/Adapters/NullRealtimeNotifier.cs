@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Nawly.Abstraction.IServices.Notification;
+using Nawly.Shared.DTOs.Catalog;
 using Nawly.Shared.DTOs.Delivery;
 using Nawly.Shared.DTOs.Order;
+using Nawly.Shared.DTOs.Store;
 using Nawly.Shared.EnumHelper.OrderEnums;
 
 namespace Nawly.Persistence.Adapters;
@@ -81,6 +83,22 @@ public sealed class NullRealtimeNotifier(ILogger<NullRealtimeNotifier> logger) :
         logger.LogWarning(
             "[Realtime:NoOp] DispatchAlert OrderId={OrderId} Message={Message}",
             orderId, message);
+        return Task.CompletedTask;
+    }
+
+    public Task NotifyStoreAvailabilityChangedAsync(StoreAvailabilityChangedDto update, CancellationToken ct = default)
+    {
+        logger.LogInformation(
+            "[Realtime:NoOp] StoreAvailabilityChanged StoreId={StoreId} Slug={Slug} IsOpenNow={IsOpenNow} IsAcceptingOrders={IsAcceptingOrders} PausedUntil={PausedUntil}",
+            update.StoreId, update.Slug, update.IsOpenNow, update.IsAcceptingOrders, update.PausedUntil);
+        return Task.CompletedTask;
+    }
+
+    public Task NotifyProductAvailabilityChangedAsync(ProductAvailabilityChangedDto update, CancellationToken ct = default)
+    {
+        logger.LogInformation(
+            "[Realtime:NoOp] ProductAvailabilityChanged StoreId={StoreId} ProductId={ProductId} IsAvailable={IsAvailable}",
+            update.StoreId, update.ProductId, update.IsAvailable);
         return Task.CompletedTask;
     }
 }

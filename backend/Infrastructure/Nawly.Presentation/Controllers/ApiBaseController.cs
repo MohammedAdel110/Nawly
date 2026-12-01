@@ -32,7 +32,9 @@ public abstract class ApiBaseController : ControllerBase
         Guid? fallback,
         out Guid idempotencyKey,
         out IActionResult? errorResult,
-        string errorCode = "order.invalid_idempotency_key")
+        string errorCode = "order.invalid_idempotency_key",
+        bool required = false,
+        string requiredErrorCode = "order.idempotency_required")
     {
         if (Request.Headers.TryGetValue("Idempotency-Key", out var values))
         {
@@ -55,7 +57,24 @@ public abstract class ApiBaseController : ControllerBase
             }
         }
 
-        idempotencyKey = fallback is { } b && b != Guid.Empty ? b : Guid.CreateVersion7();
+        if (fallback is { } b && b != Guid.Empty)
+        {
+            idempotencyKey = b;
+            errorResult = null;
+            return true;
+        }
+
+        if (required)
+        {
+            idempotencyKey = Guid.Empty;
+            errorResult = Result.Failure(Error.Validation(
+                requiredErrorCode,
+                "Idempotency-Key header is required."))
+                .ToActionResult(this);
+            return false;
+        }
+
+        idempotencyKey = Guid.CreateVersion7();
         errorResult = null;
         return true;
     }

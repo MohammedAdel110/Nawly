@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.RateLimiting;
 using Nawly.Abstraction.IServices.Attachment;
 using Nawly.Abstraction.IServices.Catalog;
 using Nawly.Abstraction.IServices.Finance;
@@ -10,6 +12,7 @@ using Nawly.Abstraction.IServices.Store;
 using Nawly.Presentation.Extensions;
 using Nawly.Shared.Common.Params.Finance;
 using Nawly.Shared.Common.Params.Order;
+using Nawly.Shared.Common.Params.Review;
 using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Attachment;
 using Nawly.Shared.DTOs.Catalog;
@@ -18,10 +21,11 @@ using Nawly.Shared.DTOs.Order;
 using Nawly.Shared.DTOs.Review;
 using Nawly.Shared.DTOs.Store;
 using Nawly.Shared.EnumHelper.FinanceEnums;
+using Nawly.Shared.EnumHelper.UserEnums;
 
 namespace Nawly.Presentation.Controllers.StorePortal;
 
-[Authorize(Policy = "VendorAccess")]
+[Authorize(Policy = "VendorOrderAccess")]
 [Route("api/v1/store-portal")]
 public sealed class StorePortalController(
     IStoreService storeService,
@@ -133,6 +137,42 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [HttpPost("orders/{orderId:guid}/out-for-delivery")]
+    public async Task<IActionResult> MarkOutForSelfDelivery(Guid orderId, [FromQuery] Guid? storeId, CancellationToken ct)
+    {
+        if (!TryGetAuthenticatedUserId(out var userId))
+            return UnauthorizedProblem();
+
+        if (!TryResolveStoreId(storeId, out var resolvedStoreId, out var errorResult))
+            return errorResult!;
+
+        var result = await orderService.MarkOutForSelfDeliveryAsync(resolvedStoreId, orderId, userId, ct);
+        return HandleResult(result);
+    }
+
+    [EnableRateLimiting("pin-verify")]
+    [HttpPost("orders/{orderId:guid}/complete")]
+    public async Task<IActionResult> CompleteOrder(
+        Guid orderId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CompleteStoreOrderDto? request = null,
+        [FromQuery] Guid? storeId = null,
+        [FromQuery] string? confirmationCode = null,
+        CancellationToken ct = default)
+    {
+        if (!TryGetAuthenticatedUserId(out var userId))
+            return UnauthorizedProblem();
+
+        if (!TryResolveStoreId(storeId, out var resolvedStoreId, out var errorResult))
+            return errorResult!;
+
+        var effectiveCode = !string.IsNullOrWhiteSpace(request?.ConfirmationCode)
+            ? request.ConfirmationCode
+            : confirmationCode;
+
+        var result = await orderService.CompleteStoreOrderAsync(resolvedStoreId, orderId, userId, effectiveCode, ct);
+        return HandleResult(result);
+    }
+
     [HttpGet("settings")]
     public async Task<IActionResult> GetSettings([FromQuery] Guid? storeId, CancellationToken ct)
     {
@@ -143,6 +183,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPut("settings")]
     public async Task<IActionResult> UpdateSettings(
         [FromBody] UpdateStoreSettingsDto request,
@@ -159,6 +200,20 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [HttpGet("opening-hours")]
+    public async Task<IActionResult> GetOpeningHours([FromQuery] Guid? storeId, CancellationToken ct)
+    {
+        if (!TryResolveStoreId(storeId, out var resolvedStoreId, out var errorResult))
+            return errorResult!;
+
+        var result = await storeService.GetStoreByIdAsync(resolvedStoreId, ct);
+        if (result.IsFailure)
+            return HandleResult(result);
+
+        return Ok(result.Value.OpeningHours);
+    }
+
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPut("opening-hours")]
     public async Task<IActionResult> UpdateOpeningHours(
         [FromBody] IReadOnlyList<StoreOpeningHourDto> hours,
@@ -204,6 +259,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpGet("staff")]
     public async Task<IActionResult> GetStaff([FromQuery] Guid? storeId, CancellationToken ct)
     {
@@ -214,6 +270,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPost("staff")]
     public async Task<IActionResult> AddStaff(
         [FromBody] AddStoreStaffDto request,
@@ -230,6 +287,7 @@ public sealed class StorePortalController(
         return HandleResult(result, StatusCodes.Status201Created);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpDelete("staff/{staffUserId:guid}")]
     public async Task<IActionResult> RemoveStaff(Guid staffUserId, [FromQuery] Guid? storeId, CancellationToken ct)
     {
@@ -253,6 +311,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPost("menu/categories")]
     public async Task<IActionResult> CreateMenuCategory(
         [FromBody] UpsertMenuCategoryDto request,
@@ -266,6 +325,7 @@ public sealed class StorePortalController(
         return HandleResult(result, StatusCodes.Status201Created);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPut("menu/categories/{categoryId:guid}")]
     public async Task<IActionResult> UpdateMenuCategory(
         Guid categoryId,
@@ -280,6 +340,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpDelete("menu/categories/{categoryId:guid}")]
     public async Task<IActionResult> DeleteMenuCategory(Guid categoryId, [FromQuery] Guid? storeId, CancellationToken ct)
     {
@@ -290,6 +351,17 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [HttpGet("menu/products/{productId:guid}")]
+    public async Task<IActionResult> GetProductById(Guid productId, [FromQuery] Guid? storeId, CancellationToken ct)
+    {
+        if (!TryResolveStoreId(storeId, out var resolvedStoreId, out var errorResult))
+            return errorResult!;
+
+        var result = await catalogService.GetProductByIdAsync(resolvedStoreId, productId, ct);
+        return HandleResult(result);
+    }
+
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPost("menu/products")]
     public async Task<IActionResult> CreateProduct(
         [FromBody] UpsertProductDto request,
@@ -303,6 +375,7 @@ public sealed class StorePortalController(
         return HandleResult(result, StatusCodes.Status201Created);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPut("menu/products/{productId:guid}")]
     public async Task<IActionResult> UpdateProduct(
         Guid productId,
@@ -317,6 +390,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpDelete("menu/products/{productId:guid}")]
     public async Task<IActionResult> DeleteProduct(Guid productId, [FromQuery] Guid? storeId, CancellationToken ct)
     {
@@ -341,6 +415,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPost("menu/products/{productId:guid}/option-groups")]
     public async Task<IActionResult> CreateOptionGroup(
         Guid productId,
@@ -355,6 +430,7 @@ public sealed class StorePortalController(
         return HandleResult(result, StatusCodes.Status201Created);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPut("menu/products/{productId:guid}/option-groups/{groupId:guid}")]
     public async Task<IActionResult> UpdateOptionGroup(
         Guid productId,
@@ -370,6 +446,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpDelete("menu/products/{productId:guid}/option-groups/{groupId:guid}")]
     public async Task<IActionResult> DeleteOptionGroup(
         Guid productId,
@@ -384,6 +461,21 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [HttpGet("reviews")]
+    public async Task<IActionResult> GetReviews(
+        [FromQuery] ReviewQueryParams queryParams,
+        [FromQuery] Guid? storeId,
+        CancellationToken ct)
+    {
+        if (!TryResolveStoreId(storeId, out var resolvedStoreId, out var errorResult))
+            return errorResult!;
+
+        queryParams.StoreId = resolvedStoreId;
+        var result = await reviewService.GetReviewsAsync(queryParams, ct);
+        return HandleResult(result);
+    }
+
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpPost("reviews/{reviewId:guid}/reply")]
     public async Task<IActionResult> ReplyToReview(
         Guid reviewId,
@@ -398,11 +490,12 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
+    [EnableRateLimiting("media-upload")]
     [HttpPost("media/upload")]
     [RequestSizeLimit(5 * 1024 * 1024)]
     public async Task<IActionResult> UploadMedia(
         IFormFile? file,
-        [FromForm] string? folder = "catalog",
         [FromQuery] Guid? storeId = null,
         CancellationToken ct = default)
     {
@@ -421,12 +514,13 @@ public sealed class StorePortalController(
             file.FileName,
             file.ContentType ?? string.Empty,
             file.Length,
-            string.IsNullOrWhiteSpace(folder) ? "catalog" : folder,
+            MediaStorageFolders.Catalog,
             ct);
 
         return HandleResult(result, StatusCodes.Status201Created);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpGet("finance/ledger")]
     public async Task<IActionResult> GetFinanceLedger([FromQuery] Guid? storeId, CancellationToken ct)
     {
@@ -437,6 +531,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpGet("finance/settlements")]
     public async Task<IActionResult> GetSettlements(
         [FromQuery] SettlementQueryParams queryParams,
@@ -453,6 +548,7 @@ public sealed class StorePortalController(
         return HandleResult(result);
     }
 
+    [Authorize(Policy = "VendorOwnerAccess")]
     [HttpGet("finance/settlements/{settlementId:guid}")]
     public async Task<IActionResult> GetSettlementById(
         Guid settlementId,
@@ -478,7 +574,7 @@ public sealed class StorePortalController(
 
     private bool TryResolveStoreId(Guid? explicitStoreId, out Guid resolvedStoreId, out IActionResult? errorResult)
     {
-        if (CurrentUser.HasRole("Admin"))
+        if (CurrentUser.Roles.Any(RoleNames.IsAdminRole))
         {
             var candidate = explicitStoreId ?? CurrentUser.StoreId;
             if (candidate is { } adminStoreId && adminStoreId != Guid.Empty)

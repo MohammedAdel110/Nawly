@@ -50,3 +50,33 @@ public sealed class ReviewByOrderIdSpecification : BaseSpecifications<Review, Gu
         AddInclude("Customer.User");
     }
 }
+
+public sealed class ReviewByIdWithDetailsSpecification : BaseSpecifications<Review, Guid>
+{
+    public ReviewByIdWithDetailsSpecification(Guid reviewId, bool asNoTracking = false)
+        : base(r => !r.IsDeleted && r.Id == reviewId)
+    {
+        AddInclude(r => r.Store);
+        AddInclude("Customer.User");
+        if (asNoTracking)
+            ApplyAsNoTracking();
+    }
+}
+
+public sealed class VisibleReviewsForStoreSpecification : BaseSpecifications<Review, Guid>
+{
+    public VisibleReviewsForStoreSpecification(Guid storeId)
+        : base(r => !r.IsDeleted && r.StoreId == storeId && r.Status == Nawly.Shared.EnumHelper.SupportEnums.ReviewStatus.Visible)
+    {
+        ApplyAsNoTracking();
+    }
+}
+
+public sealed class VisibleReviewsForCourierSpecification : BaseSpecifications<Review, Guid>
+{
+    public VisibleReviewsForCourierSpecification(Guid courierId)
+        : base(r => !r.IsDeleted && r.CourierId == courierId && r.CourierRating != null && r.Status == Nawly.Shared.EnumHelper.SupportEnums.ReviewStatus.Visible)
+    {
+        ApplyAsNoTracking();
+    }
+}
