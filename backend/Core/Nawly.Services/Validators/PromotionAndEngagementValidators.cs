@@ -25,6 +25,22 @@ public sealed class UpsertCouponDtoValidator : AbstractValidator<UpsertCouponDto
             .LessThanOrEqualTo(100m)
             .When(x => x.Type == CouponType.Percent);
 
+        RuleFor(x => x.MaxDiscount)
+            .GreaterThan(0m)
+            .When(x => x.MaxDiscount.HasValue);
+
+        RuleFor(x => x.MinOrderAmount)
+            .GreaterThanOrEqualTo(0m)
+            .When(x => x.MinOrderAmount.HasValue);
+
+        RuleFor(x => x.UsageLimitTotal)
+            .GreaterThan(0)
+            .When(x => x.UsageLimitTotal.HasValue);
+
+        RuleFor(x => x.UsageLimitPerUser)
+            .GreaterThan(0)
+            .When(x => x.UsageLimitPerUser.HasValue);
+
         RuleFor(x => x.EndsAt)
             .GreaterThan(x => x.StartsAt)
             .WithMessage("Coupon end time must be after start time.");

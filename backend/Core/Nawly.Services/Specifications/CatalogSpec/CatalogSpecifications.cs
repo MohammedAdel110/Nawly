@@ -2,6 +2,7 @@ using Nawly.Domain.Contracts.SpecificationPattern.BaseSpec;
 using Nawly.Domain.Models.Catalog;
 using Nawly.Domain.ValueObjects;
 using Nawly.Shared.Common.Params.Catalog;
+using Nawly.Shared.EnumHelper.StoreEnums;
 
 namespace Nawly.Services.Specifications.CatalogSpec;
 
@@ -31,7 +32,7 @@ public sealed class StoreProductsSpecification : BaseSpecifications<Product, Gui
 
 public sealed class ProductsFilterSpecification : BaseSpecifications<Product, Guid>
 {
-    public ProductsFilterSpecification(ProductQueryParams queryParams)
+    public ProductsFilterSpecification(ProductQueryParams queryParams, bool activeStoresOnly = false)
     {
         var normalizedSearch = ArabicNormalizer.Normalize(queryParams.Search);
         var hasSearch = !string.IsNullOrWhiteSpace(normalizedSearch);
@@ -40,6 +41,7 @@ public sealed class ProductsFilterSpecification : BaseSpecifications<Product, Gu
         var availableOnly = queryParams.AvailableOnly;
 
         Criteria = p => !p.IsDeleted
+            && (!activeStoresOnly || (!p.Store.IsDeleted && p.Store.Status == StoreStatus.Active))
             && (storeId == null || p.StoreId == storeId)
             && (menuCategoryId == null || p.MenuCategoryId == menuCategoryId)
             && (availableOnly != true || p.IsAvailable)
@@ -56,7 +58,7 @@ public sealed class ProductsFilterSpecification : BaseSpecifications<Product, Gu
 
 public sealed class ProductsCountSpecification : BaseSpecifications<Product, Guid>
 {
-    public ProductsCountSpecification(ProductQueryParams queryParams)
+    public ProductsCountSpecification(ProductQueryParams queryParams, bool activeStoresOnly = false)
     {
         var normalizedSearch = ArabicNormalizer.Normalize(queryParams.Search);
         var hasSearch = !string.IsNullOrWhiteSpace(normalizedSearch);
@@ -65,6 +67,7 @@ public sealed class ProductsCountSpecification : BaseSpecifications<Product, Gui
         var availableOnly = queryParams.AvailableOnly;
 
         Criteria = p => !p.IsDeleted
+            && (!activeStoresOnly || (!p.Store.IsDeleted && p.Store.Status == StoreStatus.Active))
             && (storeId == null || p.StoreId == storeId)
             && (menuCategoryId == null || p.MenuCategoryId == menuCategoryId)
             && (availableOnly != true || p.IsAvailable)

@@ -2,6 +2,7 @@ using Nawly.Abstraction.IServices.Address;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
 using Nawly.Domain.Models.Geography;
+using Nawly.Domain.Models.Identity;
 using Nawly.Domain.ValueObjects;
 using Nawly.Services.Mapping.AddressMapping;
 using Nawly.Services.Specifications.OrderSpec;
@@ -108,6 +109,12 @@ public sealed class AddressService(
             var allAddresses = await addressRepo.GetAllWithSpecAsync(new AddressesByCustomerSpecification(customer.Id), ct);
             ClearDefaults(allAddresses, addressRepo);
             customer.DefaultAddressId = address.Id;
+            unitOfWork.GetRepository<CustomerProfile, Guid>().Update(customer);
+        }
+        else if (!request.IsDefault && customer.DefaultAddressId == address.Id)
+        {
+            customer.DefaultAddressId = null;
+            unitOfWork.GetRepository<CustomerProfile, Guid>().Update(customer);
         }
 
         address.Label = request.Label.Trim();

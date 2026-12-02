@@ -9,7 +9,10 @@ public interface ICatalogService
 {
     Task<Result<StoreMenuDto>> GetStoreMenuAsync(Guid storeId, bool includeUnavailable = false, CancellationToken ct = default);
     Task<Result<ProductDto>> GetProductByIdAsync(Guid storeId, Guid productId, CancellationToken ct = default);
-    Task<Result<PaginationResponse<ProductDto>>> SearchProductsAsync(ProductQueryParams queryParams, CancellationToken ct = default);
+    Task<Result<PaginationResponse<ProductDto>>> SearchProductsAsync(
+        ProductQueryParams queryParams,
+        bool activeStoresOnly = false,
+        CancellationToken ct = default);
     Task<Result<MenuCategoryDto>> CreateMenuCategoryAsync(Guid storeId, UpsertMenuCategoryDto request, CancellationToken ct = default);
     Task<Result<MenuCategoryDto>> UpdateMenuCategoryAsync(Guid storeId, Guid categoryId, UpsertMenuCategoryDto request, CancellationToken ct = default);
     Task<Result> DeleteMenuCategoryAsync(Guid storeId, Guid categoryId, CancellationToken ct = default);

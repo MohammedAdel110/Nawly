@@ -28,7 +28,7 @@ public sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
         builder.ToTable("stores", t =>
         {
             t.HasCheckConstraint("ck_stores_min_order_non_negative", "min_order_amount >= 0");
-            t.HasCheckConstraint("ck_stores_commission_range", "commission_rate >= 0 AND commission_rate <= 100");
+            t.HasCheckConstraint("ck_stores_commission_range", "commission_rate >= 0 AND commission_rate <= 1");
         });
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).ValueGeneratedNever();
@@ -43,7 +43,7 @@ public sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
         builder.Property(s => s.Phone).IsRequired().HasMaxLength(20);
         builder.Property(s => s.AddressText).IsRequired().HasMaxLength(400);
         builder.Property(s => s.MinOrderAmount).HasPrecision(12, 2);
-        builder.Property(s => s.CommissionRate).HasPrecision(5, 2);
+        builder.Property(s => s.CommissionRate).HasPrecision(5, 4);
         builder.Property(s => s.RatingAvg).HasPrecision(5, 2);
         builder.Property(s => s.RejectionReason).HasMaxLength(500);
         builder.Property(s => s.RowVersion).IsRowVersion();

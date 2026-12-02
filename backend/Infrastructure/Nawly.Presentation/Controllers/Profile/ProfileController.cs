@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Nawly.Abstraction.IServices.Profile;
 using Nawly.Abstraction.IServices.Support;
 using Nawly.Shared.Common.Params.Support;
@@ -115,6 +116,7 @@ public sealed class ProfileController(
         return HandleResult(result);
     }
 
+    [EnableRateLimiting("auth-login")]
     [HttpPost("password")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto request, CancellationToken ct)
     {

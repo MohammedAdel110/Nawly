@@ -194,17 +194,21 @@ public sealed class FullSystemApiIntegrationTests(NawlyApiFactory factory)
             Json);
         Assert.Equal(HttpStatusCode.Unauthorized, badPwdRes.StatusCode);
 
-        // Valid password change succeeds and works immediately on login
+        // Valid password change succeeds, immediately revokes pre-change access token, and works immediately on login
         var okPwdRes = await userClient.PostAsJsonAsync(
             "/api/v1/profile/password",
             new ChangePasswordDto("TestPass123!", "NewPass456!"),
             Json);
         Assert.Equal(HttpStatusCode.NoContent, okPwdRes.StatusCode);
 
+        var revokedExportRes = await userClient.GetAsync("/api/v1/profile/export");
+        Assert.Equal(HttpStatusCode.Unauthorized, revokedExportRes.StatusCode);
+
         var relogin = await LoginAsync(newPhone, "NewPass456!");
         Assert.NotNull(relogin.Tokens?.AccessToken);
 
-        var exportData = await userClient.GetFromJsonAsync<UserDataExportDto>("/api/v1/profile/export", Json);
+        using var reloginClient = CreateAuthenticatedClient(relogin.Tokens!.AccessToken);
+        var exportData = await reloginClient.GetFromJsonAsync<UserDataExportDto>("/api/v1/profile/export", Json);
         Assert.NotNull(exportData);
         Assert.Equal("سارة محمود المعدلة", exportData!.Profile.FullName);
     }

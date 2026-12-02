@@ -153,6 +153,7 @@ public sealed class AuthService(
         if (!PhoneNumber.TryParseEgyptianMobile(request.PhoneNumber, out var parsed) || parsed is null)
             return Result.Failure<LoginResponseDto>(Error.Validation("auth.invalid_phone", "Phone number must be a valid Egyptian mobile number."));
 
+        var now = clock.UtcNow;
         var normalized = parsed.Value;
         var otpRepo = unitOfWork.GetRepository<OtpChallenge, Guid>();
         var challenge = await otpRepo.GetByIdWithSpecAsync(new LatestOtpChallengeSpecification(normalized, OtpPurpose.Login), ct);
@@ -160,37 +161,44 @@ public sealed class AuthService(
         var userRepo = unitOfWork.GetRepository<AppUser, Guid>();
         var user = await userRepo.GetByIdWithSpecAsync(new UserByPhoneOrEmailSpecification(normalized), ct);
 
-        if (challenge is null || !challenge.CanVerify(clock.UtcNow))
+        if (challenge is null || !challenge.CanVerify(now))
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
         if (!secretCodeProtector.VerifySecretCode(request.Code, challenge.CodeHash))
         {
-            challenge.IncrementAttempts();
-            otpRepo.Update(challenge);
-            await unitOfWork.SaveChangesAsync(ct);
+            await RecordFailedOtpAttemptAsync(challenge.Id, OtpPurpose.Login, OtpChallenge.MaxAllowedAttempts, now, ct);
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
         }
 
         if (user is null || user.Status != UserStatus.Active)
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
-        challenge.MarkConsumed(clock.UtcNow);
-        otpRepo.Update(challenge);
-
-        if (user.TwoFactorEnabled)
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            var challengeToken = await IssueMfaChallengeAsync(user, saveImmediately: false, ct);
-            await unitOfWork.SaveChangesAsync(ct);
-            return Result.Success(new LoginResponseDto(true, challengeToken, null));
-        }
+            var txNow = clock.UtcNow;
+            var consumed = await TryConsumeOtpChallengeAsync(challenge.Id, OtpPurpose.Login, OtpChallenge.MaxAllowedAttempts, txNow, token);
+            if (!consumed)
+                return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
-        user.LastLoginAt = clock.UtcNow;
-        user.PhoneNumberConfirmed = true;
-        await userManager.UpdateAsync(user);
-        await unitOfWork.SaveChangesAsync(ct);
+            var trackedUser = await userManager.FindByIdAsync(user.Id.ToString());
+            if (trackedUser is null || trackedUser.Status != UserStatus.Active)
+                return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
-        var issued = await IssueTokensForUserAsync(user, request.DeviceName, familyIdOverride: null, autoSave: true, ct);
-        return Result.Success(new LoginResponseDto(false, null, issued.Tokens));
+            if (trackedUser.TwoFactorEnabled)
+            {
+                var challengeToken = await IssueMfaChallengeAsync(trackedUser, saveImmediately: false, token);
+                await unitOfWork.SaveChangesAsync(token);
+                return Result.Success(new LoginResponseDto(true, challengeToken, null));
+            }
+
+            trackedUser.LastLoginAt = txNow;
+            trackedUser.PhoneNumberConfirmed = true;
+            await userManager.UpdateAsync(trackedUser);
+
+            var issued = await IssueTokensForUserAsync(trackedUser, request.DeviceName, familyIdOverride: null, autoSave: false, token);
+            await unitOfWork.SaveChangesAsync(token);
+            return Result.Success(new LoginResponseDto(false, null, issued.Tokens));
+        }, ct);
     }
 
     public async Task<Result<LoginResponseDto>> RegisterCustomerAsync(RegisterCustomerDto request, CancellationToken ct = default)
@@ -198,18 +206,17 @@ public sealed class AuthService(
         if (!PhoneNumber.TryParseEgyptianMobile(request.PhoneNumber, out var parsed) || parsed is null)
             return Result.Failure<LoginResponseDto>(Error.Validation("auth.invalid_phone", "Phone number must be a valid Egyptian mobile number."));
 
+        var now = clock.UtcNow;
         var normalized = parsed.Value;
         var otpRepo = unitOfWork.GetRepository<OtpChallenge, Guid>();
         var challenge = await otpRepo.GetByIdWithSpecAsync(new LatestOtpChallengeSpecification(normalized, OtpPurpose.Register), ct);
 
-        if (challenge is null || !challenge.CanVerify(clock.UtcNow))
+        if (challenge is null || !challenge.CanVerify(now))
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
         if (!secretCodeProtector.VerifySecretCode(request.OtpCode, challenge.CodeHash))
         {
-            challenge.IncrementAttempts();
-            otpRepo.Update(challenge);
-            await unitOfWork.SaveChangesAsync(ct);
+            await RecordFailedOtpAttemptAsync(challenge.Id, OtpPurpose.Register, OtpChallenge.MaxAllowedAttempts, now, ct);
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
         }
 
@@ -226,37 +233,59 @@ public sealed class AuthService(
                 return Result.Failure<LoginResponseDto>(Error.Conflict("auth.email_already_registered", "This email address is already in use."));
         }
 
-        challenge.MarkConsumed(clock.UtcNow);
-        otpRepo.Update(challenge);
-
-        var user = new AppUser
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            UserName = normalized,
-            PhoneNumber = normalized,
-            PhoneNumberConfirmed = true,
-            Email = trimmedEmail,
-            FullName = request.FullName.Trim(),
-            PreferredLanguage = PreferredLanguage.Ar,
-            Status = UserStatus.Active,
-            LastLoginAt = clock.UtcNow,
-            CreatedAt = clock.UtcNow
-        };
+            var txNow = clock.UtcNow;
+            var consumed = await TryConsumeOtpChallengeAsync(challenge.Id, OtpPurpose.Register, OtpChallenge.MaxAllowedAttempts, txNow, token);
+            if (!consumed)
+                return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
-        var createResult = await userManager.CreateAsync(user, request.Password);
-        if (!createResult.Succeeded)
-        {
-            return Result.Failure<LoginResponseDto>(
-                Error.Validation(
-                    "auth.user_creation_failed",
-                    string.Join("; ", createResult.Errors.Select(e => e.Description))));
-        }
+            var txExistingUser = await unitOfWork
+                .GetRepository<AppUser, Guid>()
+                .GetByIdWithSpecAsync(new UserByPhoneOrEmailSpecification(normalized), token);
+            if (txExistingUser is not null)
+                return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
-        await userManager.AddToRoleAsync(user, RoleNames.Customer);
-        await unitOfWork.GetRepository<CustomerProfile, Guid>().AddAsync(new CustomerProfile { UserId = user.Id }, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+            if (trimmedEmail is not null && await userManager.FindByEmailAsync(trimmedEmail) is not null)
+                return Result.Failure<LoginResponseDto>(Error.Conflict("auth.email_already_registered", "This email address is already in use."));
 
-        var issued = await IssueTokensForUserAsync(user, request.DeviceName, familyIdOverride: null, autoSave: true, ct);
-        return Result.Success(new LoginResponseDto(false, null, issued.Tokens));
+            var user = new AppUser
+            {
+                UserName = normalized,
+                PhoneNumber = normalized,
+                PhoneNumberConfirmed = true,
+                Email = trimmedEmail,
+                FullName = request.FullName.Trim(),
+                PreferredLanguage = PreferredLanguage.Ar,
+                Status = UserStatus.Active,
+                LastLoginAt = txNow,
+                CreatedAt = txNow
+            };
+
+            var createResult = await userManager.CreateAsync(user, request.Password);
+            if (!createResult.Succeeded)
+            {
+                return Result.Failure<LoginResponseDto>(
+                    Error.Validation(
+                        "auth.user_creation_failed",
+                        string.Join("; ", createResult.Errors.Select(e => e.Description))));
+            }
+
+            var roleResult = await userManager.AddToRoleAsync(user, RoleNames.Customer);
+            if (!roleResult.Succeeded)
+            {
+                return Result.Failure<LoginResponseDto>(
+                    Error.Validation(
+                        "auth.user_creation_failed",
+                        string.Join("; ", roleResult.Errors.Select(e => e.Description))));
+            }
+
+            await unitOfWork.GetRepository<CustomerProfile, Guid>().AddAsync(new CustomerProfile { UserId = user.Id }, token);
+            var issued = await IssueTokensForUserAsync(user, request.DeviceName, familyIdOverride: null, autoSave: false, token);
+            await unitOfWork.SaveChangesAsync(token);
+
+            return Result.Success(new LoginResponseDto(false, null, issued.Tokens));
+        }, ct);
     }
 
     public async Task<Result<LoginResponseDto>> ResetPasswordWithOtpAsync(ResetPasswordWithOtpDto request, CancellationToken ct = default)
@@ -264,6 +293,7 @@ public sealed class AuthService(
         if (!PhoneNumber.TryParseEgyptianMobile(request.PhoneNumber, out var parsed) || parsed is null)
             return Result.Failure<LoginResponseDto>(Error.Validation("auth.invalid_phone", "Phone number must be a valid Egyptian mobile number."));
 
+        var now = clock.UtcNow;
         var normalized = parsed.Value;
         var otpRepo = unitOfWork.GetRepository<OtpChallenge, Guid>();
         var challenge = await otpRepo.GetByIdWithSpecAsync(new LatestOtpChallengeSpecification(normalized, OtpPurpose.PasswordReset), ct);
@@ -271,69 +301,92 @@ public sealed class AuthService(
         var userRepo = unitOfWork.GetRepository<AppUser, Guid>();
         var user = await userRepo.GetByIdWithSpecAsync(new UserByPhoneOrEmailSpecification(normalized), ct);
 
-        if (challenge is null || !challenge.CanVerify(clock.UtcNow))
+        if (challenge is null || !challenge.CanVerify(now))
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
         if (!secretCodeProtector.VerifySecretCode(request.OtpCode, challenge.CodeHash))
         {
-            challenge.IncrementAttempts();
-            otpRepo.Update(challenge);
-            await unitOfWork.SaveChangesAsync(ct);
+            await RecordFailedOtpAttemptAsync(challenge.Id, OtpPurpose.PasswordReset, OtpChallenge.MaxAllowedAttempts, now, ct);
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
         }
 
         if (user is null || user.Status != UserStatus.Active)
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
-        var trackedUser = await userManager.FindByIdAsync(user.Id.ToString()) ?? user;
-
-        if (await userManager.HasPasswordAsync(trackedUser))
+        var txOutcome = await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            var removeRes = await userManager.RemovePasswordAsync(trackedUser);
-            if (!removeRes.Succeeded)
+            var txNow = clock.UtcNow;
+            var consumed = await TryConsumeOtpChallengeAsync(challenge.Id, OtpPurpose.PasswordReset, OtpChallenge.MaxAllowedAttempts, txNow, token);
+            if (!consumed)
+                return Result.Failure<ResetPasswordTxOutcome>(GenericInvalidOtpCredentialsError());
+
+            var trackedUser = await userManager.FindByIdAsync(user.Id.ToString());
+            if (trackedUser is null || trackedUser.Status != UserStatus.Active)
+                return Result.Failure<ResetPasswordTxOutcome>(GenericInvalidOtpCredentialsError());
+
+            var hasPassword = await userManager.HasPasswordAsync(trackedUser);
+            IdentityResult passwordRes;
+            if (hasPassword)
             {
-                return Result.Failure<LoginResponseDto>(
-                    Error.Validation("auth.password_reset_failed", string.Join("; ", removeRes.Errors.Select(e => e.Description))));
+                // Use Identity reset token instead of RemovePassword + AddPassword so a validation or DB error
+                // never strips the existing password hash.
+                var resetToken = await userManager.GeneratePasswordResetTokenAsync(trackedUser);
+                passwordRes = await userManager.ResetPasswordAsync(trackedUser, resetToken, request.NewPassword);
             }
-        }
+            else
+            {
+                passwordRes = await userManager.AddPasswordAsync(trackedUser, request.NewPassword);
+            }
 
-        var addRes = await userManager.AddPasswordAsync(trackedUser, request.NewPassword);
-        if (!addRes.Succeeded)
-        {
-            return Result.Failure<LoginResponseDto>(
-                Error.Validation("auth.password_reset_failed", string.Join("; ", addRes.Errors.Select(e => e.Description))));
-        }
+            if (!passwordRes.Succeeded)
+            {
+                return Result.Failure<ResetPasswordTxOutcome>(
+                    Error.Validation(
+                        "auth.password_reset_failed",
+                        string.Join("; ", passwordRes.Errors.Select(e => e.Description))));
+            }
 
-        challenge.MarkConsumed(clock.UtcNow);
-        otpRepo.Update(challenge);
+            if (!hasPassword)
+                await userManager.UpdateSecurityStampAsync(trackedUser);
 
-        var resetTime = clock.UtcNow;
-        var tokenRepo = unitOfWork.GetRepository<RefreshToken, Guid>();
-        var priorTokens = await tokenRepo.GetAllWithSpecAsync(new ActiveRefreshTokensByUserIdSpecification(trackedUser.Id, resetTime), ct);
-        foreach (var rt in priorTokens)
-        {
-            rt.Revoke("PasswordReset", resetTime);
-            tokenRepo.Update(rt);
-        }
+            var tokenRepo = unitOfWork.GetRepository<RefreshToken, Guid>();
+            var priorTokens = await tokenRepo.GetAllWithSpecAsync(new ActiveRefreshTokensByUserIdSpecification(trackedUser.Id, txNow), token);
+            foreach (var rt in priorTokens)
+            {
+                rt.Revoke("PasswordReset", txNow);
+                tokenRepo.Update(rt);
+            }
 
-        sessionRevocationCache?.RevokeUserTokensIssuedBefore(trackedUser.Id, resetTime.AddSeconds(-1));
+            trackedUser.LastLoginAt = txNow;
+            trackedUser.PhoneNumberConfirmed = true;
+            trackedUser.AccessFailedCount = 0;
+            trackedUser.LockoutEnd = null;
+            var updateRes = await userManager.UpdateAsync(trackedUser);
+            if (!updateRes.Succeeded)
+            {
+                return Result.Failure<ResetPasswordTxOutcome>(
+                    Error.Validation(
+                        "auth.password_reset_failed",
+                        string.Join("; ", updateRes.Errors.Select(e => e.Description))));
+            }
 
-        trackedUser.LastLoginAt = resetTime;
-        trackedUser.PhoneNumberConfirmed = true;
-        trackedUser.AccessFailedCount = 0;
-        trackedUser.LockoutEnd = null;
-        await userManager.UpdateSecurityStampAsync(trackedUser);
-        await userManager.UpdateAsync(trackedUser);
-        await unitOfWork.SaveChangesAsync(ct);
+            if (trackedUser.TwoFactorEnabled)
+            {
+                var challengeToken = await IssueMfaChallengeAsync(trackedUser, saveImmediately: false, token);
+                await unitOfWork.SaveChangesAsync(token);
+                return Result.Success(new ResetPasswordTxOutcome(new LoginResponseDto(true, challengeToken, null), trackedUser.Id, txNow));
+            }
 
-        if (trackedUser.TwoFactorEnabled)
-        {
-            var challengeToken = await IssueMfaChallengeAsync(trackedUser, saveImmediately: true, ct);
-            return Result.Success(new LoginResponseDto(true, challengeToken, null));
-        }
+            var issued = await IssueTokensForUserAsync(trackedUser, request.DeviceName, familyIdOverride: null, autoSave: false, token);
+            await unitOfWork.SaveChangesAsync(token);
+            return Result.Success(new ResetPasswordTxOutcome(new LoginResponseDto(false, null, issued.Tokens), trackedUser.Id, txNow));
+        }, ct);
 
-        var issued = await IssueTokensForUserAsync(trackedUser, request.DeviceName, familyIdOverride: null, autoSave: true, ct);
-        return Result.Success(new LoginResponseDto(false, null, issued.Tokens));
+        if (txOutcome.IsFailure)
+            return Result.Failure<LoginResponseDto>(txOutcome.Error);
+
+        sessionRevocationCache?.RevokeUserTokensIssuedBefore(txOutcome.Value.UserId, txOutcome.Value.ResetTimeUtc.AddSeconds(-1));
+        return Result.Success(txOutcome.Value.Response);
     }
 
     public async Task<Result<LoginResponseDto>> LoginWithPasswordAsync(LoginRequestDto request, CancellationToken ct = default)
@@ -432,44 +485,14 @@ public sealed class AuthService(
 
         if (!verified)
         {
-            if (authRepository is not null)
-            {
-                await authRepository.RecordFailedMfaAttemptAsync(challengeId, MaxMfaChallengeAttempts, now, ct);
-            }
-            else
-            {
-                challenge.IncrementAttempts();
-                if (challenge.Attempts >= MaxMfaChallengeAttempts)
-                    challenge.MarkConsumed(now);
-                otpRepo.Update(challenge);
-                await unitOfWork.SaveChangesAsync(ct);
-            }
-
+            await RecordFailedOtpAttemptAsync(challengeId, OtpPurpose.MfaChallenge, MaxMfaChallengeAttempts, now, ct);
             return Result.Failure<LoginResponseDto>(Error.Unauthorized("auth.invalid_mfa_code", "Invalid MFA verification code."));
         }
 
         return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             var txNow = clock.UtcNow;
-            bool consumed;
-            if (authRepository is not null)
-            {
-                consumed = await authRepository.TryConsumeMfaChallengeAsync(challengeId, MaxMfaChallengeAttempts, txNow, token);
-            }
-            else
-            {
-                var trackedChallenge = await otpRepo.GetByIdAsync(challengeId, token);
-                if (trackedChallenge is null || trackedChallenge.IsConsumed || trackedChallenge.Attempts >= MaxMfaChallengeAttempts || txNow >= trackedChallenge.ExpiresAt)
-                {
-                    consumed = false;
-                }
-                else
-                {
-                    trackedChallenge.MarkConsumed(txNow);
-                    otpRepo.Update(trackedChallenge);
-                    consumed = true;
-                }
-            }
+            var consumed = await TryConsumeOtpChallengeAsync(challengeId, OtpPurpose.MfaChallenge, MaxMfaChallengeAttempts, txNow, token);
 
             if (!consumed)
             {
@@ -723,5 +746,55 @@ public sealed class AuthService(
             deviceName,
             familyIdOverride,
             autoSave);
+    }
+
+    private sealed record ResetPasswordTxOutcome(
+        LoginResponseDto Response,
+        Guid UserId,
+        DateTimeOffset ResetTimeUtc);
+
+    private async Task RecordFailedOtpAttemptAsync(
+        Guid challengeId,
+        OtpPurpose purpose,
+        int maxAttempts,
+        DateTimeOffset utcNow,
+        CancellationToken ct)
+    {
+        if (authRepository is not null)
+        {
+            await authRepository.RecordFailedOtpAttemptAsync(challengeId, purpose, maxAttempts, utcNow, ct);
+            return;
+        }
+
+        var otpRepo = unitOfWork.GetRepository<OtpChallenge, Guid>();
+        var tracked = await otpRepo.GetByIdAsync(challengeId, ct);
+        if (tracked is null || tracked.Purpose != purpose || tracked.IsConsumed || tracked.Attempts >= maxAttempts || utcNow >= tracked.ExpiresAt)
+            return;
+
+        tracked.IncrementAttempts();
+        if (tracked.Attempts >= maxAttempts)
+            tracked.MarkConsumed(utcNow);
+        otpRepo.Update(tracked);
+        await unitOfWork.SaveChangesAsync(ct);
+    }
+
+    private async Task<bool> TryConsumeOtpChallengeAsync(
+        Guid challengeId,
+        OtpPurpose purpose,
+        int maxAttempts,
+        DateTimeOffset utcNow,
+        CancellationToken ct)
+    {
+        if (authRepository is not null)
+            return await authRepository.TryConsumeOtpChallengeAsync(challengeId, purpose, maxAttempts, utcNow, ct);
+
+        var otpRepo = unitOfWork.GetRepository<OtpChallenge, Guid>();
+        var tracked = await otpRepo.GetByIdAsync(challengeId, ct);
+        if (tracked is null || tracked.Purpose != purpose || tracked.IsConsumed || tracked.Attempts >= maxAttempts || utcNow >= tracked.ExpiresAt)
+            return false;
+
+        tracked.MarkConsumed(utcNow);
+        otpRepo.Update(tracked);
+        return true;
     }
 }

@@ -62,7 +62,7 @@ public sealed class DiscoveryController(
     [HttpGet("stores")]
     public async Task<IActionResult> SearchStores([FromQuery] StoreQueryParams queryParams, CancellationToken ct)
     {
-        queryParams.Status ??= StoreStatus.Active;
+        queryParams.Status = StoreStatus.Active;
         var result = await storeService.SearchStoresAsync(queryParams, ct);
         return HandleResult(result);
     }
@@ -115,7 +115,8 @@ public sealed class DiscoveryController(
     [HttpGet("products")]
     public async Task<IActionResult> SearchProducts([FromQuery] ProductQueryParams queryParams, CancellationToken ct)
     {
-        var result = await catalogService.SearchProductsAsync(queryParams, ct);
+        queryParams.AvailableOnly ??= true;
+        var result = await catalogService.SearchProductsAsync(queryParams, activeStoresOnly: true, ct);
         return HandleResult(result);
     }
 

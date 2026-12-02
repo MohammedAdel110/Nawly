@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Profile;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
@@ -16,6 +17,7 @@ namespace Nawly.Services.ServicesImplementation.Profile;
 
 public sealed class ProfileService(
     IUnitOfWork unitOfWork,
+    UserManager<AppUser> userManager,
     ICurrentUser currentUser,
     IClock clock,
     ISessionRevocationCache? sessionRevocationCache = null) : IProfileService
@@ -122,31 +124,76 @@ public sealed class ProfileService(
 
     public async Task<Result> ChangePasswordAsync(Guid userId, ChangePasswordDto request, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Trim().Length < 8)
-            return Result.Failure(Error.Validation("profile.weak_password", "New password must be at least 8 characters."));
+        if (string.IsNullOrWhiteSpace(request.NewPassword))
+            return Result.Failure(Error.Validation("profile.weak_password", "New password is required."));
 
-        var userRepo = unitOfWork.GetRepository<AppUser, Guid>();
-        var user = await userRepo.GetByIdAsync(userId, ct);
-        if (user is null || user.Status == UserStatus.Deleted)
-            return Result.Failure(Error.NotFound("profile.not_found", "User profile not found."));
-
-        if (!string.IsNullOrWhiteSpace(user.PasswordHash) && !ServiceHelpers.VerifyPassword(user, request.CurrentPassword))
-            return Result.Failure(Error.Unauthorized("auth.invalid_credentials", "Current password is incorrect."));
-
-        user.PasswordHash = ServiceHelpers.HashPassword(user, request.NewPassword);
-        user.SecurityStamp = Guid.NewGuid().ToString("N");
-        user.UpdatedAt = clock.UtcNow;
-        userRepo.Update(user);
-
-        var tokenRepo = unitOfWork.GetRepository<RefreshToken, Guid>();
-        var activeTokens = await tokenRepo.GetAllWithSpecAsync(new ActiveRefreshTokensByUserIdSpecification(userId, clock.UtcNow), ct);
-        foreach (var rt in activeTokens)
+        var txResult = await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            rt.Revoke("PasswordChanged", clock.UtcNow);
-            tokenRepo.Update(rt);
-        }
+            var txNow = clock.UtcNow;
+            var user = await userManager.FindByIdAsync(userId.ToString());
+            if (user is null || user.Status == UserStatus.Deleted)
+                return Result.Failure(Error.NotFound("profile.not_found", "User profile not found."));
 
-        await unitOfWork.SaveChangesAsync(ct);
+            var hasPassword = await userManager.HasPasswordAsync(user);
+            IdentityResult passwordResult;
+            if (hasPassword)
+            {
+                if (string.IsNullOrEmpty(request.CurrentPassword))
+                    return Result.Failure(Error.Unauthorized("auth.invalid_credentials", "Current password is incorrect."));
+
+                passwordResult = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+            }
+            else
+            {
+                passwordResult = await userManager.AddPasswordAsync(user, request.NewPassword);
+            }
+
+            if (!passwordResult.Succeeded)
+            {
+                if (passwordResult.Errors.Any(e => string.Equals(e.Code, nameof(IdentityErrorDescriber.PasswordMismatch), StringComparison.Ordinal)))
+                    return Result.Failure(Error.Unauthorized("auth.invalid_credentials", "Current password is incorrect."));
+
+                return Result.Failure(Error.Validation(
+                    "profile.weak_password",
+                    string.Join("; ", passwordResult.Errors.Select(e => e.Description))));
+            }
+
+            if (!hasPassword)
+            {
+                var stampResult = await userManager.UpdateSecurityStampAsync(user);
+                if (!stampResult.Succeeded)
+                {
+                    return Result.Failure(Error.Validation(
+                        "profile.password_change_failed",
+                        string.Join("; ", stampResult.Errors.Select(e => e.Description))));
+                }
+            }
+
+            user.UpdatedAt = txNow;
+            var updateResult = await userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
+            {
+                return Result.Failure(Error.Validation(
+                    "profile.password_change_failed",
+                    string.Join("; ", updateResult.Errors.Select(e => e.Description))));
+            }
+
+            var tokenRepo = unitOfWork.GetRepository<RefreshToken, Guid>();
+            var activeTokens = await tokenRepo.GetAllWithSpecAsync(new ActiveRefreshTokensByUserIdSpecification(userId, txNow), token);
+            foreach (var rt in activeTokens)
+            {
+                rt.Revoke("PasswordChanged", txNow);
+                tokenRepo.Update(rt);
+            }
+
+            await unitOfWork.SaveChangesAsync(token);
+            return Result.Success();
+        }, ct);
+
+        if (txResult.IsFailure)
+            return txResult;
+
+        sessionRevocationCache?.RevokeUserTokensIssuedBefore(userId, clock.UtcNow);
         return Result.Success();
     }
 }

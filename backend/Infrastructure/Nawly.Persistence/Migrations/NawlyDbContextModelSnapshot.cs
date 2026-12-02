@@ -532,8 +532,8 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnName("category_id");
 
                     b.Property<decimal?>("CommissionRate")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("numeric(5,2)")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)")
                         .HasColumnName("commission_rate");
 
                     b.Property<string>("CoverRef")
@@ -690,7 +690,7 @@ namespace Nawly.Persistence.Migrations
 
                     b.ToTable("stores", null, t =>
                         {
-                            t.HasCheckConstraint("ck_stores_commission_range", "commission_rate >= 0 AND commission_rate <= 100");
+                            t.HasCheckConstraint("ck_stores_commission_range", "commission_rate >= 0 AND commission_rate <= 1");
 
                             t.HasCheckConstraint("ck_stores_min_order_non_negative", "min_order_amount >= 0");
                         });
@@ -3149,8 +3149,8 @@ namespace Nawly.Persistence.Migrations
                         .HasColumnName("commission_amount");
 
                     b.Property<decimal>("CommissionRate")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("numeric(5,2)")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)")
                         .HasColumnName("commission_rate");
 
                     b.Property<Guid?>("CouponId")
@@ -3375,6 +3375,8 @@ namespace Nawly.Persistence.Migrations
                     b.ToTable("orders", null, t =>
                         {
                             t.HasCheckConstraint("ck_orders_amounts_non_negative", "subtotal >= 0 AND delivery_fee >= 0 AND service_fee >= 0 AND tax_amount >= 0 AND discount_amount >= 0 AND store_funded_discount >= 0 AND total >= 0");
+
+                            t.HasCheckConstraint("ck_orders_commission_range", "commission_rate >= 0 AND commission_rate <= 1");
 
                             t.HasCheckConstraint("ck_orders_delivery_pin_attempts_non_negative", "delivery_pin_attempts >= 0");
                         });

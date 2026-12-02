@@ -721,8 +721,24 @@ public sealed class FinanceService(
             .GetRepository<CourierProfile, Guid>()
             .GetAllWithSpecAsync(new CouriersWithCashOnHandSpecification(), ct);
 
+        if (couriers.Count == 0)
+            return Result.Success<IReadOnlyList<CourierCashSummaryDto>>([]);
+
+        var statsByCourier = await ledgerRepository.GetCourierCashReconciliationStatsAsync(
+            couriers.Select(c => c.Id).ToList(),
+            ct);
+
         var summaries = couriers
-            .Select(c => new CourierCashSummaryDto(c.Id, c.User?.FullName ?? string.Empty, c.CashOnHand, 0, null))
+            .Select(c =>
+            {
+                statsByCourier.TryGetValue(c.Id, out var stats);
+                return new CourierCashSummaryDto(
+                    c.Id,
+                    c.User?.FullName ?? string.Empty,
+                    c.CashOnHand,
+                    stats?.UnreconciledCashOrdersCount ?? 0,
+                    stats?.LastReconciledAt);
+            })
             .ToList();
 
         return Result.Success<IReadOnlyList<CourierCashSummaryDto>>(summaries);

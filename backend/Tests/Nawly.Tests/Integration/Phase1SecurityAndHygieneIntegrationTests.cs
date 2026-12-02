@@ -1,6 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -8,16 +10,25 @@ using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.IdentityModel.Tokens;
+using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Token;
+using Nawly.Domain.Models.Catalog;
 using Nawly.Domain.Models.Identity;
 using Nawly.Persistence.Adapters;
 using Nawly.Persistence.Contexts;
+using Nawly.Shared.Common.Pagination;
 using Nawly.Shared.DTOs.Attachment;
 using Nawly.Shared.DTOs.Auth.Login;
 using Nawly.Shared.DTOs.Auth.Otp;
 using Nawly.Shared.DTOs.Auth.Token;
+using Nawly.Shared.DTOs.Catalog;
+using Nawly.Shared.DTOs.Store;
+using Nawly.Shared.EnumHelper.DeliveryEnums;
+using Nawly.Shared.EnumHelper.StoreEnums;
 using Nawly.Shared.EnumHelper.UserEnums;
 using Nawly.Web.Workers;
 
@@ -461,6 +472,426 @@ public sealed class Phase1SecurityAndHygieneIntegrationTests(NawlyApiFactory fac
 
         Assert.False(File.Exists(diskPath));
         Assert.True(File.Exists(refDiskPath));
+    }
+
+    [Fact]
+    public async Task Auth_MfaChallengeToken_IsRejectedOnAuthorizeEndpoints_WhileSucceedingOnMfaVerify_And_JsonWebTokenFallbackEnforcesRevocation()
+    {
+        using var anon = factory.CreateClient();
+        const string mfaPhone = "+201077770022";
+        const string mfaPass = "MfaBypassCheck@2026!";
+
+        Guid userId;
+        string authenticatorKey;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var db = scope.ServiceProvider.GetRequiredService<NawlyDbContext>();
+
+            var mfaUser = await userManager.FindByNameAsync(mfaPhone);
+            if (mfaUser is null)
+            {
+                mfaUser = new AppUser
+                {
+                    FullName = "MFA Isolation User",
+                    PhoneNumber = mfaPhone,
+                    PhoneNumberConfirmed = true,
+                    UserName = mfaPhone,
+                    Status = UserStatus.Active,
+                    CreatedAt = DateTimeOffset.UtcNow
+                };
+                Assert.True((await userManager.CreateAsync(mfaUser, mfaPass)).Succeeded);
+                Assert.True((await userManager.AddToRoleAsync(mfaUser, RoleNames.Customer)).Succeeded);
+                db.CustomerProfiles.Add(new CustomerProfile { UserId = mfaUser.Id, CreatedAt = DateTimeOffset.UtcNow });
+                await db.SaveChangesAsync();
+            }
+
+            userId = mfaUser.Id;
+            await userManager.ResetAuthenticatorKeyAsync(mfaUser);
+            await userManager.SetTwoFactorEnabledAsync(mfaUser, true);
+            authenticatorKey = (await userManager.GetAuthenticatorKeyAsync(mfaUser))!;
+        }
+
+        // 1. Login returns an MFA challenge token with distinct audience ("{Audience}.mfa")
+        var loginRes = await LoginAsync(mfaPhone, mfaPass);
+        Assert.True(loginRes.RequiresMfa);
+        Assert.Null(loginRes.Tokens);
+        Assert.False(string.IsNullOrWhiteSpace(loginRes.MfaChallengeToken));
+
+        var rawMfaJwt = new JwtSecurityTokenHandler().ReadJwtToken(loginRes.MfaChallengeToken!);
+        Assert.Contains("Nawly.Clients.mfa", rawMfaJwt.Audiences);
+
+        // 2. MFA challenge token MUST be rejected (401) across [Authorize] endpoints and SignalR hubs
+        using (var mfaBearerClient = CreateAuthenticatedClient(loginRes.MfaChallengeToken!))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await mfaBearerClient.GetAsync("/api/v1/profile")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await mfaBearerClient.GetAsync("/api/v1/addresses")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await mfaBearerClient.GetAsync("/api/v1/orders")).StatusCode);
+
+            var hubRes = await anon.PostAsync(
+                $"/hubs/order-tracking/negotiate?negotiateVersion=1&access_token={Uri.EscapeDataString(loginRes.MfaChallengeToken!)}",
+                null);
+            Assert.Equal(HttpStatusCode.Unauthorized, hubRes.StatusCode);
+        }
+
+        // 3. Defense-in-depth: even if a token carries the normal audience, "mfa_challenge: true" is rejected by OnTokenValidated
+        var config = factory.Services.GetRequiredService<IConfiguration>();
+        var jwtSecret = config["Jwt:SecretKey"] ?? "Nawly-Dev-JWT-Signing-Key-Change-In-Production-2026!";
+        var issuer = config["Jwt:Issuer"] ?? "Nawly.Api";
+        var audience = config["Jwt:Audience"] ?? "Nawly.Clients";
+        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
+        var creds = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
+        var nowUtc = DateTime.UtcNow;
+
+        var craftedMfaNormalAudToken = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+            issuer: issuer,
+            audience: audience,
+            claims:
+            [
+                new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim("mfa_challenge", "true")
+            ],
+            notBefore: nowUtc.AddSeconds(-5),
+            expires: nowUtc.AddMinutes(5),
+            signingCredentials: creds));
+
+        using (var craftedClient = CreateAuthenticatedClient(craftedMfaNormalAudToken))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await craftedClient.GetAsync("/api/v1/profile")).StatusCode);
+        }
+
+        // 4. The exact same MfaChallengeToken still completes /api/v1/auth/mfa/verify cleanly
+        var totpCode = ComputeCurrentTotp(authenticatorKey);
+        var verifyRes = await anon.PostAsJsonAsync(
+            "/api/v1/auth/mfa/verify",
+            new VerifyMfaRequestDto(loginRes.MfaChallengeToken!, totpCode, false, "MfaIsolationTest"),
+            Json);
+        Assert.Equal(HttpStatusCode.OK, verifyRes.StatusCode);
+        var verifiedLogin = await verifyRes.Content.ReadFromJsonAsync<LoginResponseDto>(Json);
+        Assert.NotNull(verifiedLogin?.Tokens?.AccessToken);
+
+        using (var fullAccessClient = CreateAuthenticatedClient(verifiedLogin!.Tokens!.AccessToken))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await fullAccessClient.GetAsync("/api/v1/profile")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await fullAccessClient.GetAsync("/api/v1/addresses")).StatusCode);
+        }
+
+        // 5. Verify OnTokenValidated extracts JsonWebToken.ValidFrom when iat & iat_ms claims are omitted
+        var tokenWithoutIatOldNbf = new JwtSecurityToken(
+            issuer: issuer,
+            audience: audience,
+            claims:
+            [
+                new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(ClaimTypes.Role, RoleNames.Customer)
+            ],
+            notBefore: nowUtc.AddSeconds(-30),
+            expires: nowUtc.AddMinutes(10),
+            signingCredentials: creds);
+
+        var tokenWithoutIatNewNbf = new JwtSecurityToken(
+            issuer: issuer,
+            audience: audience,
+            claims:
+            [
+                new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(ClaimTypes.Role, RoleNames.Customer)
+            ],
+            notBefore: nowUtc,
+            expires: nowUtc.AddMinutes(10),
+            signingCredentials: creds);
+
+        Assert.DoesNotContain(tokenWithoutIatOldNbf.Claims, c => c.Type is "iat" or "iat_ms");
+        Assert.DoesNotContain(tokenWithoutIatNewNbf.Claims, c => c.Type is "iat" or "iat_ms");
+
+        var oldNbfJwt = new JwtSecurityTokenHandler().WriteToken(tokenWithoutIatOldNbf);
+        var newNbfJwt = new JwtSecurityTokenHandler().WriteToken(tokenWithoutIatNewNbf);
+
+        using (var preRevokeClient = CreateAuthenticatedClient(oldNbfJwt))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await preRevokeClient.GetAsync("/api/v1/profile")).StatusCode);
+        }
+
+        var revocationCache = factory.Services.GetRequiredService<ISessionRevocationCache>();
+        revocationCache.RevokeUserTokensIssuedBefore(userId, new DateTimeOffset(nowUtc.AddSeconds(-10), TimeSpan.Zero));
+
+        using (var revokedClient = CreateAuthenticatedClient(oldNbfJwt))
+        using (var postCutoffClient = CreateAuthenticatedClient(newNbfJwt))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await revokedClient.GetAsync("/api/v1/profile")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await postCutoffClient.GetAsync("/api/v1/profile")).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Discovery_StoresAndProducts_NeverLeakPendingSuspendedOrRejectedStores()
+    {
+        using var anon = factory.CreateClient();
+        var runToken = Guid.NewGuid().ToString("N")[..8];
+        var nonActiveStoreIds = new List<Guid>();
+        Guid pendingStoreId;
+        Guid suspendedStoreId;
+        Guid rejectedStoreId;
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<NawlyDbContext>();
+            var area = await db.Areas.AsNoTracking().FirstAsync();
+            var category = await db.StoreCategories.AsNoTracking().FirstAsync();
+            var activeStore = await db.Stores.FirstAsync(s => s.Slug == "el-aseel-nawa");
+            var activeCategory = await db.MenuCategories.FirstAsync(c => c.StoreId == activeStore.Id);
+
+            Store AddNonActiveStoreWithProduct(StoreStatus status, string phoneSuffix)
+            {
+                var store = new Store
+                {
+                    Slug = $"secretleak-{status.ToString().ToLowerInvariant()}-{runToken}",
+                    Name = $"SecretLeakStore {status} {runToken}",
+                    NameAr = $"متجر غير مفعل {status} {runToken}",
+                    CategoryId = category.Id,
+                    AreaId = area.Id,
+                    Phone = $"+201999{phoneSuffix}",
+                    AddressText = "Nawa Test Street",
+                    Status = status,
+                    DeliveryMode = DeliveryMode.PlatformCourier,
+                    MinOrderAmount = 20m,
+                    IsAcceptingOrders = true,
+                    CreatedAt = DateTimeOffset.UtcNow
+                };
+                store.RefreshNormalizedSearchText();
+
+                var menuCat = new MenuCategory
+                {
+                    StoreId = store.Id,
+                    Name = $"HiddenCat {status}",
+                    NameAr = $"قسم مخفي {status}",
+                    SortOrder = 1,
+                    CreatedAt = DateTimeOffset.UtcNow
+                };
+
+                var dish = new Product
+                {
+                    StoreId = store.Id,
+                    MenuCategoryId = menuCat.Id,
+                    Name = $"SecretLeakDishXYZ {status} {runToken}",
+                    NameAr = $"طبق سري {status} {runToken}",
+                    Price = 45m,
+                    IsAvailable = true,
+                    StockQuantity = 10,
+                    SortOrder = 1,
+                    CreatedAt = DateTimeOffset.UtcNow
+                };
+                dish.RefreshNormalizedSearchText();
+
+                db.Stores.Add(store);
+                db.MenuCategories.Add(menuCat);
+                db.Products.Add(dish);
+                return store;
+            }
+
+            var pendingStore = AddNonActiveStoreWithProduct(StoreStatus.Pending, $"11{runToken[..4]}");
+            var suspendedStore = AddNonActiveStoreWithProduct(StoreStatus.Suspended, $"22{runToken[..4]}");
+            var rejectedStore = AddNonActiveStoreWithProduct(StoreStatus.Rejected, $"33{runToken[..4]}");
+
+            pendingStoreId = pendingStore.Id;
+            suspendedStoreId = suspendedStore.Id;
+            rejectedStoreId = rejectedStore.Id;
+            nonActiveStoreIds.AddRange([pendingStoreId, suspendedStoreId, rejectedStoreId]);
+
+            // Add an unavailable product under an Active store to verify default AvailableOnly ??= true filtering
+            var hiddenUnavailableProduct = new Product
+            {
+                StoreId = activeStore.Id,
+                MenuCategoryId = activeCategory.Id,
+                Name = $"HiddenUnavailableDishXYZ {runToken}",
+                NameAr = $"طبق غير متاح {runToken}",
+                Price = 60m,
+                IsAvailable = false,
+                StockQuantity = 0,
+                SortOrder = 99,
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+            hiddenUnavailableProduct.RefreshNormalizedSearchText();
+            db.Products.Add(hiddenUnavailableProduct);
+
+            await db.SaveChangesAsync();
+        }
+
+        // 1. Anonymous /api/v1/discovery/stores?status=Pending|Suspended|Rejected must ignore caller status and return ONLY Active stores
+        foreach (var query in new[]
+        {
+            "/api/v1/discovery/stores?status=Pending",
+            "/api/v1/discovery/stores?status=Suspended",
+            "/api/v1/discovery/stores?status=Rejected",
+            $"/api/v1/discovery/stores?search=SecretLeakStore"
+        })
+        {
+            var res = await anon.GetAsync(query);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            var page = await res.Content.ReadFromJsonAsync<PaginationResponse<StoreSummaryDto>>(Json);
+            Assert.NotNull(page);
+            Assert.All(page!.Data, s => Assert.Equal(StoreStatus.Active, s.Status));
+            Assert.DoesNotContain(page.Data, s => nonActiveStoreIds.Contains(s.Id));
+        }
+
+        // 2. Anonymous /api/v1/discovery/products must NEVER leak products from Pending, Suspended, or Rejected stores
+        var secretDishSearch = await anon.GetFromJsonAsync<PaginationResponse<ProductDto>>(
+            $"/api/v1/discovery/products?search=SecretLeakDishXYZ%20{runToken}&availableOnly=false",
+            Json);
+        Assert.NotNull(secretDishSearch);
+        Assert.Equal(0, secretDishSearch!.TotalCount);
+        Assert.Empty(secretDishSearch.Data);
+
+        foreach (var nonActiveStoreId in nonActiveStoreIds)
+        {
+            var byStore = await anon.GetFromJsonAsync<PaginationResponse<ProductDto>>(
+                $"/api/v1/discovery/products?storeId={nonActiveStoreId}&availableOnly=false",
+                Json);
+            Assert.NotNull(byStore);
+            Assert.Equal(0, byStore!.TotalCount);
+            Assert.Empty(byStore.Data);
+        }
+
+        // 3. Default AvailableOnly ??= true excludes unavailable items by default while permitting explicit ?availableOnly=false for Active stores
+        var defaultUnavailable = await anon.GetFromJsonAsync<PaginationResponse<ProductDto>>(
+            $"/api/v1/discovery/products?search=HiddenUnavailableDishXYZ%20{runToken}",
+            Json);
+        Assert.NotNull(defaultUnavailable);
+        Assert.Empty(defaultUnavailable!.Data);
+
+        var explicitUnavailable = await anon.GetFromJsonAsync<PaginationResponse<ProductDto>>(
+            $"/api/v1/discovery/products?search=HiddenUnavailableDishXYZ%20{runToken}&availableOnly=false",
+            Json);
+        Assert.NotNull(explicitUnavailable);
+        var found = Assert.Single(explicitUnavailable!.Data);
+        Assert.False(found.IsAvailable);
+    }
+
+    [Fact]
+    public async Task Auth_FailedPasswordResetPreservesOriginalPassword_And_OtpVerificationIsAtomicUnderConcurrency()
+    {
+        using var anon = factory.CreateClient();
+
+        async Task EnsureCustomerAsync(string e164Phone, string password)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var db = scope.ServiceProvider.GetRequiredService<NawlyDbContext>();
+
+            if (await userManager.FindByNameAsync(e164Phone) is null)
+            {
+                var user = new AppUser
+                {
+                    FullName = $"OTP Race User {e164Phone[^4..]}",
+                    PhoneNumber = e164Phone,
+                    PhoneNumberConfirmed = true,
+                    UserName = e164Phone,
+                    Status = UserStatus.Active,
+                    CreatedAt = DateTimeOffset.UtcNow
+                };
+                Assert.True((await userManager.CreateAsync(user, password)).Succeeded);
+                Assert.True((await userManager.AddToRoleAsync(user, RoleNames.Customer)).Succeeded);
+                db.CustomerProfiles.Add(new CustomerProfile { UserId = user.Id, CreatedAt = DateTimeOffset.UtcNow });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        // 1. Failed password validation during ResetPasswordWithOtpAsync must NEVER remove the existing password or consume the OTP
+        const string resetPhone = "+201077770031";
+        const string originalPass = "OriginalPass2026!";
+        const string newValidPass = "NewValidPass2026!";
+        await EnsureCustomerAsync(resetPhone, originalPass);
+
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/api/v1/auth/otp/request", new RequestOtpDto(resetPhone, OtpPurpose.PasswordReset), Json)).StatusCode);
+        var resetOtp = factory.SmsSender.GetLatestOtp(resetPhone, nameof(OtpPurpose.PasswordReset));
+        Assert.False(string.IsNullOrWhiteSpace(resetOtp));
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var authService = scope.ServiceProvider.GetRequiredService<IAuthService>();
+            var invalidReset = await authService.ResetPasswordWithOtpAsync(
+                new ResetPasswordWithOtpDto(resetPhone, resetOtp!, "NODIGITSORLOWER"));
+            Assert.True(invalidReset.IsFailure);
+            Assert.Equal("auth.password_reset_failed", invalidReset.Error.Code);
+        }
+
+        // Existing password remains intact after failed reset
+        var stillLogsIn = await LoginAsync(resetPhone, originalPass);
+        Assert.NotNull(stillLogsIn.Tokens?.AccessToken);
+
+        // Failed transaction rolled back OTP consumption, so the exact same OTP succeeds with a valid password
+        var validResetRes = await anon.PostAsJsonAsync(
+            "/api/v1/auth/password/reset",
+            new ResetPasswordWithOtpDto(resetPhone, resetOtp!, newValidPass, "ResetTest"),
+            Json);
+        Assert.Equal(HttpStatusCode.OK, validResetRes.StatusCode);
+
+        var oldPassAfterReset = await anon.PostAsJsonAsync(
+            "/api/v1/auth/login/password",
+            new LoginRequestDto(resetPhone, originalPass, "ResetTest"),
+            Json);
+        Assert.Equal(HttpStatusCode.Unauthorized, oldPassAfterReset.StatusCode);
+
+        var newPassLogin = await LoginAsync(resetPhone, newValidPass);
+        Assert.NotNull(newPassLogin.Tokens?.AccessToken);
+
+        // 2. Concurrent valid OTP verification requests cannot consume the same OTP twice (exactly 1 wins, 5 fail with 401)
+        const string otpReplayPhone = "+201077770032";
+        await EnsureCustomerAsync(otpReplayPhone, "OtpRacePass2026!");
+
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/api/v1/auth/otp/request", new RequestOtpDto(otpReplayPhone, OtpPurpose.Login), Json)).StatusCode);
+        var validOtp = factory.SmsSender.GetLatestOtp(otpReplayPhone, nameof(OtpPurpose.Login));
+        Assert.False(string.IsNullOrWhiteSpace(validOtp));
+
+        var replayResponses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
+            anon.PostAsJsonAsync(
+                "/api/v1/auth/otp/verify",
+                new VerifyOtpDto(otpReplayPhone, validOtp!, OtpPurpose.Login, "OtpReplayRace"),
+                Json)));
+
+        Assert.DoesNotContain(replayResponses, r => (int)r.StatusCode >= 500);
+        Assert.Single(replayResponses, r => r.StatusCode == HttpStatusCode.OK);
+        Assert.Equal(5, replayResponses.Count(r => r.StatusCode == HttpStatusCode.Unauthorized));
+
+        // 3. Concurrent wrong OTP guesses cannot bypass MaxAllowedAttempts (5) and lock out the challenge
+        const string otpAttemptPhone = "+201077770033";
+        await EnsureCustomerAsync(otpAttemptPhone, "OtpAttemptPass2026!");
+
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/api/v1/auth/otp/request", new RequestOtpDto(otpAttemptPhone, OtpPurpose.Login), Json)).StatusCode);
+        var realOtpForAttemptTest = factory.SmsSender.GetLatestOtp(otpAttemptPhone, nameof(OtpPurpose.Login));
+        Assert.False(string.IsNullOrWhiteSpace(realOtpForAttemptTest));
+        var wrongOtp = realOtpForAttemptTest == "000000" ? "999999" : "000000";
+
+        var badAttemptResponses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
+            anon.PostAsJsonAsync(
+                "/api/v1/auth/otp/verify",
+                new VerifyOtpDto(otpAttemptPhone, wrongOtp, OtpPurpose.Login, "OtpAttemptRace"),
+                Json)));
+
+        Assert.DoesNotContain(badAttemptResponses, r => (int)r.StatusCode >= 500);
+        Assert.All(badAttemptResponses, r => Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode));
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<NawlyDbContext>();
+            var lockedChallenge = await db.OtpChallenges
+                .AsNoTracking()
+                .OrderByDescending(c => c.CreatedAt)
+                .FirstAsync(c => c.PhoneNumber == otpAttemptPhone && c.Purpose == OtpPurpose.Login);
+
+            Assert.Equal(OtpChallenge.MaxAllowedAttempts, lockedChallenge.Attempts);
+            Assert.NotNull(lockedChallenge.ConsumedAt);
+        }
+
+        // Submitting the real OTP after 5 failed guesses must still be rejected (401)
+        var lockedOutRealRes = await anon.PostAsJsonAsync(
+            "/api/v1/auth/otp/verify",
+            new VerifyOtpDto(otpAttemptPhone, realOtpForAttemptTest!, OtpPurpose.Login, "OtpAttemptRace"),
+            Json);
+        Assert.Equal(HttpStatusCode.Unauthorized, lockedOutRealRes.StatusCode);
     }
 
     private static string ComputeCurrentTotp(string base32Secret)

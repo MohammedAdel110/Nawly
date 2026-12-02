@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Nawly.Domain.Exceptions;
+using Nawly.Domain.Exceptions.BusinessRule;
 
 namespace Nawly.Web.Middleware;
 
@@ -44,22 +46,27 @@ public sealed class GlobalExceptionMiddleware(
             if (context.Response.HasStarted)
                 throw;
 
-            context.Response.StatusCode = StatusCodes.Status409Conflict;
-            context.Response.ContentType = "application/problem+json";
+            await WriteProblemDetailsAsync(
+                context,
+                StatusCodes.Status409Conflict,
+                "common.concurrency_conflict",
+                "This record was modified by another request. Please refresh and try again.");
+        }
+        catch (Exception ex) when (TryMapDomainException(ex, out var statusCode, out var code, out var detail, out var errors))
+        {
+            logger.LogWarning(
+                ex,
+                "Domain exception on {Method} {Path} mapped to HTTP {StatusCode} ({Code}) (CorrelationId: {CorrelationId})",
+                context.Request.Method,
+                context.Request.Path,
+                statusCode,
+                code,
+                context.TraceIdentifier);
 
-            var conflictProblem = new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "common.concurrency_conflict",
-                Detail = "This record was modified by another request. Please refresh and try again.",
-                Type = "https://httpstatuses.io/409",
-                Instance = context.Request.Path.Value
-            };
+            if (context.Response.HasStarted)
+                throw;
 
-            conflictProblem.Extensions["code"] = "common.concurrency_conflict";
-            conflictProblem.Extensions["correlationId"] = context.TraceIdentifier;
-
-            await JsonSerializer.SerializeAsync(context.Response.Body, conflictProblem, JsonOptions, context.RequestAborted);
+            await WriteProblemDetailsAsync(context, statusCode, code, detail, errors);
         }
         catch (Exception ex)
         {
@@ -73,24 +80,107 @@ public sealed class GlobalExceptionMiddleware(
             if (context.Response.HasStarted)
                 throw;
 
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            context.Response.ContentType = "application/problem+json";
+            var detail = environment.IsDevelopment()
+                ? ex.Message
+                : "An unexpected error occurred. Please retry or contact support.";
 
-            var problemDetails = new ProblemDetails
-            {
-                Status = StatusCodes.Status500InternalServerError,
-                Title = "server.unexpected_error",
-                Detail = environment.IsDevelopment()
-                    ? ex.Message
-                    : "An unexpected error occurred. Please retry or contact support.",
-                Type = "https://httpstatuses.io/500",
-                Instance = context.Request.Path.Value
-            };
-
-            problemDetails.Extensions["code"] = "server.unexpected_error";
-            problemDetails.Extensions["correlationId"] = context.TraceIdentifier;
-
-            await JsonSerializer.SerializeAsync(context.Response.Body, problemDetails, JsonOptions, context.RequestAborted);
+            await WriteProblemDetailsAsync(
+                context,
+                StatusCodes.Status500InternalServerError,
+                "server.unexpected_error",
+                detail);
         }
+    }
+
+    private static bool TryMapDomainException(
+        Exception exception,
+        out int statusCode,
+        out string code,
+        out string detail,
+        out IEnumerable<string>? errors)
+    {
+        switch (exception)
+        {
+            case BadRequestCustomException ex:
+                statusCode = StatusCodes.Status400BadRequest;
+                code = ex.Code;
+                detail = ex.Message;
+                errors = ex.Errors;
+                return true;
+
+            case UnauthorizedCustomException ex:
+                statusCode = StatusCodes.Status401Unauthorized;
+                code = ex.Code;
+                detail = ex.Message;
+                errors = null;
+                return true;
+
+            case ForbiddenCustomException ex:
+                statusCode = StatusCodes.Status403Forbidden;
+                code = ex.Code;
+                detail = ex.Message;
+                errors = null;
+                return true;
+
+            case NotFoundCustomException ex:
+                statusCode = StatusCodes.Status404NotFound;
+                code = ex.Code;
+                detail = ex.Message;
+                errors = null;
+                return true;
+
+            case ConflictCustomException ex:
+                statusCode = StatusCodes.Status409Conflict;
+                code = ex.Code;
+                detail = ex.Message;
+                errors = null;
+                return true;
+
+            case BusinessRuleValidationException ex:
+                statusCode = StatusCodes.Status422UnprocessableEntity;
+                code = ex.Code;
+                detail = ex.Message;
+                errors = null;
+                return true;
+
+            default:
+                statusCode = default;
+                code = string.Empty;
+                detail = string.Empty;
+                errors = null;
+                return false;
+        }
+    }
+
+    private static async Task WriteProblemDetailsAsync(
+        HttpContext context,
+        int statusCode,
+        string code,
+        string detail,
+        IEnumerable<string>? errors = null)
+    {
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = "application/problem+json";
+
+        var problemDetails = new ProblemDetails
+        {
+            Status = statusCode,
+            Title = code,
+            Detail = detail,
+            Type = $"https://httpstatuses.io/{statusCode}",
+            Instance = context.Request.Path.Value
+        };
+
+        problemDetails.Extensions["code"] = code;
+        problemDetails.Extensions["correlationId"] = context.TraceIdentifier;
+
+        if (errors is not null)
+        {
+            var errorArray = errors.Where(e => !string.IsNullOrWhiteSpace(e)).ToArray();
+            if (errorArray.Length > 0)
+                problemDetails.Extensions["errors"] = errorArray;
+        }
+
+        await JsonSerializer.SerializeAsync(context.Response.Body, problemDetails, JsonOptions, context.RequestAborted);
     }
 }

@@ -11,6 +11,7 @@ public sealed class OutboxProcessorWorker(
     ILogger<OutboxProcessorWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan DefaultGraceWindow = TimeSpan.FromSeconds(15);
 
     private static readonly IReadOnlyDictionary<string, Type> DomainEventTypes =
         typeof(IDomainEvent).Assembly
@@ -47,7 +48,7 @@ public sealed class OutboxProcessorWorker(
         var clock = scope.ServiceProvider.GetRequiredService<IClock>();
 
         var now = clock.UtcNow;
-        var graceCutoff = bypassGraceWindow ? now : now.AddSeconds(-2);
+        var graceCutoff = bypassGraceWindow ? now : now - DefaultGraceWindow;
         var lockExpiry = now.AddMinutes(2);
 
         var candidateIds = await dbContext.OutboxMessages

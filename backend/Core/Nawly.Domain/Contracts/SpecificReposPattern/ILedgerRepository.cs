@@ -4,6 +4,10 @@ using Nawly.Shared.EnumHelper.FinanceEnums;
 
 namespace Nawly.Domain.Contracts.SpecificReposPattern;
 
+public sealed record CourierCashReconciliationStats(
+    int UnreconciledCashOrdersCount,
+    DateTimeOffset? LastReconciledAt);
+
 public interface ILedgerRepository : IGenericRepo<LedgerEntry, Guid>
 {
     Task<IReadOnlyList<LedgerEntry>> GetUnsettledEntriesAsync(
@@ -28,4 +32,8 @@ public interface ILedgerRepository : IGenericRepo<LedgerEntry, Guid>
 
     Task<decimal> GetCourierCashBalanceAsync(Guid courierId, CancellationToken cancellationToken = default);
     Task<decimal> GetStoreBalanceSummaryAsync(Guid storeId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyDictionary<Guid, CourierCashReconciliationStats>> GetCourierCashReconciliationStatsAsync(
+        IReadOnlyCollection<Guid> courierIds,
+        CancellationToken cancellationToken = default);
 }

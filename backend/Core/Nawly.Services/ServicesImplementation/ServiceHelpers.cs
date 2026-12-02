@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
@@ -101,7 +102,7 @@ internal static class ServiceHelpers
             .GetRepository<SystemSetting, Guid>()
             .GetByIdWithSpecAsync(new SystemSettingsSpecification(key), ct);
 
-        return setting is not null && decimal.TryParse(setting.Value, out var parsed)
+        return setting is not null && decimal.TryParse(setting.Value?.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
             ? parsed
             : fallback;
     }
@@ -116,7 +117,7 @@ internal static class ServiceHelpers
             .GetRepository<SystemSetting, Guid>()
             .GetByIdWithSpecAsync(new SystemSettingsSpecification(key), ct);
 
-        return setting is not null && int.TryParse(setting.Value, out var parsed) && parsed > 0
+        return setting is not null && int.TryParse(setting.Value?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed > 0
             ? parsed
             : fallback;
     }

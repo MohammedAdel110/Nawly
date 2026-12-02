@@ -9,7 +9,7 @@ namespace Nawly.Services.Specifications.StoreSpec;
 
 public sealed class StoresFilterSpecification : BaseSpecifications<Store, Guid>
 {
-    public StoresFilterSpecification(StoreQueryParams queryParams)
+    public StoresFilterSpecification(StoreQueryParams queryParams, bool applyPaging = true)
     {
         var normalizedSearch = ArabicNormalizer.Normalize(queryParams.Search);
         var hasSearch = !string.IsNullOrWhiteSpace(normalizedSearch);
@@ -46,7 +46,8 @@ public sealed class StoresFilterSpecification : BaseSpecifications<Store, Guid>
                 break;
         }
 
-        ApplyPaging(queryParams.PageSize, queryParams.PageIndex);
+        if (applyPaging)
+            ApplyPaging(queryParams.PageSize, queryParams.PageIndex);
         ApplyAsNoTracking();
         ApplySplitQuery();
     }

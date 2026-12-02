@@ -124,13 +124,16 @@ public sealed class FinalProductionReadinessPolishTests : IClassFixture<NawlyApi
     }
 
     [Fact]
-    public async Task StorePortalController_CompleteOrder_EnforcesPinVerifyRateLimit_AndSupportsBodyWithQueryFallback()
+    public async Task StorePortalController_CompleteOrder_EnforcesPinVerifyRateLimit_AndAcceptsConfirmationCodeOnlyFromBody()
     {
         var method = typeof(StorePortalController).GetMethod(nameof(StorePortalController.CompleteOrder));
         Assert.NotNull(method);
         var rateLimitAttr = method!.GetCustomAttribute<EnableRateLimitingAttribute>();
         Assert.NotNull(rateLimitAttr);
         Assert.Equal("pin-verify", rateLimitAttr!.PolicyName);
+        Assert.DoesNotContain(
+            method.GetParameters(),
+            p => string.Equals(p.Name, "confirmationCode", StringComparison.OrdinalIgnoreCase));
 
         var orderService = new CapturingOrderService();
         var storeId = Guid.NewGuid();
@@ -155,16 +158,12 @@ public sealed class FinalProductionReadinessPolishTests : IClassFixture<NawlyApi
             }
         };
 
-        // Body takes precedence over query param
-        await controller.CompleteOrder(orderId, new CompleteStoreOrderDto("4321"), null, "9999", CancellationToken.None);
+        // Confirmation code is accepted via JSON body only
+        await controller.CompleteOrder(orderId, new CompleteStoreOrderDto("4321"), null, CancellationToken.None);
         Assert.Equal("4321", orderService.LastConfirmationCode);
 
-        // Query param fallback still works for rolling deploys
-        await controller.CompleteOrder(orderId, null, null, "1234", CancellationToken.None);
-        Assert.Equal("1234", orderService.LastConfirmationCode);
-
-        // Empty body + no query param passes null cleanly (e.g., Pickup completion)
-        await controller.CompleteOrder(orderId, null, null, null, CancellationToken.None);
+        // Empty body passes null cleanly (e.g., Pickup completion)
+        await controller.CompleteOrder(orderId, null, null, CancellationToken.None);
         Assert.Null(orderService.LastConfirmationCode);
     }
 
@@ -551,7 +550,7 @@ public sealed class FinalProductionReadinessPolishTests : IClassFixture<NawlyApi
     {
         public Task<Result<StoreMenuDto>> GetStoreMenuAsync(Guid storeId, bool includeUnavailable = false, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<Result<ProductDto>> GetProductByIdAsync(Guid storeId, Guid productId, CancellationToken ct = default) => throw new NotImplementedException();
-        public Task<Result<PaginationResponse<ProductDto>>> SearchProductsAsync(ProductQueryParams queryParams, CancellationToken ct = default) => throw new NotImplementedException();
+        public Task<Result<PaginationResponse<ProductDto>>> SearchProductsAsync(ProductQueryParams queryParams, bool activeStoresOnly = false, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<Result<MenuCategoryDto>> CreateMenuCategoryAsync(Guid storeId, UpsertMenuCategoryDto request, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<Result<MenuCategoryDto>> UpdateMenuCategoryAsync(Guid storeId, Guid categoryId, UpsertMenuCategoryDto request, CancellationToken ct = default) => throw new NotImplementedException();
         public Task<Result> DeleteMenuCategoryAsync(Guid storeId, Guid categoryId, CancellationToken ct = default) => throw new NotImplementedException();

@@ -1,5 +1,6 @@
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Support;
+using Nawly.Domain.Contracts.SpecificReposPattern;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
 using Nawly.Domain.Models.Engagement;
 using Nawly.Domain.Models.Identity;
@@ -15,6 +16,7 @@ namespace Nawly.Services.ServicesImplementation.Support;
 
 public sealed class SupportService(
     IUnitOfWork unitOfWork,
+    IDeliveryRepository deliveryRepository,
     IClock clock) : ISupportService
 {
     public async Task<Result<SupportTicketDto>> CreateTicketAsync(
@@ -33,10 +35,29 @@ public sealed class SupportService(
                 return Result.Failure<SupportTicketDto>(Error.NotFound("support.order_not_found", "Referenced order not found."));
 
             var customer = await ServiceHelpers.ResolveCustomerProfileAsync(unitOfWork, userId, ct);
-            var staff = await unitOfWork.GetRepository<Domain.Models.Catalog.StoreStaff, Guid>()
-                .GetByIdWithSpecAsync(new Specifications.AuthSpec.ActiveStoreStaffByUserIdSpecification(userId), ct);
+            var isOrderCustomer = customer is not null && order.CustomerId == customer.Id;
 
-            if ((customer is null || order.CustomerId != customer.Id) && (staff is null || order.StoreId != staff.StoreId))
+            var isOrderStoreStaff = false;
+            if (!isOrderCustomer)
+            {
+                var staff = await unitOfWork.GetRepository<Domain.Models.Catalog.StoreStaff, Guid>()
+                    .GetByIdWithSpecAsync(new Specifications.AuthSpec.ActiveStoreStaffByUserIdSpecification(userId), ct);
+                isOrderStoreStaff = staff is not null && order.StoreId == staff.StoreId;
+            }
+
+            var isAssignedCourier = false;
+            if (!isOrderCustomer && !isOrderStoreStaff)
+            {
+                var courier = await unitOfWork.GetRepository<CourierProfile, Guid>()
+                    .GetByIdWithSpecAsync(new Specifications.CourierSpec.CourierByUserIdSpecification(userId, asNoTracking: true), ct);
+                if (courier is not null)
+                {
+                    var delivery = await deliveryRepository.GetByOrderIdAsync(order.Id, ct);
+                    isAssignedCourier = delivery is not null && !delivery.IsDeleted && delivery.CourierId == courier.Id;
+                }
+            }
+
+            if (!isOrderCustomer && !isOrderStoreStaff && !isAssignedCourier)
                 return Result.Failure<SupportTicketDto>(Error.Forbidden("support.order_forbidden", "You can only link orders associated with your account."));
         }
 

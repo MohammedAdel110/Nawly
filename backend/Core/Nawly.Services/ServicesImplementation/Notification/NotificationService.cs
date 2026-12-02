@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Notification;
@@ -12,6 +13,7 @@ using Nawly.Shared.Common.Params.Notification;
 using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Notification;
 using Nawly.Shared.EnumHelper.NotificationEnums;
+using Nawly.Shared.EnumHelper.StoreEnums;
 using Nawly.Shared.EnumHelper.UserEnums;
 using NotificationEntity = Nawly.Domain.Models.Engagement.Notification;
 
@@ -22,6 +24,7 @@ public sealed class NotificationService(
     IEnumerable<INotificationStrategy> strategies,
     ICurrentUser currentUser,
     IClock clock,
+    UserManager<AppUser>? userManager = null,
     ILogger<NotificationService>? logger = null) : INotificationService
 {
     public async Task<Result<PaginationResponse<NotificationDto>>> GetUserNotificationsAsync(
@@ -191,18 +194,69 @@ public sealed class NotificationService(
         BroadcastNotificationDto request,
         CancellationToken ct = default)
     {
-        var users = await unitOfWork
-            .GetRepository<AppUser, Guid>()
-            .GetAllWithSpecAsync(new BroadcastTargetUsersSpecification(), ct);
-
-        var targets = users.Where(u => request.TargetRole switch
+        if (request.TargetRole is { } invalidRole && !Enum.IsDefined(invalidRole))
         {
-            UserRole.Courier => u.CourierProfile is not null,
-            UserRole.StoreOwner => u.StoreStaffAssignments.Any(s => s.IsActive),
-            UserRole.Customer => u.CustomerProfile is not null,
-            null => true,
-            _ => true
-        }).ToList();
+            return Result.Failure<int>(Error.Validation(
+                "notification.invalid_target_role",
+                $"Unsupported target role '{invalidRole}'."));
+        }
+
+        List<AppUser> targets;
+        if (request.TargetRole is UserRole targetRole)
+        {
+            if (targetRole is UserRole.AdminSuper or UserRole.AdminOperations or UserRole.AdminFinance or UserRole.AdminSupport)
+            {
+                targets = userManager is not null
+                    ? (await userManager.GetUsersInRoleAsync(targetRole.ToString()))
+                        .Where(u => u.Status == UserStatus.Active)
+                        .ToList()
+                    : [];
+            }
+            else
+            {
+                var users = await unitOfWork
+                    .GetRepository<AppUser, Guid>()
+                    .GetAllWithSpecAsync(new BroadcastTargetUsersSpecification(), ct);
+
+                HashSet<Guid>? roleUserIds = null;
+                if (userManager is not null)
+                {
+                    roleUserIds = (await userManager.GetUsersInRoleAsync(targetRole.ToString()))
+                        .Where(u => u.Status == UserStatus.Active)
+                        .Select(u => u.Id)
+                        .ToHashSet();
+                }
+
+                bool MatchesRole(AppUser u) => roleUserIds is null || roleUserIds.Contains(u.Id);
+
+                targets = targetRole switch
+                {
+                    UserRole.Courier => users
+                        .Where(u => u.Status == UserStatus.Active && MatchesRole(u) && u.CourierProfile is { IsDeleted: false })
+                        .ToList(),
+                    UserRole.Customer => users
+                        .Where(u => u.Status == UserStatus.Active && MatchesRole(u) && u.CustomerProfile is { IsDeleted: false })
+                        .ToList(),
+                    UserRole.StoreOwner => users
+                        .Where(u => u.Status == UserStatus.Active && MatchesRole(u) && u.StoreStaffAssignments.Any(s => s.IsActive && !s.IsDeleted && s.StoreRole == StoreRole.Owner))
+                        .ToList(),
+                    UserRole.StoreStaff => users
+                        .Where(u => u.Status == UserStatus.Active && MatchesRole(u) && u.StoreStaffAssignments.Any(s => s.IsActive && !s.IsDeleted && s.StoreRole != StoreRole.Owner))
+                        .ToList(),
+                    _ => []
+                };
+            }
+        }
+        else
+        {
+            var users = await unitOfWork
+                .GetRepository<AppUser, Guid>()
+                .GetAllWithSpecAsync(new BroadcastTargetUsersSpecification(), ct);
+
+            targets = users
+                .Where(u => u.Status == UserStatus.Active)
+                .ToList();
+        }
 
         var cleanTitle = request.Title.Trim();
         var cleanBody = request.Body.Trim();

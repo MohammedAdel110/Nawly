@@ -15,6 +15,15 @@ public sealed class DeliveryZonesListSpecification : BaseSpecifications<Delivery
     }
 }
 
+public sealed class ActiveDeliveryZonesByIdsSpecification : BaseSpecifications<DeliveryZone, Guid>
+{
+    public ActiveDeliveryZonesByIdsSpecification(IReadOnlyCollection<Guid> zoneIds)
+        : base(z => zoneIds.Contains(z.Id) && !z.IsDeleted && z.IsActive)
+    {
+        ApplyAsNoTracking();
+    }
+}
+
 public sealed class AreasListSpecification : BaseSpecifications<Area, Guid>
 {
     public AreasListSpecification(Guid? zoneId, bool activeOnly)

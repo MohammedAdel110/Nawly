@@ -5,6 +5,7 @@ using Nawly.Abstraction.IServices.Notification;
 using Nawly.Domain.Contracts.SpecificReposPattern;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
 using Nawly.Domain.Models.Delivery;
+using Nawly.Domain.Models.Geography;
 using Nawly.Domain.Models.Identity;
 using Nawly.Domain.ValueObjects;
 using Nawly.Services.Mapping.CourierMapping;
@@ -33,49 +34,67 @@ public sealed class CourierService(
         if (!PhoneNumber.TryParseEgyptianMobile(request.PhoneNumber, out var phone) || phone is null)
             return Result.Failure<CourierProfileDto>(Error.Validation("courier.invalid_phone", "Phone number must be a valid Egyptian mobile number."));
 
-        var userRepo = unitOfWork.GetRepository<AppUser, Guid>();
-        var existingUser = await userRepo.GetByIdWithSpecAsync(new UserByPhoneSpecification(phone.Value), ct);
-        if (existingUser is not null)
-            return Result.Failure<CourierProfileDto>(Error.Conflict("courier.phone_exists", "An account already exists with this phone number."));
-
-        var user = new AppUser
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            FullName = request.FullName.Trim(),
-            PhoneNumber = phone.Value,
-            PhoneNumberConfirmed = true,
-            UserName = phone.Value,
-            Status = UserStatus.Active,
-            CreatedAt = clock.UtcNow
-        };
+            var txNow = clock.UtcNow;
+            var userRepo = unitOfWork.GetRepository<AppUser, Guid>();
+            var existingUser = await userRepo.GetByIdWithSpecAsync(new UserByPhoneSpecification(phone.Value), token);
+            if (existingUser is not null)
+                return Result.Failure<CourierProfileDto>(Error.Conflict("courier.phone_exists", "An account already exists with this phone number."));
 
-        var createResult = await userManager.CreateAsync(user, request.Password);
-        if (!createResult.Succeeded)
-        {
-            return Result.Failure<CourierProfileDto>(
-                Error.Validation(
-                    "courier.user_creation_failed",
-                    string.Join("; ", createResult.Errors.Select(e => e.Description))));
-        }
+            if (request.AreaId.HasValue)
+            {
+                var area = await unitOfWork.GetRepository<Area, Guid>().GetByIdAsync(request.AreaId.Value, token);
+                if (area is null || area.IsDeleted || !area.IsActive)
+                    return Result.Failure<CourierProfileDto>(Error.NotFound("courier.area_not_found", "Area not found."));
+            }
 
-        await userManager.AddToRoleAsync(user, RoleNames.Courier);
+            var user = new AppUser
+            {
+                FullName = request.FullName.Trim(),
+                PhoneNumber = phone.Value,
+                PhoneNumberConfirmed = true,
+                UserName = phone.Value,
+                Status = UserStatus.Active,
+                CreatedAt = txNow
+            };
 
-        var profile = new CourierProfile
-        {
-            UserId = user.Id,
-            User = user,
-            Status = CourierStatus.Pending,
-            VehicleType = request.VehicleType,
-            NationalIdImageRef = request.NationalIdImageRef,
-            PhotoRef = request.PhotoRef,
-            LicensePlate = string.IsNullOrWhiteSpace(request.LicensePlate) ? null : request.LicensePlate.Trim(),
-            AreaId = request.AreaId,
-            CreatedAt = clock.UtcNow
-        };
+            var createResult = await userManager.CreateAsync(user, request.Password);
+            if (!createResult.Succeeded)
+            {
+                return Result.Failure<CourierProfileDto>(
+                    Error.Validation(
+                        "courier.user_creation_failed",
+                        string.Join("; ", createResult.Errors.Select(e => e.Description))));
+            }
 
-        await unitOfWork.GetRepository<CourierProfile, Guid>().AddAsync(profile, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+            var roleResult = await userManager.AddToRoleAsync(user, RoleNames.Courier);
+            if (!roleResult.Succeeded)
+            {
+                return Result.Failure<CourierProfileDto>(
+                    Error.Validation(
+                        "courier.user_creation_failed",
+                        string.Join("; ", roleResult.Errors.Select(e => e.Description))));
+            }
 
-        return Result.Success(profile.ToDto());
+            var profile = new CourierProfile
+            {
+                UserId = user.Id,
+                User = user,
+                Status = CourierStatus.Pending,
+                VehicleType = request.VehicleType,
+                NationalIdImageRef = request.NationalIdImageRef,
+                PhotoRef = request.PhotoRef,
+                LicensePlate = string.IsNullOrWhiteSpace(request.LicensePlate) ? null : request.LicensePlate.Trim(),
+                AreaId = request.AreaId,
+                CreatedAt = txNow
+            };
+
+            await unitOfWork.GetRepository<CourierProfile, Guid>().AddAsync(profile, token);
+            await unitOfWork.SaveChangesAsync(token);
+
+            return Result.Success(profile.ToDto());
+        }, ct);
     }
 
     public async Task<Result<CourierProfileDto>> GetProfileByUserIdAsync(Guid userId, CancellationToken ct = default)

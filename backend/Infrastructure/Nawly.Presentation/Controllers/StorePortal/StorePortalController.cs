@@ -156,7 +156,6 @@ public sealed class StorePortalController(
         Guid orderId,
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CompleteStoreOrderDto? request = null,
         [FromQuery] Guid? storeId = null,
-        [FromQuery] string? confirmationCode = null,
         CancellationToken ct = default)
     {
         if (!TryGetAuthenticatedUserId(out var userId))
@@ -165,11 +164,12 @@ public sealed class StorePortalController(
         if (!TryResolveStoreId(storeId, out var resolvedStoreId, out var errorResult))
             return errorResult!;
 
-        var effectiveCode = !string.IsNullOrWhiteSpace(request?.ConfirmationCode)
-            ? request.ConfirmationCode
-            : confirmationCode;
-
-        var result = await orderService.CompleteStoreOrderAsync(resolvedStoreId, orderId, userId, effectiveCode, ct);
+        var result = await orderService.CompleteStoreOrderAsync(
+            resolvedStoreId,
+            orderId,
+            userId,
+            request?.ConfirmationCode,
+            ct);
         return HandleResult(result);
     }
 

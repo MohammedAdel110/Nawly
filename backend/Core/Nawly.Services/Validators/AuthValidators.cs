@@ -134,3 +134,22 @@ public sealed class UpdateProfileDtoValidator : AbstractValidator<UpdateProfileD
         RuleFor(x => x.PreferredLanguage).IsInEnum();
     }
 }
+
+public sealed class ChangePasswordDtoValidator : AbstractValidator<ChangePasswordDto>
+{
+    public ChangePasswordDtoValidator()
+    {
+        RuleFor(x => x.CurrentPassword)
+            .MaximumLength(128)
+            .When(x => !string.IsNullOrEmpty(x.CurrentPassword));
+
+        RuleFor(x => x.NewPassword)
+            .NotEmpty()
+            .MinimumLength(8)
+            .MaximumLength(128)
+            .Matches("[a-z]")
+            .WithMessage("Password must be at least 8 characters and include a lowercase English letter and a digit.")
+            .Matches("[0-9]")
+            .WithMessage("Password must include at least one numeric digit.");
+    }
+}

@@ -73,7 +73,8 @@ public sealed class AuditableAndSoftDeleteInterceptor(
                 else if (entry.State == EntityState.Modified)
                 {
                     auditable.UpdatedAt = utcNow;
-                    auditable.UpdatedBy = actorId;
+                    if (actorId is not null)
+                        auditable.UpdatedBy = actorId;
                 }
             }
 
@@ -86,7 +87,8 @@ public sealed class AuditableAndSoftDeleteInterceptor(
                 if (entry.Entity is IAuditable deletedAuditable)
                 {
                     deletedAuditable.UpdatedAt = utcNow;
-                    deletedAuditable.UpdatedBy = actorId;
+                    if (actorId is not null)
+                        deletedAuditable.UpdatedBy = actorId;
                 }
             }
         }

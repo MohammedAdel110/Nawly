@@ -37,6 +37,13 @@ public sealed class OrderRepository(AppDbContext dbContext)
                 o => o.CustomerId == customerId && o.IdempotencyKey == idempotencyKey,
                 cancellationToken);
 
+    public static long ComputeCustomerLockKey(Guid customerId)
+    {
+        Span<byte> bytes = stackalloc byte[16];
+        customerId.TryWriteBytes(bytes);
+        return BitConverter.ToInt64(bytes[..8]) ^ BitConverter.ToInt64(bytes[8..]);
+    }
+
     public async Task AcquireCustomerCheckoutLockAsync(
         Guid customerId,
         CancellationToken cancellationToken = default)
@@ -47,7 +54,7 @@ public sealed class OrderRepository(AppDbContext dbContext)
         if (!isNpgsql)
             return;
 
-        var lockKey = BitConverter.ToInt64(customerId.ToByteArray(), 0);
+        var lockKey = ComputeCustomerLockKey(customerId);
         await DbContext.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock({lockKey});",
             cancellationToken);

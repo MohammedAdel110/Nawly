@@ -93,11 +93,47 @@ public sealed class HttpSmsSender(
         }
     }
 
-    private static string BuildLocalizedMessage(string templateId, IReadOnlyDictionary<string, string> parameters)
+    public static string BuildLocalizedMessage(string templateId, IReadOnlyDictionary<string, string>? parameters)
     {
-        if (parameters.TryGetValue("code", out var code) && !string.IsNullOrWhiteSpace(code))
-            return $"كود التحقق الخاص بك في منصة نوى (NAWA) هو: {code}. صالح لمدة 5 دقائق. لا تشاركه مع أحد.";
+        if (parameters is not null)
+        {
+            if (TryGetNonEmptyParameter(parameters, "code", out var code))
+                return $"كود التحقق الخاص بك في منصة نوى (NAWA) هو: {code}. صالح لمدة 5 دقائق. لا تشاركه مع أحد.";
+
+            var hasTitle = TryGetNonEmptyParameter(parameters, "title", out var title);
+            var hasBody = TryGetNonEmptyParameter(parameters, "body", out var body);
+
+            if (hasTitle && hasBody)
+                return $"{title}: {body}";
+
+            if (hasBody)
+                return body;
+
+            if (hasTitle)
+                return title;
+        }
 
         return $"إشعار من نوى ({templateId})";
+    }
+
+    private static bool TryGetNonEmptyParameter(IReadOnlyDictionary<string, string> parameters, string key, out string value)
+    {
+        if (parameters.TryGetValue(key, out var raw) && !string.IsNullOrWhiteSpace(raw))
+        {
+            value = raw.Trim();
+            return true;
+        }
+
+        foreach (var kvp in parameters)
+        {
+            if (string.Equals(kvp.Key, key, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(kvp.Value))
+            {
+                value = kvp.Value.Trim();
+                return true;
+            }
+        }
+
+        value = string.Empty;
+        return false;
     }
 }

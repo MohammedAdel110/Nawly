@@ -95,6 +95,14 @@ public static class WebSecurityExtensions
                     },
                     OnTokenValidated = context =>
                     {
+                        // Defense-in-depth: MFA challenge tokens are already cryptographically isolated via audience ("{Audience}.mfa")
+                        // and must never authenticate regular API endpoints or SignalR hubs.
+                        if (string.Equals(context.Principal?.FindFirstValue("mfa_challenge"), "true", StringComparison.OrdinalIgnoreCase))
+                        {
+                            context.Fail("MFA challenge tokens cannot be used to authenticate API requests.");
+                            return Task.CompletedTask;
+                        }
+
                         var revocationCache = context.HttpContext.RequestServices.GetService<ISessionRevocationCache>();
                         if (revocationCache is null)
                             return Task.CompletedTask;
@@ -110,8 +118,16 @@ public static class WebSecurityExtensions
                             issuedAt = DateTimeOffset.FromUnixTimeMilliseconds(iatMs);
                         else if (long.TryParse(context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Iat), out var iatSeconds))
                             issuedAt = DateTimeOffset.FromUnixTimeSeconds(iatSeconds);
+                        else if (context.SecurityToken is Microsoft.IdentityModel.JsonWebTokens.JsonWebToken jsonWebToken)
+                        {
+                            var tokenTime = jsonWebToken.IssuedAt != default ? jsonWebToken.IssuedAt : jsonWebToken.ValidFrom;
+                            if (tokenTime != default)
+                                issuedAt = new DateTimeOffset(DateTime.SpecifyKind(tokenTime, DateTimeKind.Utc));
+                        }
                         else if (context.SecurityToken is JwtSecurityToken jwt && jwt.ValidFrom != default)
+                        {
                             issuedAt = new DateTimeOffset(DateTime.SpecifyKind(jwt.ValidFrom, DateTimeKind.Utc));
+                        }
 
                         if (revocationCache.IsTokenRevoked(userId, issuedAt))
                             context.Fail("Session has been revoked or account is suspended.");

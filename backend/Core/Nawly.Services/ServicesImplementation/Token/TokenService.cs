@@ -123,7 +123,7 @@ public sealed class TokenService(
             new("mfa_challenge", "true")
         };
 
-        return WriteJwt(claims, now, now.AddMinutes(5));
+        return WriteJwt(claims, now, now.AddMinutes(5), audience: GetMfaAudience());
     }
 
     public Guid? ValidateMfaChallengeToken(string challengeToken)
@@ -140,7 +140,7 @@ public sealed class TokenService(
             ValidateIssuer = true,
             ValidIssuer = GetIssuer(),
             ValidateAudience = true,
-            ValidAudience = GetAudience(),
+            ValidAudience = GetMfaAudience(),
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = GetSigningKey(),
             ValidateLifetime = true,
@@ -166,12 +166,16 @@ public sealed class TokenService(
         }
     }
 
-    private string WriteJwt(IEnumerable<Claim> claims, DateTimeOffset notBefore, DateTimeOffset expires)
+    private string WriteJwt(
+        IEnumerable<Claim> claims,
+        DateTimeOffset notBefore,
+        DateTimeOffset expires,
+        string? audience = null)
     {
         var credentials = new SigningCredentials(GetSigningKey(), SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken(
             issuer: GetIssuer(),
-            audience: GetAudience(),
+            audience: audience ?? GetAudience(),
             claims: claims,
             notBefore: notBefore.UtcDateTime,
             expires: expires.UtcDateTime,
@@ -195,4 +199,5 @@ public sealed class TokenService(
 
     private string GetIssuer() => configuration["Jwt:Issuer"] ?? "Nawly.Api";
     private string GetAudience() => configuration["Jwt:Audience"] ?? "Nawly.Clients";
+    private string GetMfaAudience() => $"{GetAudience()}.mfa";
 }

@@ -106,3 +106,40 @@ public sealed class AddStoreStaffDtoValidator : AbstractValidator<AddStoreStaffD
         RuleFor(x => x.StoreRole).IsInEnum();
     }
 }
+
+public sealed class StoreOpeningHourDtoValidator : AbstractValidator<StoreOpeningHourDto>
+{
+    public StoreOpeningHourDtoValidator()
+    {
+        RuleFor(x => x.DayOfWeek).IsInEnum();
+
+        RuleFor(x => x.ClosesAt)
+            .GreaterThan(x => x.OpensAt)
+            .When(x => !x.CrossesMidnight)
+            .WithMessage("Closing time must be after opening time when CrossesMidnight is false.");
+
+        RuleFor(x => x.ClosesAt)
+            .LessThan(x => x.OpensAt)
+            .When(x => x.CrossesMidnight)
+            .WithMessage("Closing time must be before opening time when CrossesMidnight is true.");
+    }
+}
+
+public sealed class StoreOpeningHoursListValidator : AbstractValidator<IReadOnlyList<StoreOpeningHourDto>>
+{
+    public const int MaxOpeningHourSlots = 21;
+
+    public StoreOpeningHoursListValidator()
+    {
+        ClassLevelCascadeMode = CascadeMode.Stop;
+
+        RuleFor(x => x)
+            .Must(list => list.Count <= MaxOpeningHourSlots)
+            .OverridePropertyName("hours")
+            .WithMessage($"A store cannot define more than {MaxOpeningHourSlots} opening hour slots.");
+
+        RuleForEach(x => x)
+            .NotNull()
+            .SetValidator(new StoreOpeningHourDtoValidator());
+    }
+}

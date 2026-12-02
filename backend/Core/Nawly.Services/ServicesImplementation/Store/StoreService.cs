@@ -9,6 +9,7 @@ using Nawly.Domain.Models.Geography;
 using Nawly.Domain.Models.Identity;
 using Nawly.Domain.ValueObjects;
 using Nawly.Services.Mapping.StoreMapping;
+using Nawly.Services.Specifications.AuthSpec;
 using Nawly.Services.Specifications.OrderSpec;
 using Nawly.Services.Specifications.StoreSpec;
 using Nawly.Shared.Common.Pagination;
@@ -27,15 +28,14 @@ public sealed class StoreService(
     IUnitOfWork unitOfWork,
     UserManager<AppUser> userManager,
     IClock clock,
-    IRealtimeNotifier realtimeNotifier) : IStoreService
+    IRealtimeNotifier realtimeNotifier,
+    ISessionRevocationCache? sessionRevocationCache = null) : IStoreService
 {
     public async Task<Result<PaginationResponse<StoreSummaryDto>>> SearchStoresAsync(
         StoreQueryParams queryParams,
         CancellationToken ct = default)
     {
         var repo = unitOfWork.GetRepository<StoreEntity, Guid>();
-        var stores = await repo.GetAllWithSpecAsync(new StoresFilterSpecification(queryParams), ct);
-        var total = await repo.GetCountAsync(new StoresCountSpecification(queryParams), ct);
 
         Guid? areaZoneId = null;
         if (queryParams.AreaId.HasValue)
@@ -48,8 +48,29 @@ public sealed class StoreService(
         var day = clock.CairoDayOfWeek;
         var utcNow = clock.UtcNow;
 
+        if (queryParams.OpenNow == true)
+        {
+            var matchingStores = await repo.GetAllWithSpecAsync(new StoresFilterSpecification(queryParams, applyPaging: false), ct);
+            var openStores = matchingStores
+                .Where(s => s.IsCurrentlyOpen(localTime, day, utcNow))
+                .ToList();
+
+            var openTotal = openStores.Count;
+            var pageIndex = Math.Max(1, queryParams.PageIndex);
+            var pageSize = Math.Max(1, queryParams.PageSize);
+            var openDtos = openStores
+                .Skip((pageIndex - 1) * pageSize)
+                .Take(pageSize)
+                .Select(s => s.ToSummaryDto(localTime, day, utcNow, areaZoneId))
+                .ToList();
+
+            return Result.Success(new PaginationResponse<StoreSummaryDto>(pageIndex, pageSize, openTotal, openDtos));
+        }
+
+        var stores = await repo.GetAllWithSpecAsync(new StoresFilterSpecification(queryParams, applyPaging: true), ct);
+        var total = await repo.GetCountAsync(new StoresCountSpecification(queryParams), ct);
+
         var dtos = stores
-            .Where(s => queryParams.OpenNow != true || s.IsCurrentlyOpen(localTime, day, utcNow))
             .Select(s => s.ToSummaryDto(localTime, day, utcNow, areaZoneId))
             .ToList();
 
@@ -138,79 +159,95 @@ public sealed class StoreService(
         if (!PhoneNumber.TryParseEgyptianMobile(request.StorePhone, out var storePhone) || storePhone is null)
             return Result.Failure<StoreDetailsDto>(Error.Validation("store.invalid_store_phone", "Store phone must be a valid Egyptian mobile number."));
 
-        var userRepo = unitOfWork.GetRepository<AppUser, Guid>();
-        var existingUser = await userRepo.GetByIdWithSpecAsync(new UserByPhoneSpecification(ownerPhone.Value), ct);
-        if (existingUser is not null)
-            return Result.Failure<StoreDetailsDto>(Error.Conflict("store.owner_phone_exists", "An account already exists with this phone number."));
-
-        var category = await unitOfWork.GetRepository<StoreCategory, Guid>().GetByIdAsync(request.CategoryId, ct);
-        if (category is null || category.IsDeleted || !category.IsActive)
-            return Result.Failure<StoreDetailsDto>(Error.NotFound("store.category_not_found", "Store category not found."));
-
-        var area = await unitOfWork.GetRepository<Area, Guid>().GetByIdAsync(request.AreaId, ct);
-        if (area is null || area.IsDeleted || !area.IsActive)
-            return Result.Failure<StoreDetailsDto>(Error.NotFound("store.area_not_found", "Area not found."));
-
-        var owner = new AppUser
+        return await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            FullName = request.OwnerFullName.Trim(),
-            PhoneNumber = ownerPhone.Value,
-            PhoneNumberConfirmed = true,
-            UserName = ownerPhone.Value,
-            Status = UserStatus.Active,
-            CreatedAt = clock.UtcNow
-        };
+            var txNow = clock.UtcNow;
+            var userRepo = unitOfWork.GetRepository<AppUser, Guid>();
+            var existingUser = await userRepo.GetByIdWithSpecAsync(new UserByPhoneSpecification(ownerPhone.Value), token);
+            if (existingUser is not null)
+                return Result.Failure<StoreDetailsDto>(Error.Conflict("store.owner_phone_exists", "An account already exists with this phone number."));
 
-        var createOwner = await userManager.CreateAsync(owner, request.OwnerPassword);
-        if (!createOwner.Succeeded)
-        {
-            return Result.Failure<StoreDetailsDto>(
-                Error.Validation(
-                    "store.owner_creation_failed",
-                    string.Join("; ", createOwner.Errors.Select(e => e.Description))));
-        }
+            var category = await unitOfWork.GetRepository<StoreCategory, Guid>().GetByIdAsync(request.CategoryId, token);
+            if (category is null || category.IsDeleted || !category.IsActive)
+                return Result.Failure<StoreDetailsDto>(Error.NotFound("store.category_not_found", "Store category not found."));
 
-        await userManager.AddToRoleAsync(owner, RoleNames.StoreOwner);
+            var area = await unitOfWork.GetRepository<Area, Guid>().GetByIdAsync(request.AreaId, token);
+            if (area is null || area.IsDeleted || !area.IsActive)
+                return Result.Failure<StoreDetailsDto>(Error.NotFound("store.area_not_found", "Area not found."));
 
-        var store = new StoreEntity
-        {
-            Slug = ServiceHelpers.GenerateSlug(request.StoreName),
-            Name = request.StoreName.Trim(),
-            NameAr = request.StoreNameAr.Trim(),
-            Description = request.Description?.Trim(),
-            DescriptionAr = request.DescriptionAr?.Trim(),
-            CategoryId = category.Id,
-            Category = category,
-            AreaId = area.Id,
-            Area = area,
-            AddressText = request.AddressText.Trim(),
-            Phone = storePhone.Value,
-            Latitude = request.Latitude,
-            Longitude = request.Longitude,
-            Status = StoreStatus.Pending,
-            DeliveryMode = request.DeliveryMode,
-            MinOrderAmount = request.MinOrderAmount,
-            DefaultPrepMinutes = request.DefaultPrepMinutes,
-            CreatedAt = clock.UtcNow
-        };
-        store.RefreshNormalizedSearchText();
+            var zonesResult = await ValidateActiveDeliveryZoneIdsAsync(request.DeliveryZoneIds, requireAtLeastOne: true, token);
+            if (zonesResult.IsFailure)
+                return Result.Failure<StoreDetailsDto>(zonesResult.Error);
 
-        foreach (var zoneId in request.DeliveryZoneIds.Distinct())
-            store.DeliveryZones.Add(new StoreDeliveryZone { StoreId = store.Id, ZoneId = zoneId });
+            var owner = new AppUser
+            {
+                FullName = request.OwnerFullName.Trim(),
+                PhoneNumber = ownerPhone.Value,
+                PhoneNumberConfirmed = true,
+                UserName = ownerPhone.Value,
+                Status = UserStatus.Active,
+                CreatedAt = txNow
+            };
 
-        store.Staff.Add(new StoreStaff
-        {
-            StoreId = store.Id,
-            UserId = owner.Id,
-            User = owner,
-            StoreRole = StoreRole.Owner,
-            IsActive = true
-        });
+            var createOwner = await userManager.CreateAsync(owner, request.OwnerPassword);
+            if (!createOwner.Succeeded)
+            {
+                return Result.Failure<StoreDetailsDto>(
+                    Error.Validation(
+                        "store.owner_creation_failed",
+                        string.Join("; ", createOwner.Errors.Select(e => e.Description))));
+            }
 
-        await unitOfWork.GetRepository<StoreEntity, Guid>().AddAsync(store, ct);
-        await unitOfWork.SaveChangesAsync(ct);
+            var roleResult = await userManager.AddToRoleAsync(owner, RoleNames.StoreOwner);
+            if (!roleResult.Succeeded)
+            {
+                return Result.Failure<StoreDetailsDto>(
+                    Error.Validation(
+                        "store.owner_creation_failed",
+                        string.Join("; ", roleResult.Errors.Select(e => e.Description))));
+            }
 
-        return Result.Success(store.ToDetailsDto(clock.CairoLocalTime, clock.CairoDayOfWeek, clock.UtcNow));
+            var store = new StoreEntity
+            {
+                Slug = ServiceHelpers.GenerateSlug(request.StoreName),
+                Name = request.StoreName.Trim(),
+                NameAr = request.StoreNameAr.Trim(),
+                Description = request.Description?.Trim(),
+                DescriptionAr = request.DescriptionAr?.Trim(),
+                CategoryId = category.Id,
+                Category = category,
+                AreaId = area.Id,
+                Area = area,
+                AddressText = request.AddressText.Trim(),
+                Phone = storePhone.Value,
+                Latitude = request.Latitude,
+                Longitude = request.Longitude,
+                Status = StoreStatus.Pending,
+                DeliveryMode = request.DeliveryMode,
+                MinOrderAmount = request.MinOrderAmount,
+                DefaultPrepMinutes = request.DefaultPrepMinutes,
+                CreatedAt = txNow
+            };
+            store.RefreshNormalizedSearchText();
+
+            foreach (var zoneId in zonesResult.Value)
+                store.DeliveryZones.Add(new StoreDeliveryZone { StoreId = store.Id, ZoneId = zoneId, CreatedAt = txNow });
+
+            store.Staff.Add(new StoreStaff
+            {
+                StoreId = store.Id,
+                UserId = owner.Id,
+                User = owner,
+                StoreRole = StoreRole.Owner,
+                IsActive = true,
+                CreatedAt = txNow
+            });
+
+            await unitOfWork.GetRepository<StoreEntity, Guid>().AddAsync(store, token);
+            await unitOfWork.SaveChangesAsync(token);
+
+            return Result.Success(store.ToDetailsDto(clock.CairoLocalTime, clock.CairoDayOfWeek, txNow));
+        }, ct);
     }
 
     public async Task<Result<StoreDetailsDto>> UpdateSettingsAsync(
@@ -226,6 +263,16 @@ public sealed class StoreService(
         var store = await repo.GetByIdWithSpecAsync(new StoreWithDetailsSpecification(storeId, asNoTracking: false), ct);
         if (store is null)
             return Result.Failure<StoreDetailsDto>(Error.NotFound("store.not_found", "Store not found."));
+
+        IReadOnlyList<Guid>? validatedZoneIds = null;
+        if (request.DeliveryZoneIds is not null)
+        {
+            var zonesResult = await ValidateActiveDeliveryZoneIdsAsync(request.DeliveryZoneIds, requireAtLeastOne: false, ct);
+            if (zonesResult.IsFailure)
+                return Result.Failure<StoreDetailsDto>(zonesResult.Error);
+
+            validatedZoneIds = zonesResult.Value;
+        }
 
         store.Name = request.Name.Trim();
         store.NameAr = request.NameAr.Trim();
@@ -245,18 +292,32 @@ public sealed class StoreService(
         if (request.CoverRef is not null)
             store.CoverRef = string.IsNullOrWhiteSpace(request.CoverRef) ? null : request.CoverRef.Trim();
 
-        if (request.DeliveryZoneIds is not null)
+        if (validatedZoneIds is not null)
         {
             var zoneRepo = unitOfWork.GetRepository<StoreDeliveryZone, Guid>();
-            foreach (var existingZone in store.DeliveryZones.Where(dz => !dz.IsDeleted))
+            var desiredZoneIds = validatedZoneIds.ToHashSet();
+            var existingActiveZones = store.DeliveryZones.Where(dz => !dz.IsDeleted).ToList();
+
+            foreach (var existingZone in existingActiveZones)
             {
-                existingZone.IsDeleted = true;
-                existingZone.DeletedAt = clock.UtcNow;
-                zoneRepo.Update(existingZone);
+                if (!desiredZoneIds.Contains(existingZone.ZoneId))
+                {
+                    existingZone.IsDeleted = true;
+                    existingZone.DeletedAt = clock.UtcNow;
+                    zoneRepo.Update(existingZone);
+                }
             }
 
-            foreach (var zoneId in request.DeliveryZoneIds.Distinct())
+            var activeZoneIds = existingActiveZones
+                .Where(dz => desiredZoneIds.Contains(dz.ZoneId))
+                .Select(dz => dz.ZoneId)
+                .ToHashSet();
+
+            foreach (var zoneId in validatedZoneIds)
             {
+                if (activeZoneIds.Contains(zoneId))
+                    continue;
+
                 var createdZone = new StoreDeliveryZone
                 {
                     StoreId = store.Id,
@@ -291,6 +352,37 @@ public sealed class StoreService(
         IReadOnlyList<StoreOpeningHourDto> hours,
         CancellationToken ct = default)
     {
+        if (hours is null || hours.Count > Validators.StoreOpeningHoursListValidator.MaxOpeningHourSlots)
+        {
+            return Result.Failure(Error.Validation(
+                "store.invalid_opening_hours",
+                $"A store cannot define more than {Validators.StoreOpeningHoursListValidator.MaxOpeningHourSlots} opening hour slots."));
+        }
+
+        foreach (var hour in hours)
+        {
+            if (hour is null || !Enum.IsDefined(hour.DayOfWeek))
+            {
+                return Result.Failure(Error.Validation(
+                    "store.invalid_opening_hours",
+                    "Each opening hour slot must specify a valid day of week."));
+            }
+
+            if (!hour.CrossesMidnight && hour.ClosesAt <= hour.OpensAt)
+            {
+                return Result.Failure(Error.Validation(
+                    "store.invalid_opening_hours",
+                    "Closing time must be after opening time when CrossesMidnight is false."));
+            }
+
+            if (hour.CrossesMidnight && hour.ClosesAt >= hour.OpensAt)
+            {
+                return Result.Failure(Error.Validation(
+                    "store.invalid_opening_hours",
+                    "Closing time must be before opening time when CrossesMidnight is true."));
+            }
+        }
+
         var repo = unitOfWork.GetRepository<StoreEntity, Guid>();
         var store = await repo.GetByIdWithSpecAsync(new StoreWithDetailsSpecification(storeId, asNoTracking: false), ct);
         if (store is null)
@@ -485,21 +577,65 @@ public sealed class StoreService(
         Guid staffUserId,
         CancellationToken ct = default)
     {
-        var staffRepo = unitOfWork.GetRepository<StoreStaff, Guid>();
-        var assignment = await staffRepo.GetByIdWithSpecAsync(new StoreStaffByUserSpecification(storeId, staffUserId), ct);
-        if (assignment is null)
-            return Result.Failure(Error.NotFound("store.staff_not_found", "Store staff assignment not found."));
+        var txResult = await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var staffRepo = unitOfWork.GetRepository<StoreStaff, Guid>();
+            var assignment = await staffRepo.GetByIdWithSpecAsync(new StoreStaffByUserSpecification(storeId, staffUserId), token);
+            if (assignment is null)
+                return Result.Failure(Error.NotFound("store.staff_not_found", "Store staff assignment not found."));
 
-        if (assignment.StoreRole == StoreRole.Owner)
-            return Result.Failure(Error.Conflict("store.cannot_remove_owner", "Store owner cannot be removed."));
+            if (assignment.StoreRole == StoreRole.Owner)
+                return Result.Failure(Error.Conflict("store.cannot_remove_owner", "Store owner cannot be removed."));
 
-        assignment.IsActive = false;
-        assignment.IsDeleted = true;
-        assignment.DeletedAt = clock.UtcNow;
-        assignment.UpdatedBy = actorUserId.ToString();
+            var txNow = clock.UtcNow;
+            assignment.IsActive = false;
+            assignment.IsDeleted = true;
+            assignment.DeletedAt = txNow;
+            assignment.UpdatedBy = actorUserId.ToString();
+            staffRepo.Update(assignment);
 
-        staffRepo.Update(assignment);
-        await unitOfWork.SaveChangesAsync(ct);
+            var tokenRepo = unitOfWork.GetRepository<RefreshToken, Guid>();
+            var activeTokens = await tokenRepo.GetAllWithSpecAsync(new ActiveRefreshTokensByUserIdSpecification(staffUserId, txNow), token);
+            foreach (var rt in activeTokens)
+            {
+                rt.Revoke("StoreStaffRemoved", txNow);
+                tokenRepo.Update(rt);
+            }
+
+            // Persist the soft-delete before querying remaining active store staff via AsNoTracking specification.
+            await unitOfWork.SaveChangesAsync(token);
+
+            var remainingAssignment = await staffRepo.GetByIdWithSpecAsync(new ActiveStoreStaffByUserIdSpecification(staffUserId), token);
+            var staffUser = await userManager.FindByIdAsync(staffUserId.ToString());
+            if (staffUser is not null)
+            {
+                if (remainingAssignment is null && await userManager.IsInRoleAsync(staffUser, RoleNames.StoreStaff))
+                {
+                    var removeRoleResult = await userManager.RemoveFromRoleAsync(staffUser, RoleNames.StoreStaff);
+                    if (!removeRoleResult.Succeeded)
+                    {
+                        return Result.Failure(Error.Validation(
+                            "store.staff_role_removal_failed",
+                            string.Join("; ", removeRoleResult.Errors.Select(e => e.Description))));
+                    }
+                }
+
+                var stampResult = await userManager.UpdateSecurityStampAsync(staffUser);
+                if (!stampResult.Succeeded)
+                {
+                    return Result.Failure(Error.Validation(
+                        "store.staff_security_stamp_failed",
+                        string.Join("; ", stampResult.Errors.Select(e => e.Description))));
+                }
+            }
+
+            return Result.Success();
+        }, ct);
+
+        if (txResult.IsFailure)
+            return txResult;
+
+        sessionRevocationCache?.RevokeUserTokensIssuedBefore(staffUserId, clock.UtcNow);
         return Result.Success();
     }
 
@@ -589,5 +725,43 @@ public sealed class StoreService(
         repo.Update(existing);
         await unitOfWork.SaveChangesAsync(ct);
         return Result.Success();
+    }
+
+    private async Task<Result<IReadOnlyList<Guid>>> ValidateActiveDeliveryZoneIdsAsync(
+        IReadOnlyList<Guid>? requestedZoneIds,
+        bool requireAtLeastOne,
+        CancellationToken ct)
+    {
+        var distinctIds = (requestedZoneIds ?? []).Distinct().ToList();
+        if (distinctIds.Count == 0)
+        {
+            return requireAtLeastOne
+                ? Result.Failure<IReadOnlyList<Guid>>(Error.Validation(
+                    "store.delivery_zones_required",
+                    "At least one active delivery zone must be selected."))
+                : Result.Success<IReadOnlyList<Guid>>(distinctIds);
+        }
+
+        if (distinctIds.Contains(Guid.Empty))
+        {
+            return Result.Failure<IReadOnlyList<Guid>>(Error.Validation(
+                "store.invalid_delivery_zones",
+                "One or more selected delivery zones do not exist or are inactive."));
+        }
+
+        var activeZones = await unitOfWork
+            .GetRepository<DeliveryZone, Guid>()
+            .GetAllWithSpecAsync(new ActiveDeliveryZonesByIdsSpecification(distinctIds), ct);
+
+        var activeSet = activeZones.Select(z => z.Id).ToHashSet();
+        var invalidIds = distinctIds.Where(id => !activeSet.Contains(id)).ToList();
+        if (invalidIds.Count > 0)
+        {
+            return Result.Failure<IReadOnlyList<Guid>>(Error.Validation(
+                "store.invalid_delivery_zones",
+                $"One or more delivery zones do not exist or are inactive: {string.Join(", ", invalidIds)}."));
+        }
+
+        return Result.Success<IReadOnlyList<Guid>>(distinctIds);
     }
 }

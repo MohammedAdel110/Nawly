@@ -25,6 +25,7 @@ using Nawly.Shared.EnumHelper.DeliveryEnums;
 using Nawly.Shared.EnumHelper.OrderEnums;
 using Nawly.Shared.EnumHelper.PaymentEnums;
 using DeliveryEntity = Nawly.Domain.Models.Delivery.Delivery;
+using OrderEntity = Nawly.Domain.Models.Ordering.Order;
 
 namespace Nawly.Services.ServicesImplementation.Delivery;
 
@@ -446,96 +447,132 @@ public sealed class DeliveryService(
         ConfirmDeliveryCodeDto request,
         CancellationToken ct = default)
     {
-        var (courier, delivery, error) = await LoadCourierDeliveryAsync(courierUserId, deliveryId, ct);
-        if (error is not null)
-            return Result.Failure<DeliveryDto>(error);
-
-        // Enforce courier ownership and valid delivery state BEFORE evaluating or incrementing failed PIN attempts.
-        if (delivery!.CourierId != courier!.Id)
+        var txOutcome = await unitOfWork.ExecuteInTransactionAsync(async txCt =>
         {
-            return Result.Failure<DeliveryDto>(Error.Forbidden(
-                "delivery.not_assigned_courier",
-                "You are not assigned to this delivery."));
-        }
+            // Serialize against FinanceService.ReconcileCourierCashAsync on CourierProfile row lock (FOR NO KEY UPDATE).
+            var courier = await deliveryRepository.LockAndGetCourierByUserIdAsync(courierUserId, txCt);
+            if (courier is null)
+                return Result.Failure<MarkDeliveredTxOutcome>(Error.NotFound("courier.not_found", "Courier profile not found."));
 
-        if (delivery.Status is not (DeliveryStatus.PickedUp or DeliveryStatus.AtCustomer))
-        {
-            return Result.Failure<DeliveryDto>(Error.Conflict(
-                "delivery.invalid_transition",
-                $"Cannot transition delivery from '{delivery.Status}' to '{DeliveryStatus.Delivered}'."));
-        }
+            var delivery = await deliveryRepository.GetByIdWithSpecAsync(new DeliveryWithDetailsSpecification(deliveryId), txCt);
+            if (delivery is null)
+                return Result.Failure<MarkDeliveredTxOutcome>(Error.NotFound("delivery.not_found", "Delivery not found."));
 
-        var order = await orderRepository.GetByIdWithSpecAsync(new OrderWithDetailsSpecification(delivery.OrderId), ct);
-        if (order is null)
-            return Result.Failure<DeliveryDto>(Error.NotFound("delivery.order_not_found", "Associated order not found."));
+            // Enforce courier ownership and valid delivery state BEFORE evaluating or incrementing failed PIN attempts.
+            if (delivery.CourierId != courier.Id)
+            {
+                return Result.Failure<MarkDeliveredTxOutcome>(Error.Forbidden(
+                    "delivery.not_assigned_courier",
+                    "You are not assigned to this delivery."));
+            }
 
-        if (delivery.IsPinLocked)
-        {
-            return Result.Failure<DeliveryDto>(Error.Locked(
-                "delivery.pin_locked",
-                "Too many invalid PIN attempts. Please contact operations support."));
-        }
+            if (delivery.Status is not (DeliveryStatus.PickedUp or DeliveryStatus.AtCustomer))
+            {
+                return Result.Failure<MarkDeliveredTxOutcome>(Error.Conflict(
+                    "delivery.invalid_transition",
+                    $"Cannot transition delivery from '{delivery.Status}' to '{DeliveryStatus.Delivered}'."));
+            }
 
-        if (string.IsNullOrWhiteSpace(request.Code) ||
-            !secretCodeProtector.VerifyProtectedDeliveryPin(request.Code, order.Id, order.DeliveryPinCiphertext))
-        {
-            delivery.PinAttempts += 1;
-            delivery.UpdatedAt = clock.UtcNow;
-            deliveryRepository.Update(delivery);
-            await unitOfWork.SaveChangesAsync(ct);
+            var order = await orderRepository.GetByIdWithSpecAsync(new OrderWithDetailsSpecification(delivery.OrderId), txCt);
+            if (order is null)
+                return Result.Failure<MarkDeliveredTxOutcome>(Error.NotFound("delivery.order_not_found", "Associated order not found."));
 
             if (delivery.IsPinLocked)
             {
-                await realtimeNotifier.NotifyDispatchAlertAsync(
-                    order.Id,
-                    $"Delivery PIN locked after {delivery.PinAttempts} failed attempts on order {order.OrderNumber}.",
-                    ct);
-                return Result.Failure<DeliveryDto>(Error.Locked(
+                return Result.Failure<MarkDeliveredTxOutcome>(Error.Locked(
                     "delivery.pin_locked",
-                    "Too many invalid PIN attempts. Delivery confirmation is locked."));
+                    "Too many invalid PIN attempts. Please contact operations support."));
             }
 
-            return Result.Failure<DeliveryDto>(Error.Validation("delivery.invalid_pin", "Invalid 4-digit delivery confirmation code."));
+            if (string.IsNullOrWhiteSpace(request.Code) ||
+                !secretCodeProtector.VerifyProtectedDeliveryPin(request.Code, order.Id, order.DeliveryPinCiphertext))
+            {
+                var pinAttemptNow = clock.UtcNow;
+                delivery.PinAttempts += 1;
+                delivery.UpdatedAt = pinAttemptNow;
+                deliveryRepository.Update(delivery);
+                await unitOfWork.SaveChangesAsync(txCt);
+
+                var failureError = delivery.IsPinLocked
+                    ? Error.Locked("delivery.pin_locked", "Too many invalid PIN attempts. Delivery confirmation is locked.")
+                    : Error.Validation("delivery.invalid_pin", "Invalid 4-digit delivery confirmation code.");
+
+                // Return Result.Success so ExecuteInTransactionAsync commits the incremented PinAttempts counter.
+                return Result.Success(new MarkDeliveredTxOutcome(
+                    null,
+                    null,
+                    failureError,
+                    delivery.IsPinLocked,
+                    order.Id,
+                    order.OrderNumber,
+                    delivery.PinAttempts));
+            }
+
+            if (delivery.CodAmount > 0m && request.CodCollectedAmount.HasValue && request.CodCollectedAmount.Value != delivery.CodAmount)
+            {
+                return Result.Failure<MarkDeliveredTxOutcome>(Error.Validation(
+                    "delivery.invalid_cod_amount",
+                    $"Collected COD amount must equal {delivery.CodAmount:0.00} EGP."));
+            }
+
+            var txNow = clock.UtcNow;
+            var codCollected = delivery.CodAmount > 0m ? delivery.CodAmount : (decimal?)null;
+            var deliveryResult = delivery.MarkDelivered(courier.Id, codCollected, request.ProofPhotoRef, txNow);
+            if (deliveryResult.IsFailure)
+                return Result.Failure<MarkDeliveredTxOutcome>(deliveryResult.Error);
+
+            var orderResult = order.MarkDelivered(courierUserId, OrderActorRole.Courier, courier.Id, txNow);
+            if (orderResult.IsFailure)
+                return Result.Failure<MarkDeliveredTxOutcome>(orderResult.Error);
+
+            if (codCollected.HasValue && codCollected.Value > 0m)
+                courier.AddCashOnHand(codCollected.Value);
+
+            courier.LastDeliveredAt = txNow;
+            courier.UpdatedAt = txNow;
+
+            var customer = await unitOfWork.GetRepository<CustomerProfile, Guid>().GetByIdAsync(order.CustomerId, txCt);
+            if (customer is not null)
+            {
+                customer.RecordDeliveryCompleted();
+                unitOfWork.GetRepository<CustomerProfile, Guid>().Update(customer);
+            }
+
+            unitOfWork.GetRepository<CourierProfile, Guid>().Update(courier);
+            deliveryRepository.Update(delivery);
+            orderRepository.Update(order);
+            await unitOfWork.SaveChangesAsync(txCt);
+
+            return Result.Success(new MarkDeliveredTxOutcome(delivery, order, null, false, null, null, 0));
+        }, ct);
+
+        if (txOutcome.IsFailure)
+            return Result.Failure<DeliveryDto>(txOutcome.Error);
+
+        if (txOutcome.Value.CommittedFailureError is not null)
+        {
+            if (txOutcome.Value.PinLockedAlertNeeded)
+            {
+                await realtimeNotifier.NotifyDispatchAlertAsync(
+                    txOutcome.Value.AlertOrderId!.Value,
+                    $"Delivery PIN locked after {txOutcome.Value.AlertPinAttempts} failed attempts on order {txOutcome.Value.AlertOrderNumber}.",
+                    ct);
+            }
+
+            return Result.Failure<DeliveryDto>(txOutcome.Value.CommittedFailureError);
         }
 
-        if (delivery.CodAmount > 0m && request.CodCollectedAmount.HasValue && request.CodCollectedAmount.Value != delivery.CodAmount)
+        var completedDelivery = txOutcome.Value.Delivery!;
+        var completedOrder = txOutcome.Value.Order!;
+        await DispatchAndClearAsync(completedDelivery, ct);
+        if (completedOrder.DomainEvents.Count > 0)
         {
-            return Result.Failure<DeliveryDto>(Error.Validation(
-                "delivery.invalid_cod_amount",
-                $"Collected COD amount must equal {delivery.CodAmount:0.00} EGP."));
-        }
-
-        var codCollected = delivery.CodAmount > 0m ? delivery.CodAmount : (decimal?)null;
-        var deliveryResult = delivery.MarkDelivered(courier!.Id, codCollected, request.ProofPhotoRef, clock.UtcNow);
-        if (deliveryResult.IsFailure)
-            return Result.Failure<DeliveryDto>(deliveryResult.Error);
-
-        var orderResult = order.MarkDelivered(courierUserId, OrderActorRole.Courier, courier.Id, clock.UtcNow);
-        if (orderResult.IsFailure)
-            return Result.Failure<DeliveryDto>(orderResult.Error);
-
-        if (codCollected.HasValue && codCollected.Value > 0m)
-            courier.AddCashOnHand(codCollected.Value);
-
-        courier.LastDeliveredAt = clock.UtcNow;
-
-        var customer = await unitOfWork.GetRepository<CustomerProfile, Guid>().GetByIdAsync(order.CustomerId, ct);
-        customer?.RecordDeliveryCompleted();
-
-        unitOfWork.GetRepository<CourierProfile, Guid>().Update(courier);
-        deliveryRepository.Update(delivery);
-        orderRepository.Update(order);
-        await unitOfWork.SaveChangesAsync(ct);
-
-        await DispatchAndClearAsync(delivery, ct);
-        if (order.DomainEvents.Count > 0)
-        {
-            var events = order.DomainEvents.ToList();
-            order.ClearDomainEvents();
+            var events = completedOrder.DomainEvents.ToList();
+            completedOrder.ClearDomainEvents();
             await domainEventDispatcher.DispatchAsync(events, ct);
         }
 
-        return Result.Success(delivery.ToDto());
+        return Result.Success(completedDelivery.ToDto());
     }
 
     public async Task<Result<DeliveryDto>> MarkFailedAsync(
@@ -605,6 +642,11 @@ public sealed class DeliveryService(
                 return Result.Failure<DeliveryDto>(unassign.Error);
         }
 
+        var competingCouriers = delivery.Offers
+            .Where(o => !o.IsDeleted && o.CourierId != courier.Id && o.Response == DeliveryOfferResponse.Pending)
+            .Select(o => (o.CourierId, o.Id))
+            .ToList();
+
         var assign = delivery.AssignCourier(courier.Id, clock.UtcNow);
         if (assign.IsFailure)
             return Result.Failure<DeliveryDto>(assign.Error);
@@ -624,6 +666,9 @@ public sealed class DeliveryService(
             System.Text.Json.JsonSerializer.Serialize(new { courierId = courier.Id, orderId = delivery.OrderId }),
             ct);
         await unitOfWork.SaveChangesAsync(ct);
+
+        foreach (var (otherCourierId, otherOfferId) in competingCouriers)
+            await realtimeNotifier.NotifyOfferExpiredOrTakenAsync(otherCourierId, otherOfferId, ct);
 
         await DispatchAndClearAsync(delivery, ct);
         return Result.Success(delivery.ToDto(isAdminViewer: true));
@@ -661,4 +706,13 @@ public sealed class DeliveryService(
     private sealed record AcceptOfferTxOutcome(
         DeliveryEntity Delivery,
         IReadOnlyList<(Guid CourierId, Guid OfferId)> CompetingCouriers);
+
+    private sealed record MarkDeliveredTxOutcome(
+        DeliveryEntity? Delivery,
+        OrderEntity? Order,
+        Error? CommittedFailureError,
+        bool PinLockedAlertNeeded,
+        Guid? AlertOrderId,
+        string? AlertOrderNumber,
+        int AlertPinAttempts);
 }

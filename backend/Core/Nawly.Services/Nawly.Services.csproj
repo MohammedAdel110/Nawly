@@ -15,4 +15,8 @@
     <ProjectReference Include="..\Nawly.Domain\Nawly.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nawly.Tests" />
+  </ItemGroup>
+
 </Project>

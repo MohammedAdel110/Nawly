@@ -72,6 +72,22 @@ public sealed class DeliveryRepository(AppDbContext dbContext)
                 cancellationToken);
         }
 
+        // Reload any already-tracked instance so CashOnHand and xmin reflect the committed state protected by FOR NO KEY UPDATE.
+        var tracked = DbContext.ChangeTracker
+            .Entries<CourierProfile>()
+            .FirstOrDefault(e => e.Entity.Id == courierId);
+        if (tracked is not null)
+        {
+            await tracked.ReloadAsync(cancellationToken);
+            if (tracked.Entity.IsDeleted)
+                return null;
+
+            if (tracked.Entity.User is null)
+                await tracked.Reference(c => c.User).LoadAsync(cancellationToken);
+
+            return tracked.Entity;
+        }
+
         return await DbContext.CourierProfiles
             .Include(c => c.User)
             .FirstOrDefaultAsync(c => c.Id == courierId && !c.IsDeleted, cancellationToken);
@@ -89,6 +105,21 @@ public sealed class DeliveryRepository(AppDbContext dbContext)
             await DbContext.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT 1 FROM courier_profiles WHERE user_id = {userId} AND is_deleted = false FOR NO KEY UPDATE;",
                 cancellationToken);
+        }
+
+        var tracked = DbContext.ChangeTracker
+            .Entries<CourierProfile>()
+            .FirstOrDefault(e => e.Entity.UserId == userId);
+        if (tracked is not null)
+        {
+            await tracked.ReloadAsync(cancellationToken);
+            if (tracked.Entity.IsDeleted)
+                return null;
+
+            if (tracked.Entity.User is null)
+                await tracked.Reference(c => c.User).LoadAsync(cancellationToken);
+
+            return tracked.Entity;
         }
 
         return await DbContext.CourierProfiles

@@ -1,0 +1,74 @@
+name: Nawly CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+
+jobs:
+  backend-build-and-test:
+    name: Backend (.NET 10 + PostgreSQL 17)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: nawly_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=nawly_ci;Username=postgres;Password=postgres_ci_password
+      Jwt__Issuer: https://ci.nawly.local
+      Jwt__Audience: https://ci.nawly.local
+      Jwt__SecretKey: Nawly-CI-Integration-Signing-Key-Minimum-32-Bytes-2026!
+      Security__CodePepper: Nawly-CI-Integration-Code-Pepper-Minimum-32-Bytes-2026!
+      Storage__SigningSecret: Nawly-CI-Integration-Storage-Signing-Key-32-Bytes-2026!
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore Backend
+        run: dotnet restore backend/Nawly.slnx
+
+      - name: Build Backend (Release)
+        run: dotnet build backend/Nawly.slnx -c Release --no-restore
+
+      - name: Run Unit & PostgreSQL Integration Tests
+        run: dotnet test backend/Tests/Nawly.Tests/Nawly.Tests.csproj -c Release --no-build --verbosity normal
+
+  frontend-build:
+    name: Frontend (Angular Production Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Production Build
+        run: npx ng build --configuration production

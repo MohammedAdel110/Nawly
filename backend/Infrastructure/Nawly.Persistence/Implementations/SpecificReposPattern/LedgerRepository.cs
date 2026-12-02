@@ -129,4 +129,105 @@ public sealed class LedgerRepository(AppDbContext dbContext)
             .SumAsync(
                 e => e.Direction == LedgerDirection.Credit ? e.Amount : -e.Amount,
                 cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, CourierCashReconciliationStats>> GetCourierCashReconciliationStatsAsync(
+        IReadOnlyCollection<Guid> courierIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (courierIds.Count == 0)
+            return new Dictionary<Guid, CourierCashReconciliationStats>();
+
+        var distinctIds = courierIds.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (distinctIds.Count == 0)
+            return new Dictionary<Guid, CourierCashReconciliationStats>();
+
+        var directionAggregates = await DbSet
+            .AsNoTracking()
+            .Where(e => !e.IsDeleted
+                && e.AccountType == LedgerAccountType.Courier
+                && e.AccountId.HasValue
+                && distinctIds.Contains(e.AccountId.Value)
+                && e.Kind == LedgerEntryKind.CashCollected)
+            .GroupBy(e => new { CourierId = e.AccountId!.Value, e.Direction })
+            .Select(g => new
+            {
+                g.Key.CourierId,
+                g.Key.Direction,
+                TotalAmount = g.Sum(e => e.Amount),
+                LatestCreatedAt = g.Max(e => (DateTimeOffset?)e.CreatedAt)
+            })
+            .ToListAsync(cancellationToken);
+
+        var statsByCourier = new Dictionary<Guid, (decimal UnreconciledBalance, DateTimeOffset? LastReconciledAt)>();
+        foreach (var group in directionAggregates.GroupBy(x => x.CourierId))
+        {
+            var collected = group
+                .Where(x => x.Direction == LedgerDirection.Debit)
+                .Sum(x => x.TotalAmount);
+            var reconciled = group
+                .Where(x => x.Direction == LedgerDirection.Credit)
+                .Sum(x => x.TotalAmount);
+            var lastReconciledAt = group
+                .Where(x => x.Direction == LedgerDirection.Credit)
+                .Select(x => x.LatestCreatedAt)
+                .Max();
+
+            statsByCourier[group.Key] = (Math.Max(0m, collected - reconciled), lastReconciledAt);
+        }
+
+        var activeBalanceCourierIds = statsByCourier
+            .Where(kvp => kvp.Value.UnreconciledBalance > 0m)
+            .Select(kvp => kvp.Key)
+            .ToList();
+
+        var unreconciledCounts = new Dictionary<Guid, int>();
+        if (activeBalanceCourierIds.Count > 0)
+        {
+            var debitEntries = await DbSet
+                .AsNoTracking()
+                .Where(e => !e.IsDeleted
+                    && e.AccountType == LedgerAccountType.Courier
+                    && e.AccountId.HasValue
+                    && activeBalanceCourierIds.Contains(e.AccountId.Value)
+                    && e.Kind == LedgerEntryKind.CashCollected
+                    && e.Direction == LedgerDirection.Debit)
+                .OrderByDescending(e => e.CreatedAt)
+                .ThenByDescending(e => e.Id)
+                .Select(e => new
+                {
+                    CourierId = e.AccountId!.Value,
+                    e.OrderId,
+                    e.Id,
+                    e.Amount
+                })
+                .ToListAsync(cancellationToken);
+
+            foreach (var group in debitEntries.GroupBy(e => e.CourierId))
+            {
+                var targetBalance = statsByCourier[group.Key].UnreconciledBalance;
+                var covered = 0m;
+                var orderKeys = new HashSet<Guid>();
+
+                foreach (var entry in group)
+                {
+                    if (covered >= targetBalance)
+                        break;
+
+                    orderKeys.Add(entry.OrderId ?? entry.Id);
+                    covered += entry.Amount;
+                }
+
+                unreconciledCounts[group.Key] = orderKeys.Count;
+            }
+        }
+
+        var result = new Dictionary<Guid, CourierCashReconciliationStats>(statsByCourier.Count);
+        foreach (var (courierId, (unreconciledBalance, lastReconciledAt)) in statsByCourier)
+        {
+            var count = unreconciledBalance > 0m && unreconciledCounts.TryGetValue(courierId, out var c) ? c : 0;
+            result[courierId] = new CourierCashReconciliationStats(count, lastReconciledAt);
+        }
+
+        return result;
+    }
 }

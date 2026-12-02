@@ -58,11 +58,12 @@ public sealed class CatalogService(
 
     public async Task<Result<PaginationResponse<ProductDto>>> SearchProductsAsync(
         ProductQueryParams queryParams,
+        bool activeStoresOnly = false,
         CancellationToken ct = default)
     {
         var repo = unitOfWork.GetRepository<Product, Guid>();
-        var items = await repo.GetAllWithSpecAsync(new ProductsFilterSpecification(queryParams), ct);
-        var count = await repo.GetCountAsync(new ProductsCountSpecification(queryParams), ct);
+        var items = await repo.GetAllWithSpecAsync(new ProductsFilterSpecification(queryParams, activeStoresOnly), ct);
+        var count = await repo.GetCountAsync(new ProductsCountSpecification(queryParams, activeStoresOnly), ct);
 
         return Result.Success(new PaginationResponse<ProductDto>(
             queryParams.PageIndex,

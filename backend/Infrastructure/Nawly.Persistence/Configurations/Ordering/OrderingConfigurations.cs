@@ -92,6 +92,7 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         {
             t.HasCheckConstraint("ck_orders_amounts_non_negative", "subtotal >= 0 AND delivery_fee >= 0 AND service_fee >= 0 AND tax_amount >= 0 AND discount_amount >= 0 AND store_funded_discount >= 0 AND total >= 0");
             t.HasCheckConstraint("ck_orders_delivery_pin_attempts_non_negative", "delivery_pin_attempts >= 0");
+            t.HasCheckConstraint("ck_orders_commission_range", "commission_rate >= 0 AND commission_rate <= 1");
         });
         builder.HasKey(o => o.Id);
         builder.Property(o => o.Id).ValueGeneratedNever();
@@ -105,7 +106,7 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.StoreFundedDiscount).HasPrecision(12, 2);
         builder.Property(o => o.Total).HasPrecision(12, 2);
         builder.Property(o => o.CashRounding).HasPrecision(12, 2);
-        builder.Property(o => o.CommissionRate).HasPrecision(5, 2);
+        builder.Property(o => o.CommissionRate).HasPrecision(5, 4);
         builder.Property(o => o.CommissionAmount).HasPrecision(12, 2);
         builder.Property(o => o.Currency).IsRequired().HasMaxLength(10);
 

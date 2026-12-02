@@ -245,7 +245,7 @@ public sealed class OrderService(
 
                 if (request.PaymentMethod != PaymentMethod.Cash)
                 {
-                    var onlineEnabled = await ServiceHelpers.GetBoolSettingAsync(unitOfWork, "Payments:OnlinePaymentsEnabled", false, txCt);
+                    var onlineEnabled = await paymentService.IsOnlinePaymentsEnabledAsync(txCt);
                     if (!onlineEnabled)
                         return Result.Failure<PlaceOrderTxOutcome>(Error.Unprocessable("order.payment_method_disabled", "Only Cash payment is currently supported."));
                 }
@@ -296,7 +296,7 @@ public sealed class OrderService(
                     "Finance:DefaultCommissionRate",
                     operationalOptions.Value.DefaultCommissionRate,
                     txCt);
-                var effectiveRate = store.CommissionRate ?? defaultCommissionRate;
+                var effectiveRate = Math.Clamp(store.CommissionRate ?? defaultCommissionRate, 0m, 1m);
                 var commissionAmount = commissionPolicy.CalculateCommission(quote.Subtotal, storeFundedDiscount, store.CommissionRate, defaultCommissionRate);
 
                 var sequence = await orderRepository.GetNextDailySequenceAsync(clock.CairoDate, txCt);
@@ -843,17 +843,64 @@ public sealed class OrderService(
 
             var oldStatus = order.Status;
             var reason = request.ReasonCode ?? CancelReasonCode.AdminIntervention;
-            Result transition = request.NewStatus switch
-            {
-                OrderStatus.Cancelled => order.Cancel(adminUserId, OrderActorRole.Admin, reason, request.ReasonText, clock.UtcNow),
-                OrderStatus.Rejected => order.Reject(adminUserId, reason, request.ReasonText, clock.UtcNow, OrderActorRole.Admin),
-                OrderStatus.Failed => order.MarkFailed(adminUserId, OrderActorRole.Admin, reason, request.ReasonText, clock.UtcNow),
-                OrderStatus.Delivered => order.MarkDelivered(adminUserId, OrderActorRole.Admin, null, clock.UtcNow),
-                _ => Result.Failure(Error.Validation("order.unsupported_admin_transition", $"Admin transition to '{request.NewStatus}' is not supported."))
-            };
+            var txNow = clock.UtcNow;
+            DeliveryEntity? affectedDelivery = null;
 
-            if (transition.IsFailure)
-                return Result.Failure<CancelOrderTxOutcome>(transition.Error);
+            if (request.NewStatus == OrderStatus.Delivered)
+            {
+                DeliveryEntity? delivery = null;
+                if (order.FulfilmentType == FulfilmentType.Delivery)
+                    delivery = await deliveryRepository.GetByOrderIdAsync(order.Id, txCt);
+
+                var transition = order.MarkDelivered(adminUserId, OrderActorRole.Admin, delivery?.CourierId, txNow);
+                if (transition.IsFailure)
+                    return Result.Failure<CancelOrderTxOutcome>(transition.Error);
+
+                if (delivery is not null && !delivery.IsTerminal && delivery.CourierId is Guid assignedCourierId)
+                {
+                    var courier = await deliveryRepository.LockAndGetCourierByIdAsync(assignedCourierId, txCt);
+                    decimal? codCollected = order.PaymentMethod == PaymentMethod.Cash
+                        ? (delivery.CodAmount > 0m ? delivery.CodAmount : (order.Total > 0m ? order.Total : null))
+                        : null;
+
+                    var deliveryResult = delivery.MarkDelivered(assignedCourierId, codCollected, proofPhotoRef: null, txNow);
+                    if (deliveryResult.IsFailure)
+                        return Result.Failure<CancelOrderTxOutcome>(deliveryResult.Error);
+
+                    if (courier is not null)
+                    {
+                        if (codCollected.HasValue && codCollected.Value > 0m)
+                            courier.AddCashOnHand(codCollected.Value);
+
+                        courier.LastDeliveredAt = txNow;
+                        courier.UpdatedAt = txNow;
+                        unitOfWork.GetRepository<CourierProfile, Guid>().Update(courier);
+                    }
+
+                    deliveryRepository.Update(delivery);
+                    affectedDelivery = delivery;
+                }
+
+                var customer = await unitOfWork.GetRepository<CustomerProfile, Guid>().GetByIdAsync(order.CustomerId, txCt);
+                if (customer is not null)
+                {
+                    customer.RecordDeliveryCompleted();
+                    unitOfWork.GetRepository<CustomerProfile, Guid>().Update(customer);
+                }
+            }
+            else
+            {
+                Result transition = request.NewStatus switch
+                {
+                    OrderStatus.Cancelled => order.Cancel(adminUserId, OrderActorRole.Admin, reason, request.ReasonText, txNow),
+                    OrderStatus.Rejected => order.Reject(adminUserId, reason, request.ReasonText, txNow, OrderActorRole.Admin),
+                    OrderStatus.Failed => order.MarkFailed(adminUserId, OrderActorRole.Admin, reason, request.ReasonText, txNow),
+                    _ => Result.Failure(Error.Validation("order.unsupported_admin_transition", $"Admin transition to '{request.NewStatus}' is not supported."))
+                };
+
+                if (transition.IsFailure)
+                    return Result.Failure<CancelOrderTxOutcome>(transition.Error);
+            }
 
             orderRepository.Update(order);
 
@@ -873,14 +920,13 @@ public sealed class OrderService(
             await unitOfWork.SaveChangesAsync(txCt);
 
             IReadOnlyList<(Guid CourierId, Guid OfferId)> expiredOffers = [];
-            DeliveryEntity? cancelledDelivery = null;
             if (request.NewStatus is OrderStatus.Cancelled or OrderStatus.Rejected)
             {
-                (expiredOffers, cancelledDelivery) = await RollbackOrderResourcesInTransactionAsync(order, adminUserId, reason.ToString(), txCt);
+                (expiredOffers, affectedDelivery) = await RollbackOrderResourcesInTransactionAsync(order, adminUserId, reason.ToString(), txCt);
                 await unitOfWork.SaveChangesAsync(txCt);
             }
 
-            return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, cancelledDelivery));
+            return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, affectedDelivery));
         }, ct);
 
         if (txOutcome.IsFailure)

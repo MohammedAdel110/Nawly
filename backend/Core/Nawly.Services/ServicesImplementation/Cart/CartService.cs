@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Cart;
+using Nawly.Abstraction.IServices.Payment;
 using Nawly.Abstraction.IServices.Pricing;
 using Nawly.Abstraction.IServices.Promotion;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
@@ -21,6 +22,7 @@ namespace Nawly.Services.ServicesImplementation.Cart;
 
 public sealed class CartService(
     IUnitOfWork unitOfWork,
+    IPaymentService paymentService,
     IPricingPolicy pricingPolicy,
     IPromotionService promotionService,
     IClock clock,
@@ -279,7 +281,7 @@ public sealed class CartService(
 
         if (request.PaymentMethod != PaymentMethod.Cash)
         {
-            var onlineEnabled = await ServiceHelpers.GetBoolSettingAsync(unitOfWork, "Payments:OnlinePaymentsEnabled", false, ct);
+            var onlineEnabled = await paymentService.IsOnlinePaymentsEnabledAsync(ct);
             if (!onlineEnabled)
                 violations.Add(new QuoteViolationDto("checkout.payment_method_disabled", "Only Cash payment is currently supported."));
         }

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Promotion;
 using Nawly.Domain.Contracts.UnitOfWorkPattern;
@@ -95,13 +96,26 @@ public sealed class PromotionService(
                 await ServiceHelpers.WriteAuditLogAsync(
                     unitOfWork, clock, currentUser, actorId, "CreateCoupon", nameof(Coupon), created.Id.ToString(), null, created.Code, ct);
             }
-            await unitOfWork.SaveChangesAsync(ct);
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException ex) when (IsDuplicateCouponCodeViolation(ex))
+            {
+                return Result.Failure<CouponDto>(Error.Conflict("promotion.duplicate_coupon", "A coupon with this code already exists."));
+            }
+
             return Result.Success(created.ToDto());
         }
 
         var coupon = await repo.GetByIdAsync(couponId.Value, ct);
         if (coupon is null || coupon.IsDeleted)
             return Result.Failure<CouponDto>(Error.NotFound("promotion.coupon_not_found", "Coupon not found."));
+
+        var existingWithCode = await repo.GetByIdWithSpecAsync(new CouponByCodeSpecification(normalizedCode), ct);
+        if (existingWithCode is not null && existingWithCode.Id != coupon.Id)
+            return Result.Failure<CouponDto>(Error.Conflict("promotion.duplicate_coupon", "A coupon with this code already exists."));
 
         if (request.UsageLimitTotal.HasValue && request.UsageLimitTotal.Value < coupon.UsedCount)
         {
@@ -130,7 +144,16 @@ public sealed class PromotionService(
             await ServiceHelpers.WriteAuditLogAsync(
                 unitOfWork, clock, currentUser, updateActorId, "UpdateCoupon", nameof(Coupon), coupon.Id.ToString(), null, coupon.Code, ct);
         }
-        await unitOfWork.SaveChangesAsync(ct);
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (IsDuplicateCouponCodeViolation(ex))
+        {
+            return Result.Failure<CouponDto>(Error.Conflict("promotion.duplicate_coupon", "A coupon with this code already exists."));
+        }
+
         return Result.Success(coupon.ToDto());
     }
 
@@ -212,5 +235,14 @@ public sealed class PromotionService(
         repo.Update(banner);
         await unitOfWork.SaveChangesAsync(ct);
         return Result.Success();
+    }
+
+    private static bool IsDuplicateCouponCodeViolation(DbUpdateException ex)
+    {
+        if (ex is DbUpdateConcurrencyException)
+            return false;
+
+        var msg = ex.InnerException?.Message ?? ex.Message;
+        return msg.Contains("ix_coupons_code", StringComparison.OrdinalIgnoreCase);
     }
 }

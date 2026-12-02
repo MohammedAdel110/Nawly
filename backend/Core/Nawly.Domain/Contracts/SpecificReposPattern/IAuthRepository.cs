@@ -1,7 +1,23 @@
+using Nawly.Shared.EnumHelper.UserEnums;
+
 namespace Nawly.Domain.Contracts.SpecificReposPattern;
 
 public interface IAuthRepository
 {
+    Task<bool> TryConsumeOtpChallengeAsync(
+        Guid challengeId,
+        OtpPurpose purpose,
+        int maxAttempts,
+        DateTimeOffset utcNow,
+        CancellationToken ct = default);
+
+    Task<int> RecordFailedOtpAttemptAsync(
+        Guid challengeId,
+        OtpPurpose purpose,
+        int maxAttempts,
+        DateTimeOffset utcNow,
+        CancellationToken ct = default);
+
     Task<bool> TryConsumeMfaChallengeAsync(
         Guid challengeId,
         int maxAttempts,
