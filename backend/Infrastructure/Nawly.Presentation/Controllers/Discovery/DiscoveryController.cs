@@ -7,11 +7,13 @@ using Nawly.Abstraction.IServices.Geography;
 using Nawly.Abstraction.IServices.Promotion;
 using Nawly.Abstraction.IServices.Review;
 using Nawly.Abstraction.IServices.Store;
+using Nawly.Shared.Common.Pagination;
 using Nawly.Shared.Common.Params.Catalog;
 using Nawly.Shared.Common.Params.Review;
 using Nawly.Shared.Common.Params.Store;
 using Nawly.Shared.Common.Results;
 using Nawly.Shared.DTOs.Catalog;
+using Nawly.Shared.DTOs.Review;
 using Nawly.Shared.DTOs.Store;
 using Nawly.Shared.EnumHelper.StoreEnums;
 using Nawly.Shared.EnumHelper.SupportEnums;
@@ -105,6 +107,10 @@ public sealed class DiscoveryController(
     [HttpGet("stores/{storeId:guid}/reviews")]
     public async Task<IActionResult> GetStoreReviews(Guid storeId, [FromQuery] ReviewQueryParams queryParams, CancellationToken ct)
     {
+        var storeCheck = await storeService.GetStoreByIdAsync(storeId, ct);
+        if (storeCheck.IsFailure || storeCheck.Value.Status != StoreStatus.Active)
+            return HandleResult(Result.Failure<PaginationResponse<ReviewDto>>(Error.NotFound("store.not_found", "Store not found.")));
+
         queryParams.StoreId = storeId;
         queryParams.Status = ReviewStatus.Visible;
         var result = await reviewService.GetReviewsAsync(queryParams, ct);

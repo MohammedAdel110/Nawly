@@ -6,6 +6,7 @@ using Nawly.Domain.Contracts.UnitOfWorkPattern;
 using Nawly.Domain.Models.Engagement;
 using Nawly.Domain.Models.Identity;
 using Nawly.Services.Mapping.NotificationMapping;
+using Nawly.Services.ServicesImplementation.Notification.StrategyPattern;
 using Nawly.Services.Specifications.AdminSpec;
 using Nawly.Services.Specifications.NotificationSpec;
 using Nawly.Shared.Common.Pagination;
@@ -179,7 +180,7 @@ public sealed class NotificationService(
                 Type = type,
                 Title = title,
                 Body = body,
-                DataJson = dataJson,
+                DataJson = InAppNotificationStrategy.NormalizeDataJson(dataJson),
                 Channels = NotificationChannelFlags.InApp,
                 CreatedAt = clock.UtcNow
             }, ct);
@@ -260,6 +261,7 @@ public sealed class NotificationService(
 
         var cleanTitle = request.Title.Trim();
         var cleanBody = request.Body.Trim();
+        var normalizedDataJson = InAppNotificationStrategy.NormalizeDataJson(request.DataJson);
 
         if (request.Channels.HasFlag(NotificationChannelFlags.InApp) && targets.Count > 0)
         {
@@ -270,7 +272,7 @@ public sealed class NotificationService(
                 Type = NotificationType.SystemBroadcast,
                 Title = cleanTitle,
                 Body = cleanBody,
-                DataJson = request.DataJson,
+                DataJson = normalizedDataJson,
                 Channels = request.Channels,
                 CreatedAt = clock.UtcNow
             }).ToList();
@@ -289,7 +291,7 @@ public sealed class NotificationService(
                     cleanTitle,
                     cleanBody,
                     externalChannels,
-                    request.DataJson,
+                    normalizedDataJson,
                     ct);
             }
         }

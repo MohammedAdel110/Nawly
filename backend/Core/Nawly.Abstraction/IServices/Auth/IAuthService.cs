@@ -13,6 +13,9 @@ public interface IAuthService
     Task<Result<LoginResponseDto>> ResetPasswordWithOtpAsync(ResetPasswordWithOtpDto request, CancellationToken ct = default);
     Task<Result<LoginResponseDto>> LoginWithPasswordAsync(LoginRequestDto request, CancellationToken ct = default);
     Task<Result<LoginResponseDto>> VerifyMfaAsync(VerifyMfaRequestDto request, CancellationToken ct = default);
+    Task<Result<MfaSetupResponseDto>> SetupMfaAsync(Guid userId, CancellationToken ct = default);
+    Task<Result<EnableMfaResponseDto>> EnableMfaAsync(Guid userId, EnableMfaRequestDto request, CancellationToken ct = default);
+    Task<Result> DisableMfaAsync(Guid userId, DisableMfaRequestDto request, CancellationToken ct = default);
     Task<Result<AuthTokenDto>> RefreshTokenAsync(string refreshToken, CancellationToken ct = default);
     Task<Result> LogoutAsync(Guid? userId, string? refreshToken, CancellationToken ct = default);
     Task<Result> LogoutAllSessionsAsync(Guid userId, CancellationToken ct = default);

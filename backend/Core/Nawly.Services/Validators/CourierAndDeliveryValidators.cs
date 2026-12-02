@@ -47,6 +47,34 @@ public sealed class ConfirmDeliveryCodeDtoValidator : AbstractValidator<ConfirmD
         RuleFor(x => x.CodCollectedAmount)
             .GreaterThanOrEqualTo(0m)
             .When(x => x.CodCollectedAmount.HasValue);
+
+        RuleFor(x => x.ProofPhotoRef)
+            .MaximumLength(300)
+            .Must(IsValidProofPhotoRef)
+            .When(x => !string.IsNullOrEmpty(x.ProofPhotoRef))
+            .WithMessage("Proof photo reference must be a valid path under 'deliveries/' or '/uploads/deliveries/'.");
+    }
+
+    private static bool IsValidProofPhotoRef(string? raw)
+    {
+        var trimmed = raw?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(trimmed)
+            || trimmed.Contains("..", StringComparison.Ordinal)
+            || trimmed.Contains('\\')
+            || trimmed.Any(char.IsControl))
+        {
+            return false;
+        }
+
+        var validPrefix =
+            (trimmed.StartsWith("deliveries/", StringComparison.OrdinalIgnoreCase) && trimmed.Length > "deliveries/".Length)
+            || (trimmed.StartsWith("/uploads/deliveries/", StringComparison.OrdinalIgnoreCase) && trimmed.Length > "/uploads/deliveries/".Length);
+
+        if (!validPrefix)
+            return false;
+
+        return !trimmed.Split('/', StringSplitOptions.RemoveEmptyEntries)
+            .Any(seg => seg is "." or "..");
     }
 }
 

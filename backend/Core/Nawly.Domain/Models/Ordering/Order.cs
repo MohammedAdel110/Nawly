@@ -249,7 +249,7 @@ public class Order : AggregateRoot
 
     public Result MarkFailed(Guid actorUserId, OrderActorRole actorRole, CancelReasonCode reasonCode, string? reasonText, DateTimeOffset utcNow)
     {
-        if (Status != OrderStatus.PickedUp)
+        if (Status is not (OrderStatus.ReadyForPickup or OrderStatus.PickedUp))
             return InvalidTransition(OrderStatus.Failed);
 
         Transition(OrderStatus.Failed, actorUserId, actorRole, reasonCode, reasonText, utcNow);

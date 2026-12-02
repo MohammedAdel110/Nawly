@@ -78,6 +78,13 @@ public sealed class AuthService(
             ? existingUser is null
             : existingUser is not null && existingUser.Status == UserStatus.Active;
 
+        if (shouldDispatchSms && request.Purpose == OtpPurpose.Login && existingUser is not null)
+        {
+            var userRoles = await userManager.GetRolesAsync(existingUser);
+            if (userRoles.Any(RoleNames.IsAdminRole))
+                shouldDispatchSms = false;
+        }
+
         var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
         var codeHash = secretCodeProtector.HashSecretCode(code);
         var expiresAt = clock.UtcNow.AddMinutes(OtpExpiryMinutes);
@@ -171,6 +178,10 @@ public sealed class AuthService(
         }
 
         if (user is null || user.Status != UserStatus.Active)
+            return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
+
+        var userRoles = await userManager.GetRolesAsync(user);
+        if (userRoles.Any(RoleNames.IsAdminRole))
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
         return await unitOfWork.ExecuteInTransactionAsync(async token =>
@@ -427,8 +438,6 @@ public sealed class AuthService(
             return Result.Failure<LoginResponseDto>(GenericInvalidCredentialsError());
         }
 
-        await userManager.ResetAccessFailedCountAsync(trackedUser);
-
         if (trackedUser.Status != UserStatus.Active)
             return Result.Failure<LoginResponseDto>(GenericInvalidCredentialsError());
 
@@ -437,6 +446,8 @@ public sealed class AuthService(
             var challengeToken = await IssueMfaChallengeAsync(trackedUser, saveImmediately: true, ct);
             return Result.Success(new LoginResponseDto(true, challengeToken, null));
         }
+
+        await userManager.ResetAccessFailedCountAsync(trackedUser);
 
         trackedUser.LastLoginAt = clock.UtcNow;
         await userManager.UpdateAsync(trackedUser);
@@ -469,6 +480,9 @@ public sealed class AuthService(
         if (user is null || user.Status != UserStatus.Active)
             return Result.Failure<LoginResponseDto>(Error.Unauthorized("auth.invalid_mfa_challenge", "MFA challenge token is invalid or expired."));
 
+        if (await userManager.IsLockedOutAsync(user))
+            return Result.Failure<LoginResponseDto>(GenericInvalidCredentialsError());
+
         bool verified;
         if (request.IsRecoveryCode)
         {
@@ -486,6 +500,7 @@ public sealed class AuthService(
         if (!verified)
         {
             await RecordFailedOtpAttemptAsync(challengeId, OtpPurpose.MfaChallenge, MaxMfaChallengeAttempts, now, ct);
+            await userManager.AccessFailedAsync(user);
             return Result.Failure<LoginResponseDto>(Error.Unauthorized("auth.invalid_mfa_code", "Invalid MFA verification code."));
         }
 
@@ -507,6 +522,11 @@ public sealed class AuthService(
                     Error.Unauthorized("auth.invalid_mfa_challenge", "MFA challenge token is invalid or expired."));
             }
 
+            if (await userManager.IsLockedOutAsync(trackedUser))
+                return Result.Failure<LoginResponseDto>(GenericInvalidCredentialsError());
+
+            await userManager.ResetAccessFailedCountAsync(trackedUser);
+
             trackedUser.LastLoginAt = txNow;
             await userManager.UpdateAsync(trackedUser);
 
@@ -514,6 +534,105 @@ public sealed class AuthService(
             await unitOfWork.SaveChangesAsync(token);
 
             return Result.Success(new LoginResponseDto(false, null, issued.Tokens));
+        }, ct);
+    }
+
+    public async Task<Result<MfaSetupResponseDto>> SetupMfaAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null || user.Status != UserStatus.Active)
+            return Result.Failure<MfaSetupResponseDto>(Error.NotFound("auth.user_not_found", "User not found."));
+
+        var key = await userManager.GetAuthenticatorKeyAsync(user);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            var resetRes = await userManager.ResetAuthenticatorKeyAsync(user);
+            if (!resetRes.Succeeded)
+            {
+                return Result.Failure<MfaSetupResponseDto>(
+                    Error.Validation("auth.mfa_setup_failed", string.Join("; ", resetRes.Errors.Select(e => e.Description))));
+            }
+
+            key = await userManager.GetAuthenticatorKeyAsync(user);
+            if (string.IsNullOrWhiteSpace(key))
+                return Result.Failure<MfaSetupResponseDto>(Error.Validation("auth.mfa_setup_failed", "Unable to initialize authenticator key."));
+        }
+
+        var accountLabel = !string.IsNullOrWhiteSpace(user.Email)
+            ? user.Email
+            : (user.PhoneNumber ?? user.UserName ?? user.Id.ToString("N"));
+        var uri = $"otpauth://totp/{Uri.EscapeDataString("Nawly")}:{Uri.EscapeDataString(accountLabel)}?secret={Uri.EscapeDataString(key)}&issuer={Uri.EscapeDataString("Nawly")}&digits=6";
+
+        return Result.Success(new MfaSetupResponseDto(key, uri));
+    }
+
+    public async Task<Result<EnableMfaResponseDto>> EnableMfaAsync(Guid userId, EnableMfaRequestDto request, CancellationToken ct = default)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null || user.Status != UserStatus.Active)
+            return Result.Failure<EnableMfaResponseDto>(Error.NotFound("auth.user_not_found", "User not found."));
+
+        var key = await userManager.GetAuthenticatorKeyAsync(user);
+        if (string.IsNullOrWhiteSpace(key))
+            return Result.Failure<EnableMfaResponseDto>(Error.Validation("auth.mfa_not_initialized", "Authenticator setup must be completed before enabling MFA."));
+
+        var normalizedCode = (request.Code ?? string.Empty).Trim().Replace(" ", string.Empty).Replace("-", string.Empty);
+        var verified = await userManager.VerifyTwoFactorTokenAsync(
+            user,
+            userManager.Options.Tokens.AuthenticatorTokenProvider,
+            normalizedCode);
+
+        if (!verified)
+            return Result.Failure<EnableMfaResponseDto>(Error.Validation("auth.invalid_mfa_code", "Invalid MFA verification code."));
+
+        return await unitOfWork.ExecuteInTransactionAsync(async _ =>
+        {
+            var trackedUser = await userManager.FindByIdAsync(userId.ToString());
+            if (trackedUser is null || trackedUser.Status != UserStatus.Active)
+                return Result.Failure<EnableMfaResponseDto>(Error.NotFound("auth.user_not_found", "User not found."));
+
+            var enableRes = await userManager.SetTwoFactorEnabledAsync(trackedUser, true);
+            if (!enableRes.Succeeded)
+            {
+                return Result.Failure<EnableMfaResponseDto>(
+                    Error.Validation("auth.mfa_enable_failed", string.Join("; ", enableRes.Errors.Select(e => e.Description))));
+            }
+
+            var recoveryCodes = (await userManager.GenerateNewTwoFactorRecoveryCodesAsync(trackedUser, 10))?.ToList() ?? [];
+            return Result.Success(new EnableMfaResponseDto(recoveryCodes));
+        }, ct);
+    }
+
+    public async Task<Result> DisableMfaAsync(Guid userId, DisableMfaRequestDto request, CancellationToken ct = default)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null || user.Status != UserStatus.Active)
+            return Result.Failure(Error.NotFound("auth.user_not_found", "User not found."));
+
+        if (string.IsNullOrEmpty(request.CurrentPassword) || !await userManager.CheckPasswordAsync(user, request.CurrentPassword))
+            return Result.Failure(Error.Unauthorized("auth.invalid_credentials", "Current password is incorrect."));
+
+        return await unitOfWork.ExecuteInTransactionAsync(async _ =>
+        {
+            var trackedUser = await userManager.FindByIdAsync(userId.ToString());
+            if (trackedUser is null || trackedUser.Status != UserStatus.Active)
+                return Result.Failure(Error.NotFound("auth.user_not_found", "User not found."));
+
+            var disableRes = await userManager.SetTwoFactorEnabledAsync(trackedUser, false);
+            if (!disableRes.Succeeded)
+            {
+                return Result.Failure(
+                    Error.Validation("auth.mfa_disable_failed", string.Join("; ", disableRes.Errors.Select(e => e.Description))));
+            }
+
+            var resetRes = await userManager.ResetAuthenticatorKeyAsync(trackedUser);
+            if (!resetRes.Succeeded)
+            {
+                return Result.Failure(
+                    Error.Validation("auth.mfa_disable_failed", string.Join("; ", resetRes.Errors.Select(e => e.Description))));
+            }
+
+            return Result.Success();
         }, ct);
     }
 

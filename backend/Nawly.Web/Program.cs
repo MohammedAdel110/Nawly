@@ -112,6 +112,18 @@ namespace Nawly.Web
             var onlinePaymentsEnabled = configuration.GetValue<bool>("Payments:OnlinePaymentsEnabled", false);
             var paymentGateway = services.GetRequiredService<IPaymentGateway>();
 
+            if (onlinePaymentsEnabled)
+            {
+                var webhookSecret = configuration["Payments:WebhookSecret"];
+                if (string.IsNullOrWhiteSpace(webhookSecret) ||
+                    Encoding.UTF8.GetByteCount(webhookSecret) < 32 ||
+                    webhookSecret.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "Payments:WebhookSecret must be configured with at least 32 bytes when Payments:OnlinePaymentsEnabled is enabled outside Development.");
+                }
+            }
+
             if (!environment.IsStaging())
             {
                 if (enableDemoData)
@@ -153,18 +165,6 @@ namespace Nawly.Web
             {
                 throw new InvalidOperationException(
                     "SandboxPaymentGateway cannot be active in Staging when Payments:OnlinePaymentsEnabled is false.");
-            }
-
-            if (onlinePaymentsEnabled)
-            {
-                var webhookSecret = configuration["Payments:WebhookSecret"];
-                if (string.IsNullOrWhiteSpace(webhookSecret) ||
-                    Encoding.UTF8.GetByteCount(webhookSecret) < 32 ||
-                    webhookSecret.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidOperationException(
-                        "Payments:WebhookSecret must be configured with at least 32 bytes when Payments:OnlinePaymentsEnabled is enabled outside Development.");
-                }
             }
         }
     }

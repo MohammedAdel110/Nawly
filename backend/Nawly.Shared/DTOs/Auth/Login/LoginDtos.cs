@@ -18,6 +18,14 @@ public sealed record ResetPasswordWithOtpDto(
 
 public sealed record VerifyMfaRequestDto(string ChallengeToken, string Code, bool IsRecoveryCode = false, string? DeviceName = null);
 
+public sealed record MfaSetupResponseDto(string SharedKey, string AuthenticatorUri);
+
+public sealed record EnableMfaRequestDto(string Code);
+
+public sealed record EnableMfaResponseDto(IReadOnlyList<string> RecoveryCodes);
+
+public sealed record DisableMfaRequestDto(string CurrentPassword);
+
 public sealed record LoginResponseDto(
     bool RequiresMfa,
     string? MfaChallengeToken,

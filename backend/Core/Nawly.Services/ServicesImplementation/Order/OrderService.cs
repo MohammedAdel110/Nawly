@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Notification;
@@ -50,7 +51,8 @@ public sealed class OrderService(
     ICurrentUser currentUser,
     IClock clock,
     IOptions<NawlyOperationalOptions> operationalOptions,
-    SecretCodeProtector secretCodeProtector) : IOrderService
+    SecretCodeProtector secretCodeProtector,
+    ILogger<OrderService>? logger = null) : IOrderService
 {
 
     public async Task<Result<OrderDetailsDto>> PlaceOrderAsync(
@@ -608,21 +610,22 @@ public sealed class OrderService(
             // Persist status transition FIRST (enforcing xmin concurrency token) before restoring stock or coupons.
             await unitOfWork.SaveChangesAsync(txCt);
 
-            var (expiredOffers, cancelledDelivery) = await RollbackOrderResourcesInTransactionAsync(order, actorUserId, request.ReasonCode.ToString(), txCt);
+            var (expiredOffers, cancelledDelivery, pendingRefund) = await RollbackOrderResourcesInTransactionAsync(order, actorUserId, request.ReasonCode.ToString(), txCt);
             await unitOfWork.SaveChangesAsync(txCt);
 
-            return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, cancelledDelivery));
+            return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, cancelledDelivery, pendingRefund));
         }, ct);
 
         if (txOutcome.IsFailure)
             return Result.Failure<OrderDetailsDto>(txOutcome.Error);
 
-        var (rejectedOrder, pendingOffers, cancelledDel) = txOutcome.Value;
+        var (rejectedOrder, pendingOffers, cancelledDel, pendingRefundPostCommit) = txOutcome.Value;
         foreach (var (courierId, offerId) in pendingOffers)
             await realtimeNotifier.NotifyOfferExpiredOrTakenAsync(courierId, offerId, ct);
 
         await DispatchAndClearAsync(rejectedOrder, ct);
         await DispatchAndClearAsync(cancelledDel, ct);
+        await ProcessPendingOnlineRefundPostCommitAsync(rejectedOrder, pendingRefundPostCommit, ct);
         return Result.Success(rejectedOrder.ToDetailsDto(OrderActorRole.Store));
     }
 
@@ -811,21 +814,22 @@ public sealed class OrderService(
             // Persist status transition FIRST (enforcing xmin concurrency token) before restoring stock or coupons.
             await unitOfWork.SaveChangesAsync(txCt);
 
-            var (expiredOffers, cancelledDelivery) = await RollbackOrderResourcesInTransactionAsync(order, customerId, request.ReasonCode.ToString(), txCt);
+            var (expiredOffers, cancelledDelivery, pendingRefund) = await RollbackOrderResourcesInTransactionAsync(order, customerId, request.ReasonCode.ToString(), txCt);
             await unitOfWork.SaveChangesAsync(txCt);
 
-            return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, cancelledDelivery));
+            return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, cancelledDelivery, pendingRefund));
         }, ct);
 
         if (txOutcome.IsFailure)
             return Result.Failure<OrderDetailsDto>(txOutcome.Error);
 
-        var (cancelledOrder, pendingOffers, cancelledDel) = txOutcome.Value;
+        var (cancelledOrder, pendingOffers, cancelledDel, pendingRefundPostCommit) = txOutcome.Value;
         foreach (var (courierId, offerId) in pendingOffers)
             await realtimeNotifier.NotifyOfferExpiredOrTakenAsync(courierId, offerId, ct);
 
         await DispatchAndClearAsync(cancelledOrder, ct);
         await DispatchAndClearAsync(cancelledDel, ct);
+        await ProcessPendingOnlineRefundPostCommitAsync(cancelledOrder, pendingRefundPostCommit, ct);
         return Result.Success(cancelledOrder.ToDetailsDto(OrderActorRole.Customer));
     }
 
@@ -845,6 +849,7 @@ public sealed class OrderService(
             var reason = request.ReasonCode ?? CancelReasonCode.AdminIntervention;
             var txNow = clock.UtcNow;
             DeliveryEntity? affectedDelivery = null;
+            IReadOnlyList<(Guid CourierId, Guid OfferId)> expiredOffers = [];
 
             if (request.NewStatus == OrderStatus.Delivered)
             {
@@ -900,6 +905,38 @@ public sealed class OrderService(
 
                 if (transition.IsFailure)
                     return Result.Failure<CancelOrderTxOutcome>(transition.Error);
+
+                if (request.NewStatus == OrderStatus.Failed && order.FulfilmentType == FulfilmentType.Delivery)
+                {
+                    var delivery = await deliveryRepository.GetByOrderIdAsync(order.Id, txCt);
+                    if (delivery is not null && !delivery.IsTerminal)
+                    {
+                        var pendingDeliveryOffers = delivery.Offers
+                            .Where(o => !o.IsDeleted && o.Response == DeliveryOfferResponse.Pending)
+                            .Select(o => (o.CourierId, o.Id))
+                            .ToList();
+
+                        if (delivery.CourierId is Guid assignedCourierId)
+                        {
+                            var deliveryFail = delivery.MarkFailed(
+                                assignedCourierId,
+                                DeliveryFailureReason.Other,
+                                request.ReasonText,
+                                proofPhotoRef: null,
+                                txNow);
+                            if (deliveryFail.IsFailure)
+                                return Result.Failure<CancelOrderTxOutcome>(deliveryFail.Error);
+                        }
+                        else
+                        {
+                            delivery.CancelForOrderCancellation(txNow);
+                        }
+
+                        expiredOffers = pendingDeliveryOffers;
+                        deliveryRepository.Update(delivery);
+                        affectedDelivery = delivery;
+                    }
+                }
             }
 
             orderRepository.Update(order);
@@ -919,25 +956,26 @@ public sealed class OrderService(
             // Persist status transition & audit log FIRST (enforcing xmin concurrency token) before restoring stock or coupons.
             await unitOfWork.SaveChangesAsync(txCt);
 
-            IReadOnlyList<(Guid CourierId, Guid OfferId)> expiredOffers = [];
+            PendingOnlineRefund? pendingRefund = null;
             if (request.NewStatus is OrderStatus.Cancelled or OrderStatus.Rejected)
             {
-                (expiredOffers, affectedDelivery) = await RollbackOrderResourcesInTransactionAsync(order, adminUserId, reason.ToString(), txCt);
+                (expiredOffers, affectedDelivery, pendingRefund) = await RollbackOrderResourcesInTransactionAsync(order, adminUserId, reason.ToString(), txCt);
                 await unitOfWork.SaveChangesAsync(txCt);
             }
 
-            return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, affectedDelivery));
+            return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, affectedDelivery, pendingRefund));
         }, ct);
 
         if (txOutcome.IsFailure)
             return Result.Failure<OrderDetailsDto>(txOutcome.Error);
 
-        var (updatedOrder, pendingOffers, cancelledDel) = txOutcome.Value;
+        var (updatedOrder, pendingOffers, cancelledDel, pendingRefundPostCommit) = txOutcome.Value;
         foreach (var (courierId, offerId) in pendingOffers)
             await realtimeNotifier.NotifyOfferExpiredOrTakenAsync(courierId, offerId, ct);
 
         await DispatchAndClearAsync(updatedOrder, ct);
         await DispatchAndClearAsync(cancelledDel, ct);
+        await ProcessPendingOnlineRefundPostCommitAsync(updatedOrder, pendingRefundPostCommit, ct);
         return Result.Success(updatedOrder.ToDetailsDto(OrderActorRole.Admin));
     }
 
@@ -968,21 +1006,22 @@ public sealed class OrderService(
                     // Persist status transition FIRST (enforcing xmin concurrency token) before restoring stock or coupons.
                     await unitOfWork.SaveChangesAsync(txCt);
 
-                    var (expiredOffers, cancelledDelivery) = await RollbackOrderResourcesInTransactionAsync(order, null, nameof(CancelReasonCode.StoreTimeout), txCt);
+                    var (expiredOffers, cancelledDelivery, pendingRefund) = await RollbackOrderResourcesInTransactionAsync(order, null, nameof(CancelReasonCode.StoreTimeout), txCt);
                     await unitOfWork.SaveChangesAsync(txCt);
 
-                    return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, cancelledDelivery));
+                    return Result.Success(new CancelOrderTxOutcome(order, expiredOffers, cancelledDelivery, pendingRefund));
                 }, ct);
 
                 if (txOutcome.IsSuccess)
                 {
                     processedCount++;
-                    var (cancelledOrder, pendingOffers, cancelledDel) = txOutcome.Value;
+                    var (cancelledOrder, pendingOffers, cancelledDel, pendingRefundPostCommit) = txOutcome.Value;
                     foreach (var (courierId, offerId) in pendingOffers)
                         await realtimeNotifier.NotifyOfferExpiredOrTakenAsync(courierId, offerId, ct);
 
                     await DispatchAndClearAsync(cancelledOrder, ct);
                     await DispatchAndClearAsync(cancelledDel, ct);
+                    await ProcessPendingOnlineRefundPostCommitAsync(cancelledOrder, pendingRefundPostCommit, ct);
                 }
             }
             catch (DbUpdateConcurrencyException)
@@ -994,7 +1033,7 @@ public sealed class OrderService(
         return processedCount;
     }
 
-    private async Task<(IReadOnlyList<(Guid CourierId, Guid OfferId)> PendingOffers, DeliveryEntity? CancelledDelivery)> RollbackOrderResourcesInTransactionAsync(
+    private async Task<(IReadOnlyList<(Guid CourierId, Guid OfferId)> PendingOffers, DeliveryEntity? CancelledDelivery, PendingOnlineRefund? PendingRefund)> RollbackOrderResourcesInTransactionAsync(
         OrderEntity order,
         Guid? actorUserId,
         string reasonCode,
@@ -1038,17 +1077,66 @@ public sealed class OrderService(
             .GetRepository<Domain.Models.Payments.Payment, Guid>()
             .GetByIdWithSpecAsync(new PaymentByOrderIdSpecification(order.Id, asNoTracking: true), ct);
 
-        if (payment is { Method: not PaymentMethod.Cash, Status: PaymentStatus.Captured or PaymentStatus.Paid }
+        PendingOnlineRefund? pendingRefund = null;
+        if (payment is { Method: not PaymentMethod.Cash, Status: PaymentStatus.Captured or PaymentStatus.Paid or PaymentStatus.PartiallyRefunded }
             && payment.RemainingRefundable > 0m)
         {
-            await paymentService.RequestRefundAsync(
-                actorUserId ?? Guid.Empty,
+            pendingRefund = new PendingOnlineRefund(
                 payment.Id,
-                new RefundRequestDto(payment.RemainingRefundable, reasonCode),
-                ct);
+                payment.RemainingRefundable,
+                actorUserId ?? Guid.Empty,
+                reasonCode);
         }
 
-        return (pendingOffers, cancelledDelivery);
+        return (pendingOffers, cancelledDelivery, pendingRefund);
+    }
+
+    private async Task ProcessPendingOnlineRefundPostCommitAsync(
+        OrderEntity order,
+        PendingOnlineRefund? pendingRefund,
+        CancellationToken ct)
+    {
+        if (pendingRefund is null)
+            return;
+
+        try
+        {
+            var refundResult = await paymentService.RequestRefundAsync(
+                pendingRefund.ActorUserId,
+                pendingRefund.PaymentId,
+                new RefundRequestDto(pendingRefund.Amount, pendingRefund.ReasonCode),
+                ct);
+
+            if (refundResult.IsFailure)
+            {
+                logger?.LogError(
+                    "Post-commit refund failed for cancelled order {OrderId} ({OrderNumber}), payment {PaymentId}: {ErrorCode} - {ErrorMessage}",
+                    order.Id,
+                    order.OrderNumber,
+                    pendingRefund.PaymentId,
+                    refundResult.Error.Code,
+                    refundResult.Error.Message);
+
+                await realtimeNotifier.NotifyDispatchAlertAsync(
+                    order.Id,
+                    $"Automatic refund of {pendingRefund.Amount:0.00} EGP failed after order {order.OrderNumber} cancellation ({refundResult.Error.Code}: {refundResult.Error.Message}). Manual refund required.",
+                    ct);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger?.LogError(
+                ex,
+                "Post-commit refund threw an unhandled exception for cancelled order {OrderId} ({OrderNumber}), payment {PaymentId}",
+                order.Id,
+                order.OrderNumber,
+                pendingRefund.PaymentId);
+
+            await realtimeNotifier.NotifyDispatchAlertAsync(
+                order.Id,
+                $"Automatic refund of {pendingRefund.Amount:0.00} EGP encountered an error after order {order.OrderNumber} cancellation. Manual refund required.",
+                ct);
+        }
     }
 
     private sealed record PlaceOrderTxOutcome(
@@ -1056,10 +1144,17 @@ public sealed class OrderService(
         IReadOnlyList<Guid> SoldOutProductIds,
         bool IsIdempotentReplay);
 
+    private sealed record PendingOnlineRefund(
+        Guid PaymentId,
+        decimal Amount,
+        Guid ActorUserId,
+        string ReasonCode);
+
     private sealed record CancelOrderTxOutcome(
         OrderEntity Order,
         IReadOnlyList<(Guid CourierId, Guid OfferId)> ExpiredOffers,
-        DeliveryEntity? CancelledDelivery);
+        DeliveryEntity? CancelledDelivery,
+        PendingOnlineRefund? PendingRefund = null);
 
     private async Task DispatchAndClearAsync(IHasDomainEvents? aggregate, CancellationToken ct)
     {

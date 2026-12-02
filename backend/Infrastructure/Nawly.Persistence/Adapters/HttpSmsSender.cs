@@ -21,10 +21,10 @@ public sealed class HttpSmsSender(
         var endpoint = configuration["Sms:EndpointUrl"];
         if (string.IsNullOrWhiteSpace(endpoint) ||
             !Uri.TryCreate(endpoint, UriKind.Absolute, out var parsedUri) ||
-            (parsedUri.Scheme != Uri.UriSchemeHttps && parsedUri.Scheme != Uri.UriSchemeHttp))
+            parsedUri.Scheme != Uri.UriSchemeHttps)
         {
             throw new InvalidOperationException(
-                "Sms:EndpointUrl must be configured as a valid absolute HTTP/HTTPS URL in non-Development environments.");
+                "Sms:EndpointUrl must be configured as a valid absolute HTTPS URL in non-Development environments.");
         }
 
         var apiKey = configuration["Sms:ApiKey"];

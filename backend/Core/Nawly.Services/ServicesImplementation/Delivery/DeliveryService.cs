@@ -581,42 +581,59 @@ public sealed class DeliveryService(
         FailDeliveryDto request,
         CancellationToken ct = default)
     {
-        var (courier, delivery, error) = await LoadCourierDeliveryAsync(courierUserId, deliveryId, ct);
-        if (error is not null)
-            return Result.Failure<DeliveryDto>(error);
-
-        var result = delivery!.MarkFailed(courier!.Id, request.ReasonCode, request.Note, null, clock.UtcNow);
-        if (result.IsFailure)
-            return Result.Failure<DeliveryDto>(result.Error);
-
-        var order = await orderRepository.GetByIdWithSpecAsync(new OrderWithDetailsSpecification(delivery.OrderId), ct);
-        if (order is not null && order.Status == OrderStatus.PickedUp)
+        var txOutcome = await unitOfWork.ExecuteInTransactionAsync(async txCt =>
         {
-            var cancelCode = request.ReasonCode == DeliveryFailureReason.CustomerUnreachable
-                ? CancelReasonCode.CustomerUnreachable
-                : CancelReasonCode.CourierFault;
-            order.MarkFailed(courierUserId, OrderActorRole.Courier, cancelCode, request.Note, clock.UtcNow);
-            orderRepository.Update(order);
+            var (courier, delivery, error) = await LoadCourierDeliveryAsync(courierUserId, deliveryId, txCt);
+            if (error is not null)
+                return Result.Failure<(DeliveryEntity Delivery, OrderEntity? Order)>(error);
 
-            if (request.ReasonCode == DeliveryFailureReason.CustomerUnreachable)
+            var txNow = clock.UtcNow;
+            var result = delivery!.MarkFailed(courier!.Id, request.ReasonCode, request.Note, null, txNow);
+            if (result.IsFailure)
+                return Result.Failure<(DeliveryEntity Delivery, OrderEntity? Order)>(result.Error);
+
+            var order = await orderRepository.GetByIdWithSpecAsync(new OrderWithDetailsSpecification(delivery.OrderId), txCt);
+            if (order is not null && order.Status is OrderStatus.ReadyForPickup or OrderStatus.PickedUp)
             {
-                var customer = await unitOfWork.GetRepository<CustomerProfile, Guid>().GetByIdAsync(order.CustomerId, ct);
-                customer?.RecordNoShow();
+                var cancelCode = request.ReasonCode == DeliveryFailureReason.CustomerUnreachable
+                    ? CancelReasonCode.CustomerUnreachable
+                    : CancelReasonCode.CourierFault;
+                var orderFailResult = order.MarkFailed(courierUserId, OrderActorRole.Courier, cancelCode, request.Note, txNow);
+                if (orderFailResult.IsFailure)
+                    return Result.Failure<(DeliveryEntity Delivery, OrderEntity? Order)>(orderFailResult.Error);
+
+                orderRepository.Update(order);
+
+                if (request.ReasonCode == DeliveryFailureReason.CustomerUnreachable)
+                {
+                    var customer = await unitOfWork.GetRepository<CustomerProfile, Guid>().GetByIdAsync(order.CustomerId, txCt);
+                    if (customer is not null)
+                    {
+                        customer.RecordNoShow();
+                        unitOfWork.GetRepository<CustomerProfile, Guid>().Update(customer);
+                    }
+                }
             }
-        }
 
-        deliveryRepository.Update(delivery);
-        await unitOfWork.SaveChangesAsync(ct);
+            deliveryRepository.Update(delivery);
+            await unitOfWork.SaveChangesAsync(txCt);
 
-        await DispatchAndClearAsync(delivery, ct);
-        if (order is not null && order.DomainEvents.Count > 0)
+            return Result.Success((delivery, order));
+        }, ct);
+
+        if (txOutcome.IsFailure)
+            return Result.Failure<DeliveryDto>(txOutcome.Error);
+
+        var (failedDelivery, failedOrder) = txOutcome.Value;
+        await DispatchAndClearAsync(failedDelivery, ct);
+        if (failedOrder is not null && failedOrder.DomainEvents.Count > 0)
         {
-            var events = order.DomainEvents.ToList();
-            order.ClearDomainEvents();
+            var events = failedOrder.DomainEvents.ToList();
+            failedOrder.ClearDomainEvents();
             await domainEventDispatcher.DispatchAsync(events, ct);
         }
 
-        return Result.Success(delivery.ToDto());
+        return Result.Success(failedDelivery.ToDto());
     }
 
     public async Task<Result<DeliveryDto>> AssignCourierManuallyAsync(

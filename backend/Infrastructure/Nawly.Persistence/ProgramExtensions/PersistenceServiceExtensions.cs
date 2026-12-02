@@ -137,6 +137,18 @@ public static class PersistenceServiceExtensions
 
         // Payment Gateway: SandboxPaymentGateway is strictly prohibited in Production; Phase 1 COD uses DisabledPaymentGateway when OnlinePaymentsEnabled is false.
         var onlinePaymentsEnabled = configuration.GetValue<bool>("Payments:OnlinePaymentsEnabled", false);
+        if (!isDevelopment && onlinePaymentsEnabled)
+        {
+            var webhookSecret = configuration["Payments:WebhookSecret"];
+            if (string.IsNullOrWhiteSpace(webhookSecret) ||
+                Encoding.UTF8.GetByteCount(webhookSecret) < 32 ||
+                webhookSecret.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Payments:WebhookSecret must be configured with at least 32 bytes when Payments:OnlinePaymentsEnabled is enabled outside Development.");
+            }
+        }
+
         if (isStrictProduction)
         {
             var hasSandboxRegistered = services.Any(d =>
@@ -160,22 +172,9 @@ public static class PersistenceServiceExtensions
         else if (!isDevelopment)
         {
             if (onlinePaymentsEnabled)
-            {
-                var webhookSecret = configuration["Payments:WebhookSecret"];
-                if (string.IsNullOrWhiteSpace(webhookSecret) ||
-                    Encoding.UTF8.GetByteCount(webhookSecret) < 32 ||
-                    webhookSecret.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidOperationException(
-                        "Payments:WebhookSecret must be configured with at least 32 bytes when Payments:OnlinePaymentsEnabled is enabled outside Development.");
-                }
-
                 services.TryAddSingleton<IPaymentGateway, SandboxPaymentGateway>();
-            }
             else
-            {
                 services.TryAddSingleton<IPaymentGateway, DisabledPaymentGateway>();
-            }
         }
         else
         {

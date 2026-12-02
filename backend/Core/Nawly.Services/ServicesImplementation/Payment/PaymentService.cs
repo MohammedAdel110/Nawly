@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Nawly.Abstraction.IServices.Auth;
 using Nawly.Abstraction.IServices.Notification;
@@ -180,6 +182,8 @@ public sealed class PaymentService(
         string? providerOrderId = null;
         string? providerTransactionId = null;
         string? failureCode = null;
+        string? payloadCurrency = null;
+        decimal? payloadAmount = null;
         bool isSuccess = false;
 
         try
@@ -198,6 +202,10 @@ public sealed class PaymentService(
                 ?? TryGetString(root, "transactionId");
 
             failureCode = TryGetString(root, "failureCode");
+            payloadCurrency = TryGetString(root, "currency");
+
+            if (!TryGetOptionalAmount(root, out payloadAmount))
+                return Result.Failure<WebhookProcessResultDto>(Error.Validation("payment.invalid_webhook_payload", "Invalid webhook amount format."));
 
             if (root.TryGetProperty("success", out var successProp) && successProp.ValueKind is JsonValueKind.True or JsonValueKind.False)
             {
@@ -216,105 +224,223 @@ public sealed class PaymentService(
             return Result.Failure<WebhookProcessResultDto>(Error.Validation("payment.invalid_webhook_payload", "Malformed JSON webhook payload."));
         }
 
-        var webhookRepo = unitOfWork.GetRepository<PaymentWebhookEvent, Guid>();
-        var existingEvent = await webhookRepo.GetByIdWithSpecAsync(new WebhookEventByExternalIdSpecification(provider, externalEventId), ct);
-        if (existingEvent is { ProcessedAt: not null })
-        {
-            var matched = string.IsNullOrWhiteSpace(providerOrderId)
-                ? null
-                : await unitOfWork.GetRepository<Domain.Models.Payments.Payment, Guid>()
-                    .GetByIdWithSpecAsync(new PaymentByProviderOrderIdSpecification(provider, providerOrderId), ct);
-
-            return Result.Success(new WebhookProcessResultDto(
-                Accepted: true,
-                AlreadyProcessed: true,
-                EventId: externalEventId,
-                OrderId: matched?.OrderId,
-                ResultingStatus: matched?.Status));
-        }
-
         var signatureHeader = headers
             .FirstOrDefault(h => h.Key.Contains("signature", StringComparison.OrdinalIgnoreCase))
             .Value ?? string.Empty;
 
-        var webhookEvent = existingEvent ?? new PaymentWebhookEvent
+        var txOutcome = await unitOfWork.ExecuteInTransactionAsync(async txCt =>
         {
-            Provider = provider,
-            ExternalEventId = externalEventId,
-            PayloadHash = secretCodeProtector.HashSecretCode(rawPayload, deterministic: true),
-            Signature = signatureHeader,
-            ReceivedAt = clock.UtcNow
-        };
+            var txNow = clock.UtcNow;
+            var webhookRepo = unitOfWork.GetRepository<PaymentWebhookEvent, Guid>();
+            var paymentRepo = unitOfWork.GetRepository<Domain.Models.Payments.Payment, Guid>();
 
-        Domain.Models.Payments.Payment? payment = null;
-        if (!string.IsNullOrWhiteSpace(providerOrderId))
-        {
-            payment = await unitOfWork
-                .GetRepository<Domain.Models.Payments.Payment, Guid>()
-                .GetByIdWithSpecAsync(new PaymentByProviderOrderIdSpecification(provider, providerOrderId), ct);
-        }
+            var existingEvent = await webhookRepo.GetByIdWithSpecAsync(
+                new WebhookEventByExternalIdSpecification(provider, externalEventId),
+                txCt);
 
-        Domain.Models.Ordering.Order? confirmedOrder = null;
-
-        if (payment is not null)
-        {
-            payment.ProviderTransactionId = providerTransactionId ?? payment.ProviderTransactionId;
-
-            if (isSuccess)
+            if (existingEvent is { ProcessedAt: not null })
             {
-                payment.Status = PaymentStatus.Captured;
-                payment.CompletedAt = clock.UtcNow;
+                var matched = string.IsNullOrWhiteSpace(providerOrderId)
+                    ? null
+                    : await paymentRepo.GetByIdWithSpecAsync(
+                        new PaymentByProviderOrderIdSpecification(provider, providerOrderId),
+                        txCt);
 
-                var order = await orderRepository.GetByIdWithSpecAsync(new OrderWithDetailsSpecification(payment.OrderId), ct);
-                if (order is { Status: OrderStatus.PendingPayment })
+                return Result.Success(new WebhookTxOutcome(
+                    new WebhookProcessResultDto(
+                        Accepted: true,
+                        AlreadyProcessed: true,
+                        EventId: externalEventId,
+                        OrderId: matched?.OrderId,
+                        ResultingStatus: matched?.Status),
+                    ConfirmedOrder: null,
+                    CancelledOrderAlertId: null,
+                    CancelledOrderAlertMessage: null,
+                    CommittedFailureError: null));
+            }
+
+            var webhookEvent = existingEvent ?? new PaymentWebhookEvent
+            {
+                Provider = provider,
+                ExternalEventId = externalEventId,
+                PayloadHash = secretCodeProtector.HashSecretCode(rawPayload, deterministic: true),
+                Signature = signatureHeader,
+                ReceivedAt = txNow
+            };
+
+            Domain.Models.Payments.Payment? payment = null;
+            if (!string.IsNullOrWhiteSpace(providerOrderId))
+            {
+                payment = await paymentRepo.GetByIdWithSpecAsync(
+                    new PaymentByProviderOrderIdSpecification(provider, providerOrderId),
+                    txCt);
+            }
+
+            Domain.Models.Ordering.Order? confirmedOrder = null;
+            Guid? cancelledOrderAlertId = null;
+            string? cancelledOrderAlertMessage = null;
+
+            if (payment is not null)
+            {
+                // State guard: never downgrade or overwrite a captured/paid/refunded payment from late/duplicate webhooks.
+                if (payment.Status is PaymentStatus.Captured or PaymentStatus.Paid or PaymentStatus.Refunded or PaymentStatus.PartiallyRefunded)
                 {
-                    var confirmResult = order.ConfirmOnlinePayment(clock.UtcNow);
-                    if (confirmResult.IsSuccess)
+                    webhookEvent.Result = "IgnoredStateTransition";
+                    webhookEvent.ProcessedAt = txNow;
+                    if (existingEvent is null)
+                        await webhookRepo.AddAsync(webhookEvent, txCt);
+                    else
+                        webhookRepo.Update(webhookEvent);
+
+                    await unitOfWork.SaveChangesAsync(txCt);
+
+                    return Result.Success(new WebhookTxOutcome(
+                        new WebhookProcessResultDto(
+                            Accepted: true,
+                            AlreadyProcessed: false,
+                            EventId: externalEventId,
+                            OrderId: payment.OrderId,
+                            ResultingStatus: payment.Status),
+                        ConfirmedOrder: null,
+                        CancelledOrderAlertId: null,
+                        CancelledOrderAlertMessage: null,
+                        CommittedFailureError: null));
+                }
+
+                if (isSuccess)
+                {
+                    var amountMismatch = payloadAmount.HasValue &&
+                        decimal.Round(payloadAmount.Value, 2, MidpointRounding.AwayFromZero) != payment.Amount;
+                    var currencyMismatch = !string.IsNullOrWhiteSpace(payloadCurrency) &&
+                        !string.Equals(payloadCurrency.Trim(), payment.Currency, StringComparison.OrdinalIgnoreCase);
+
+                    if (amountMismatch || currencyMismatch)
                     {
-                        orderRepository.Update(order);
-                        confirmedOrder = order;
+                        var receivedAmountText = payloadAmount.HasValue
+                            ? payloadAmount.Value.ToString("0.00", CultureInfo.InvariantCulture)
+                            : "n/a";
+                        var receivedCurrencyText = string.IsNullOrWhiteSpace(payloadCurrency)
+                            ? "n/a"
+                            : payloadCurrency.Trim();
+                        var mismatchDetails = $"Expected {payment.Amount:0.00} {payment.Currency}, received {receivedAmountText} {receivedCurrencyText}.";
+                        if (mismatchDetails.Length > 500)
+                            mismatchDetails = mismatchDetails[..500];
+
+                        webhookEvent.Result = "AmountOrCurrencyMismatch";
+                        webhookEvent.Error = mismatchDetails;
+                        webhookEvent.ProcessedAt = txNow;
+
+                        if (existingEvent is null)
+                            await webhookRepo.AddAsync(webhookEvent, txCt);
+                        else
+                            webhookRepo.Update(webhookEvent);
+
+                        await unitOfWork.SaveChangesAsync(txCt);
+
+                        return Result.Success(new WebhookTxOutcome(
+                            Response: null,
+                            ConfirmedOrder: null,
+                            CancelledOrderAlertId: null,
+                            CancelledOrderAlertMessage: null,
+                            CommittedFailureError: Error.Validation(
+                                "payment.webhook_amount_mismatch",
+                                "Webhook payment amount or currency does not match the expected payment.")));
+                    }
+
+                    payment.ProviderTransactionId = providerTransactionId ?? payment.ProviderTransactionId;
+                    payment.Status = PaymentStatus.Captured;
+                    payment.CompletedAt = txNow;
+                    payment.UpdatedAt = txNow;
+
+                    var order = await orderRepository.GetByIdWithSpecAsync(
+                        new OrderWithDetailsSpecification(payment.OrderId),
+                        txCt);
+
+                    if (order is { Status: OrderStatus.Cancelled or OrderStatus.Rejected })
+                    {
+                        // Never confirm/reopen a cancelled or rejected order; alert ops post-commit for manual refund.
+                        webhookEvent.Result = "CapturedForCancelledOrder";
+                        cancelledOrderAlertId = order.Id;
+                        cancelledOrderAlertMessage =
+                            $"Online payment {payment.Id} ({payment.Amount:0.00} {payment.Currency}) was captured for already {order.Status} order {order.OrderNumber}. Manual refund required.";
+                    }
+                    else if (order is { Status: OrderStatus.PendingPayment })
+                    {
+                        var confirmResult = order.ConfirmOnlinePayment(txNow);
+                        if (confirmResult.IsSuccess)
+                        {
+                            orderRepository.Update(order);
+                            confirmedOrder = order;
+                        }
+
+                        webhookEvent.Result = payment.Status.ToString();
+                    }
+                    else
+                    {
+                        webhookEvent.Result = payment.Status.ToString();
                     }
                 }
+                else
+                {
+                    payment.ProviderTransactionId = providerTransactionId ?? payment.ProviderTransactionId;
+                    payment.Status = PaymentStatus.Failed;
+                    payment.FailureCode = failureCode ?? "gateway_declined";
+                    payment.UpdatedAt = txNow;
+                    webhookEvent.Result = payment.Status.ToString();
+                }
+
+                paymentRepo.Update(payment);
             }
             else
             {
-                payment.Status = PaymentStatus.Failed;
-                payment.FailureCode = failureCode ?? "gateway_declined";
+                webhookEvent.Result = "PaymentNotMatched";
             }
 
-            unitOfWork.GetRepository<Domain.Models.Payments.Payment, Guid>().Update(payment);
-            webhookEvent.Result = payment.Status.ToString();
-        }
-        else
+            webhookEvent.ProcessedAt = txNow;
+            if (existingEvent is null)
+                await webhookRepo.AddAsync(webhookEvent, txCt);
+            else
+                webhookRepo.Update(webhookEvent);
+
+            await unitOfWork.SaveChangesAsync(txCt);
+
+            return Result.Success(new WebhookTxOutcome(
+                new WebhookProcessResultDto(
+                    Accepted: true,
+                    AlreadyProcessed: false,
+                    EventId: externalEventId,
+                    OrderId: payment?.OrderId,
+                    ResultingStatus: payment?.Status),
+                ConfirmedOrder: confirmedOrder,
+                CancelledOrderAlertId: cancelledOrderAlertId,
+                CancelledOrderAlertMessage: cancelledOrderAlertMessage,
+                CommittedFailureError: null));
+        }, ct);
+
+        if (txOutcome.IsFailure)
+            return Result.Failure<WebhookProcessResultDto>(txOutcome.Error);
+
+        if (txOutcome.Value.CommittedFailureError is not null)
+            return Result.Failure<WebhookProcessResultDto>(txOutcome.Value.CommittedFailureError);
+
+        if (txOutcome.Value.CancelledOrderAlertId is Guid alertOrderId &&
+            !string.IsNullOrWhiteSpace(txOutcome.Value.CancelledOrderAlertMessage))
         {
-            webhookEvent.Result = "PaymentNotMatched";
+            await realtimeNotifier.NotifyDispatchAlertAsync(alertOrderId, txOutcome.Value.CancelledOrderAlertMessage, ct);
         }
 
-        webhookEvent.ProcessedAt = clock.UtcNow;
-        if (existingEvent is null)
-            await webhookRepo.AddAsync(webhookEvent, ct);
-        else
-            webhookRepo.Update(webhookEvent);
-
-        await unitOfWork.SaveChangesAsync(ct);
-
-        if (confirmedOrder is not null)
+        if (txOutcome.Value.ConfirmedOrder is { } confirmed)
         {
-            await realtimeNotifier.NotifyNewOrderAsync(confirmedOrder.StoreId, confirmedOrder.ToSummaryDto(), ct);
-            if (confirmedOrder.DomainEvents.Count > 0)
+            await realtimeNotifier.NotifyNewOrderAsync(confirmed.StoreId, confirmed.ToSummaryDto(), ct);
+            if (confirmed.DomainEvents.Count > 0)
             {
-                var events = confirmedOrder.DomainEvents.ToList();
-                confirmedOrder.ClearDomainEvents();
+                var events = confirmed.DomainEvents.ToList();
+                confirmed.ClearDomainEvents();
                 await domainEventDispatcher.DispatchAsync(events, ct);
             }
         }
 
-        return Result.Success(new WebhookProcessResultDto(
-            Accepted: true,
-            AlreadyProcessed: false,
-            EventId: externalEventId,
-            OrderId: payment?.OrderId,
-            ResultingStatus: payment?.Status));
+        return Result.Success(txOutcome.Value.Response!);
     }
 
     public async Task<Result<PaginationResponse<PaymentDto>>> SearchPaymentsAsync(PaymentQueryParams queryParams, CancellationToken ct = default)
@@ -350,102 +476,206 @@ public sealed class PaymentService(
         if (!await IsOnlinePaymentsEnabledAsync(ct))
             return Result.Failure<RefundDto>(OnlinePaymentsDisabledError);
 
-        var paymentRepo = unitOfWork.GetRepository<Domain.Models.Payments.Payment, Guid>();
-        var payment = await paymentRepo.GetByIdWithSpecAsync(new PaymentWithRefundsSpecification(paymentId), ct);
-        if (payment is null)
-            return Result.Failure<RefundDto>(Error.NotFound("payment.not_found", "Payment not found."));
+        var roundedAmount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero);
+        if (roundedAmount <= 0m)
+        {
+            return Result.Failure<RefundDto>(Error.Validation(
+                "payment.invalid_refund_amount",
+                "Refund amount must be greater than zero."));
+        }
 
-        if (payment.Status is not (PaymentStatus.Captured or PaymentStatus.Paid or PaymentStatus.PartiallyRefunded))
-            return Result.Failure<RefundDto>(Error.Conflict("payment.not_refundable", "Only captured or paid payments can be refunded."));
+        var normalizedReason = string.IsNullOrWhiteSpace(request.ReasonCode)
+            ? "refund"
+            : request.ReasonCode.Trim();
 
-        if (request.Amount <= 0m || request.Amount > payment.RemainingRefundable)
-            return Result.Failure<RefundDto>(Error.Validation("payment.invalid_refund_amount", $"Refund amount must be between 0.01 and {payment.RemainingRefundable:0.00} EGP."));
+        Result<PendingRefundReservation> reservationResult;
+        try
+        {
+            reservationResult = await unitOfWork.ExecuteInTransactionAsync(async txCt =>
+            {
+                var txNow = clock.UtcNow;
+                var paymentRepo = unitOfWork.GetRepository<Domain.Models.Payments.Payment, Guid>();
+                var refundRepo = unitOfWork.GetRepository<Refund, Guid>();
 
-        if (string.IsNullOrWhiteSpace(payment.ProviderTransactionId))
-            return Result.Failure<RefundDto>(Error.Unprocessable("payment.missing_provider_transaction", "Provider transaction ID is missing."));
+                var payment = await paymentRepo.GetByIdWithSpecAsync(
+                    new PaymentWithRefundsSpecification(paymentId),
+                    txCt);
+                if (payment is null)
+                    return Result.Failure<PendingRefundReservation>(Error.NotFound("payment.not_found", "Payment not found."));
+
+                if (payment.Status is not (PaymentStatus.Captured or PaymentStatus.Paid or PaymentStatus.PartiallyRefunded))
+                {
+                    return Result.Failure<PendingRefundReservation>(Error.Conflict(
+                        "payment.not_refundable",
+                        "Only captured or paid payments can be refunded."));
+                }
+
+                if (string.IsNullOrWhiteSpace(payment.ProviderTransactionId))
+                {
+                    return Result.Failure<PendingRefundReservation>(Error.Unprocessable(
+                        "payment.missing_provider_transaction",
+                        "Provider transaction ID is missing."));
+                }
+
+                var reservedOrRefunded = payment.Refunds
+                    .Where(r => !r.IsDeleted && r.Status is RefundStatus.Completed or RefundStatus.Pending)
+                    .Sum(r => r.Amount);
+                var availableToRefund = Math.Max(0m, payment.Amount - reservedOrRefunded);
+
+                if (roundedAmount > availableToRefund)
+                {
+                    return Result.Failure<PendingRefundReservation>(Error.Validation(
+                        "payment.invalid_refund_amount",
+                        $"Refund amount must be between 0.01 and {availableToRefund:0.00} EGP."));
+                }
+
+                var pendingRefund = new Refund
+                {
+                    PaymentId = payment.Id,
+                    Amount = roundedAmount,
+                    ReasonCode = normalizedReason,
+                    Status = RefundStatus.Pending,
+                    RequestedBy = adminUserId,
+                    RequestedAt = txNow,
+                    CreatedAt = txNow
+                };
+
+                await refundRepo.AddAsync(pendingRefund, txCt);
+                // Bump UpdatedAt on Payment so PostgreSQL xmin optimistic concurrency serializes concurrent refund reservations.
+                payment.UpdatedAt = txNow;
+                paymentRepo.Update(payment);
+                await unitOfWork.SaveChangesAsync(txCt);
+
+                return Result.Success(new PendingRefundReservation(
+                    pendingRefund.Id,
+                    payment.ProviderTransactionId));
+            }, ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Result.Failure<RefundDto>(Error.Conflict(
+                "payment.concurrent_refund_conflict",
+                "Another refund is currently being processed for this payment. Please refresh and retry."));
+        }
+
+        if (reservationResult.IsFailure)
+            return Result.Failure<RefundDto>(reservationResult.Error);
+
+        var reservation = reservationResult.Value;
 
         var gatewayResult = await paymentGateway.RefundAsync(
-            payment.ProviderTransactionId,
-            request.Amount,
-            request.ReasonCode,
+            reservation.ProviderTransactionId,
+            roundedAmount,
+            normalizedReason,
             ct);
 
-        if (gatewayResult.IsFailure)
-            return Result.Failure<RefundDto>(gatewayResult.Error);
-
-        var refund = new Refund
+        var finalizeResult = await unitOfWork.ExecuteInTransactionAsync(async txCt =>
         {
-            PaymentId = payment.Id,
-            Amount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero),
-            ReasonCode = request.ReasonCode.Trim(),
-            Status = gatewayResult.Value.Status,
-            ProviderRefundId = gatewayResult.Value.ProviderRefundId,
-            RequestedBy = adminUserId,
-            RequestedAt = clock.UtcNow,
-            CompletedAt = gatewayResult.Value.Status == RefundStatus.Completed ? clock.UtcNow : null
-        };
+            var txNow = clock.UtcNow;
+            var paymentRepo = unitOfWork.GetRepository<Domain.Models.Payments.Payment, Guid>();
+            var refundRepo = unitOfWork.GetRepository<Refund, Guid>();
 
-        await unitOfWork.GetRepository<Refund, Guid>().AddAsync(refund, ct);
+            var payment = await paymentRepo.GetByIdWithSpecAsync(
+                new PaymentWithRefundsSpecification(paymentId),
+                txCt);
+            var refund = payment?.Refunds.FirstOrDefault(r => r.Id == reservation.RefundId)
+                ?? await refundRepo.GetByIdAsync(reservation.RefundId, txCt);
 
-        if (refund.Status == RefundStatus.Completed)
-        {
-            var isFullRefund = refund.Amount >= payment.RemainingRefundable;
-            payment.Status = isFullRefund ? PaymentStatus.Refunded : PaymentStatus.PartiallyRefunded;
-            paymentRepo.Update(payment);
-
-            var ledgerRepo = unitOfWork.GetRepository<LedgerEntry, Guid>();
-            var refundRefId = refund.Id.ToString("D");
-            var refundEntries = new List<LedgerEntry>
+            if (payment is null || refund is null)
             {
-                LedgerEntry.Create(
-                    referenceType: "Refund",
-                    referenceId: refundRefId,
-                    entryCode: "platform_refund_outflow",
-                    accountType: LedgerAccountType.Platform,
-                    accountId: null,
-                    kind: LedgerEntryKind.Refund,
-                    direction: LedgerDirection.Debit,
-                    amount: refund.Amount,
-                    description: $"Refund processed for payment {payment.Id} ({refund.ReasonCode})",
-                    createdAt: clock.UtcNow,
-                    orderId: payment.OrderId,
-                    paymentId: payment.Id),
-                LedgerEntry.Create(
-                    referenceType: "Refund",
-                    referenceId: refundRefId,
-                    entryCode: "customer_refund_credit",
-                    accountType: LedgerAccountType.Customer,
-                    accountId: payment.Order?.CustomerId,
-                    kind: LedgerEntryKind.Refund,
-                    direction: LedgerDirection.Credit,
-                    amount: refund.Amount,
-                    description: $"Customer refund credited for payment {payment.Id} ({refund.ReasonCode})",
-                    createdAt: clock.UtcNow,
-                    orderId: payment.OrderId,
-                    paymentId: payment.Id)
-            };
+                return Result.Failure<FinalizeRefundTxOutcome>(Error.NotFound(
+                    "payment.not_found",
+                    "Payment or refund record not found."));
+            }
 
-            LedgerEntry.EnsureBalancedBatch(refundEntries, $"Refund:{refund.Id}");
-            await ledgerRepo.AddRangeAsync(refundEntries, ct);
-        }
+            if (gatewayResult.IsFailure)
+            {
+                refund.Status = RefundStatus.Failed;
+                refund.UpdatedAt = txNow;
+                refundRepo.Update(refund);
+                await unitOfWork.SaveChangesAsync(txCt);
 
-        if (adminUserId != Guid.Empty)
-        {
-            await ServiceHelpers.WriteAuditLogAsync(
-                unitOfWork,
-                clock,
-                currentUser,
-                adminUserId,
-                "RequestRefund",
-                nameof(Refund),
-                refund.Id.ToString(),
-                null,
-                $"{refund.Amount:0.00} EGP ({refund.ReasonCode})",
-                ct);
-        }
+                return Result.Success(new FinalizeRefundTxOutcome(null, gatewayResult.Error));
+            }
 
-        await unitOfWork.SaveChangesAsync(ct);
-        return Result.Success(refund.ToDto());
+            // Capture remaining refundable BEFORE flipping refund.Status to Completed so TotalRefunded does not double count this refund.
+            var remainingBeforeRefund = payment.RemainingRefundable;
+            var isFullRefund = refund.Amount >= remainingBeforeRefund;
+
+            refund.Status = gatewayResult.Value.Status;
+            refund.ProviderRefundId = gatewayResult.Value.ProviderRefundId;
+            refund.CompletedAt = gatewayResult.Value.Status == RefundStatus.Completed ? txNow : null;
+            refund.UpdatedAt = txNow;
+            refundRepo.Update(refund);
+
+            if (refund.Status == RefundStatus.Completed)
+            {
+                payment.Status = isFullRefund ? PaymentStatus.Refunded : PaymentStatus.PartiallyRefunded;
+                payment.UpdatedAt = txNow;
+                paymentRepo.Update(payment);
+
+                var ledgerRepo = unitOfWork.GetRepository<LedgerEntry, Guid>();
+                var refundRefId = refund.Id.ToString("D");
+                var refundEntries = new List<LedgerEntry>
+                {
+                    LedgerEntry.Create(
+                        referenceType: "Refund",
+                        referenceId: refundRefId,
+                        entryCode: "platform_refund_outflow",
+                        accountType: LedgerAccountType.Platform,
+                        accountId: null,
+                        kind: LedgerEntryKind.Refund,
+                        direction: LedgerDirection.Debit,
+                        amount: refund.Amount,
+                        description: $"Refund processed for payment {payment.Id} ({refund.ReasonCode})",
+                        createdAt: txNow,
+                        orderId: payment.OrderId,
+                        paymentId: payment.Id),
+                    LedgerEntry.Create(
+                        referenceType: "Refund",
+                        referenceId: refundRefId,
+                        entryCode: "customer_refund_credit",
+                        accountType: LedgerAccountType.Customer,
+                        accountId: payment.Order?.CustomerId,
+                        kind: LedgerEntryKind.Refund,
+                        direction: LedgerDirection.Credit,
+                        amount: refund.Amount,
+                        description: $"Customer refund credited for payment {payment.Id} ({refund.ReasonCode})",
+                        createdAt: txNow,
+                        orderId: payment.OrderId,
+                        paymentId: payment.Id)
+                };
+
+                LedgerEntry.EnsureBalancedBatch(refundEntries, $"Refund:{refund.Id}");
+                await ledgerRepo.AddRangeAsync(refundEntries, txCt);
+            }
+
+            if (adminUserId != Guid.Empty)
+            {
+                await ServiceHelpers.WriteAuditLogAsync(
+                    unitOfWork,
+                    clock,
+                    currentUser,
+                    adminUserId,
+                    "RequestRefund",
+                    nameof(Refund),
+                    refund.Id.ToString(),
+                    null,
+                    $"{refund.Amount:0.00} EGP ({refund.ReasonCode})",
+                    txCt);
+            }
+
+            await unitOfWork.SaveChangesAsync(txCt);
+            return Result.Success(new FinalizeRefundTxOutcome(refund.ToDto(), null));
+        }, ct);
+
+        if (finalizeResult.IsFailure)
+            return Result.Failure<RefundDto>(finalizeResult.Error);
+
+        if (finalizeResult.Value.GatewayError is not null)
+            return Result.Failure<RefundDto>(finalizeResult.Value.GatewayError);
+
+        return Result.Success(finalizeResult.Value.Refund!);
     }
 
     private static string? TryGetString(JsonElement root, string propertyName)
@@ -460,4 +690,54 @@ public sealed class PaymentService(
             _ => null
         };
     }
+
+    private static bool TryGetOptionalAmount(JsonElement root, out decimal? amount)
+    {
+        amount = null;
+        if (!root.TryGetProperty("amount", out var prop) || prop.ValueKind == JsonValueKind.Null)
+            return true;
+
+        if (prop.ValueKind == JsonValueKind.Number)
+        {
+            if (prop.TryGetDecimal(out var numeric))
+            {
+                amount = numeric;
+                return true;
+            }
+
+            return false;
+        }
+
+        if (prop.ValueKind == JsonValueKind.String)
+        {
+            var raw = prop.GetString();
+            if (string.IsNullOrWhiteSpace(raw))
+                return true;
+
+            if (decimal.TryParse(raw.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed))
+            {
+                amount = parsed;
+                return true;
+            }
+
+            return false;
+        }
+
+        return false;
+    }
+
+    private sealed record WebhookTxOutcome(
+        WebhookProcessResultDto? Response,
+        Domain.Models.Ordering.Order? ConfirmedOrder,
+        Guid? CancelledOrderAlertId,
+        string? CancelledOrderAlertMessage,
+        Error? CommittedFailureError);
+
+    private sealed record PendingRefundReservation(
+        Guid RefundId,
+        string ProviderTransactionId);
+
+    private sealed record FinalizeRefundTxOutcome(
+        RefundDto? Refund,
+        Error? GatewayError);
 }

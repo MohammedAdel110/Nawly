@@ -87,6 +87,41 @@ public sealed class AuthController(IAuthService authService) : ApiBaseController
         return HandleResult(result);
     }
 
+    [Authorize]
+    [HttpPost("mfa/setup")]
+    public async Task<IActionResult> SetupMfa(CancellationToken ct)
+    {
+        if (!TryGetAuthenticatedUserId(out var userId))
+            return UnauthorizedProblem();
+
+        var result = await authService.SetupMfaAsync(userId, ct);
+        return HandleResult(result);
+    }
+
+    [Authorize]
+    [EnableRateLimiting("auth-login")]
+    [HttpPost("mfa/enable")]
+    public async Task<IActionResult> EnableMfa([FromBody] EnableMfaRequestDto request, CancellationToken ct)
+    {
+        if (!TryGetAuthenticatedUserId(out var userId))
+            return UnauthorizedProblem();
+
+        var result = await authService.EnableMfaAsync(userId, request, ct);
+        return HandleResult(result);
+    }
+
+    [Authorize]
+    [EnableRateLimiting("auth-login")]
+    [HttpPost("mfa/disable")]
+    public async Task<IActionResult> DisableMfa([FromBody] DisableMfaRequestDto request, CancellationToken ct)
+    {
+        if (!TryGetAuthenticatedUserId(out var userId))
+            return UnauthorizedProblem();
+
+        var result = await authService.DisableMfaAsync(userId, request, ct);
+        return HandleResult(result);
+    }
+
     [AllowAnonymous]
     [EnableRateLimiting("auth-login")]
     [HttpPost("token/refresh")]

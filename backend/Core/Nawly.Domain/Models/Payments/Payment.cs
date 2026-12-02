@@ -25,7 +25,7 @@ public class Payment : BaseGuidEntity
     public ICollection<Refund> Refunds { get; set; } = [];
 
     public decimal TotalRefunded => Refunds
-        .Where(r => r.Status == RefundStatus.Completed)
+        .Where(r => !r.IsDeleted && r.Status == RefundStatus.Completed)
         .Sum(r => r.Amount);
 
     public decimal RemainingRefundable => Math.Max(0m, Amount - TotalRefunded);

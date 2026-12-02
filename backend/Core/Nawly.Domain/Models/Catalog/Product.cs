@@ -53,6 +53,7 @@ public class Product : BaseGuidEntity
 
     public Result ValidateSelectedOptions(IReadOnlyCollection<Guid> selectedOptionIds)
     {
+        var distinctOptionIds = selectedOptionIds.Distinct().ToList();
         var activeGroups = OptionGroups.Where(g => !g.IsDeleted).ToList();
         var validOptions = activeGroups
             .SelectMany(g => g.Options
@@ -60,7 +61,7 @@ public class Product : BaseGuidEntity
                 .Select(o => (Group: g, Option: o)))
             .ToDictionary(x => x.Option.Id);
 
-        foreach (var optId in selectedOptionIds)
+        foreach (var optId in distinctOptionIds)
         {
             if (!validOptions.ContainsKey(optId))
             {
@@ -72,7 +73,7 @@ public class Product : BaseGuidEntity
 
         foreach (var group in activeGroups)
         {
-            var selectedInGroup = selectedOptionIds.Count(id =>
+            var selectedInGroup = distinctOptionIds.Count(id =>
                 validOptions.TryGetValue(id, out var entry) && entry.Group.Id == group.Id);
 
             var minRequired = group.IsRequired ? Math.Max(1, group.MinSelect) : Math.Max(0, group.MinSelect);

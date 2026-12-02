@@ -45,7 +45,7 @@ public sealed class ProfileService(
         var newEmail = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
         if (newEmail is not null && !string.Equals(user.Email, newEmail, StringComparison.OrdinalIgnoreCase))
         {
-            var emailOwner = await userRepo.GetByIdWithSpecAsync(new UserByPhoneOrEmailSpecification(newEmail), ct);
+            var emailOwner = await userManager.FindByEmailAsync(newEmail);
             if (emailOwner is not null && emailOwner.Id != user.Id)
             {
                 return Result.Failure<ProfileDto>(
@@ -55,7 +55,9 @@ public sealed class ProfileService(
 
         user.FullName = request.FullName.Trim();
         user.Email = newEmail;
-        user.NormalizedEmail = user.Email?.ToUpperInvariant();
+        user.NormalizedEmail = user.Email is null
+            ? null
+            : (userManager.NormalizeEmail(user.Email) ?? user.Email.ToUpperInvariant());
         user.PreferredLanguage = request.PreferredLanguage;
         user.UpdatedAt = clock.UtcNow;
 

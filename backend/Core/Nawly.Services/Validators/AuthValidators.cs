@@ -153,3 +153,33 @@ public sealed class ChangePasswordDtoValidator : AbstractValidator<ChangePasswor
             .WithMessage("Password must include at least one numeric digit.");
     }
 }
+
+public sealed class EnableMfaRequestDtoValidator : AbstractValidator<EnableMfaRequestDto>
+{
+    public EnableMfaRequestDtoValidator()
+    {
+        RuleFor(x => x.Code)
+            .NotEmpty()
+            .Must(IsSixDigitCode)
+            .WithMessage("Verification code must be 6 numeric digits.");
+    }
+
+    private static bool IsSixDigitCode(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+
+        var normalized = raw.Trim().Replace(" ", string.Empty).Replace("-", string.Empty);
+        return normalized.Length == 6 && normalized.All(char.IsAsciiDigit);
+    }
+}
+
+public sealed class DisableMfaRequestDtoValidator : AbstractValidator<DisableMfaRequestDto>
+{
+    public DisableMfaRequestDtoValidator()
+    {
+        RuleFor(x => x.CurrentPassword)
+            .NotEmpty()
+            .MaximumLength(128);
+    }
+}
