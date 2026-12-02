@@ -1,135 +1,174 @@
 import { Routes } from '@angular/router';
-import { authGuard } from '../../core/guards/auth.guard';
+import { authGuard, unsavedChangesGuard } from '../../core/guards/auth.guard';
 import { customerGuard } from '../../core/guards/role.guard';
-import {
-  NawlyRoutePlaceholderComponent,
-  RoutePlaceholderData,
-} from '../../shared/components/route-placeholder/nawly-route-placeholder.component';
-
-function customerPage(
-  pageId: string,
-  titleAr: string,
-  titleEn: string,
-  phase = 'Phase 2–3',
-): RoutePlaceholderData {
-  return {
-    pageId,
-    titleAr,
-    titleEn,
-    areaAr: 'تطبيق العملاء',
-    areaEn: 'Customer App',
-    phase,
-  };
-}
 
 export const CUSTOMER_ROUTES: Routes = [
+  // C-01: Customer Home
   {
     path: '',
     pathMatch: 'full',
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-01', 'الصفحة الرئيسية — سوق نوى', 'Home — Nawa Marketplace', 'Phase 2'),
+    loadComponent: () =>
+      import('./pages/home/customer-home.component').then((m) => m.CustomerHomeComponent),
+    title: 'نوى — كل طلباتك لحد عندك | NAWA Home',
   },
+  // C-02: Delivery Area Picker (Standalone Page Route)
   {
     path: 'area',
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-02', 'اختيار المنطقة والتوصيل في نوى', 'Delivery Area Selector', 'Phase 2'),
+    loadComponent: () =>
+      import('./pages/area/area-picker-page.component').then((m) => m.AreaPickerPageComponent),
+    title: 'تحديد منطقة التوصيل — نوى | NAWA Delivery Area',
   },
+  // C-03: Store Listing & Directory
   {
     path: 'stores',
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-03', 'دليل المحلات والتصنيفات', 'Store Directory & Filters', 'Phase 2'),
+    loadComponent: () =>
+      import('./pages/store-listing/store-listing.component').then((m) => m.StoreListingComponent),
+    title: 'دليل المحلات والمتاجر — نوى | NAWA Stores',
   },
+  // C-04: Unified Store & Product Search
   {
     path: 'search',
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-04', 'البحث الموحد في المحلات والمنتجات', 'Unified Store & Product Search', 'Phase 2'),
+    loadComponent: () =>
+      import('./pages/search/customer-search.component').then((m) => m.CustomerSearchComponent),
+    title: 'البحث عن المحلات والأصناف — نوى | NAWA Search',
   },
+  // C-05: Store Page & Menu
   {
     path: 'stores/:slug',
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-05', 'صفحة المتجر وقائمة المنتجات', 'Store Profile & Menu', 'Phase 2'),
+    loadComponent: () =>
+      import('./pages/store-detail/store-detail.component').then((m) => m.StoreDetailComponent),
+    title: 'صفحة المتجر والمنيو — نوى | NAWA Store',
   },
+  // C-07: Shopping Cart
   {
     path: 'cart',
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-07', 'سلة المشتريات', 'Shopping Cart', 'Phase 2'),
+    loadComponent: () =>
+      import('./pages/cart/customer-cart.component').then((m) => m.CustomerCartComponent),
+    title: 'سلة المشتريات — نوى | NAWA Cart',
   },
+  // C-08: Checkout
   {
     path: 'checkout',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-08', 'إتمام الطلب والدفع', 'Checkout', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/checkout/customer-checkout.component').then(
+        (m) => m.CustomerCheckoutComponent,
+      ),
+    title: 'إتمام الطلب والدفع — نوى | NAWA Checkout',
   },
+  // C-11: Order History
   {
     path: 'orders',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-11', 'سجل طلباتي', 'Order History', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/orders/customer-orders.component').then((m) => m.CustomerOrdersComponent),
+    title: 'طلباتي السابقة والحالية — نوى | NAWA Orders',
   },
+  // C-09: Online Payment & Retry
   {
     path: 'orders/:id/payment',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-09', 'الدفع الإلكتروني وإعادة المحاولة', 'Online Payment & Retry', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/order-payment/customer-order-payment.component').then(
+        (m) => m.CustomerOrderPaymentComponent,
+      ),
+    title: 'الدفع الإلكتروني وإعادة المحاولة — نوى | NAWA Payment',
   },
+  // C-12: Rate Order & Review
   {
     path: 'orders/:id/review',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-12', 'تقييم الطلب والمتجر', 'Rate Order & Review', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/order-review/customer-order-review.component').then(
+        (m) => m.CustomerOrderReviewComponent,
+      ),
+    title: 'تقييم الطلب والمتجر — نوى | NAWA Order Review',
   },
+  // C-10: Order Confirmation & Live Tracking
   {
     path: 'orders/:id',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-10', 'تأكيد الطلب والتتبع المباشر', 'Order Confirmation & Live Tracking', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/order-detail/customer-order-detail.component').then(
+        (m) => m.CustomerOrderDetailComponent,
+      ),
+    title: 'تأكيد الطلب والتتبع المباشر — نوى | NAWA Order Tracking',
   },
+  // C-13: Saved Addresses
   {
     path: 'account/addresses',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-13', 'العناوين المحفوظة', 'Saved Addresses', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/addresses/saved-addresses.component').then((m) => m.SavedAddressesComponent),
+    title: 'العناوين المحفوظة — نوى | NAWA Saved Addresses',
   },
+  // C-14: Favorite Stores
   {
     path: 'account/favorites',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-14', 'المتاجر المفضلة', 'Favorite Stores', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/favorites/account-favorites.component').then(
+        (m) => m.AccountFavoritesComponent,
+      ),
+    title: 'المتاجر المفضلة — نوى | NAWA Favorites',
   },
+  // C-15: Profile Settings
   {
     path: 'account/profile',
     canActivate: [authGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-15', 'الحساب والملف الشخصي', 'Account & Profile', 'Phase 3'),
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () =>
+      import('./pages/account-profile/account-profile.component').then(
+        (m) => m.AccountProfileComponent,
+      ),
+    title: 'حسابي والبيانات الشخصية — نوى | NAWA Profile',
   },
+  // C-16: Security & Active Sessions
   {
     path: 'account/security',
     canActivate: [authGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-16', 'الأمان والمصادقة الثنائية والجلسات', 'Security, MFA & Sessions', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/account-security/account-security.component').then(
+        (m) => m.AccountSecurityComponent,
+      ),
+    title: 'الأمان والجلسات والخصوصية — نوى | NAWA Security',
   },
+  // C-17: Notifications Center
   {
     path: 'notifications',
     canActivate: [authGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-17', 'مركز الإشعارات', 'Notifications Center', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/notifications/notifications-center.component').then(
+        (m) => m.NotificationsCenterComponent,
+      ),
+    title: 'الإشعارات والتنبيهات — نوى | NAWA Notifications',
   },
+  // C-18: My Support Tickets
   {
     path: 'support',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-18', 'تذاكر الدعم الفني', 'My Support Tickets', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/support/support-tickets.component').then((m) => m.SupportTicketsComponent),
+    title: 'مركز الدعم والتذاكر — نوى | NAWA Support',
   },
+  // C-19: New Support Ticket
   {
     path: 'support/new',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-19', 'فتح تذكرة دعم جديدة', 'New Support Ticket', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/support/support-new-ticket.component').then(
+        (m) => m.SupportNewTicketComponent,
+      ),
+    title: 'فتح تذكرة دعم جديدة — نوى | NAWA New Ticket',
   },
+  // C-20: Support Ticket Thread
   {
     path: 'support/:id',
     canActivate: [customerGuard],
-    component: NawlyRoutePlaceholderComponent,
-    data: customerPage('C-20', 'محادثة تذكرة الدعم', 'Support Ticket Thread', 'Phase 3'),
+    loadComponent: () =>
+      import('./pages/support/support-ticket-detail.component').then(
+        (m) => m.SupportTicketDetailComponent,
+      ),
+    title: 'محادثة تذكرة الدعم — نوى | NAWA Support Ticket',
   },
 ];

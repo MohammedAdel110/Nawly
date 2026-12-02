@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تتبع الأوردر — ناولي</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface min-h-[884px] flex flex-col font-body antialiased pb-12 selection:bg-light-primary-container" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Top Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 border-b border-light-outline-variant/50 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <a href="../mobile-home/HomeMobile.html" class="p-1 rounded-lg hover:bg-light-surface-variant text-light-on-surface" aria-label="رجوع">
+        <span class="material-symbols-outlined text-2xl">arrow_forward</span>
+      </a>
+      <h1 class="font-headline font-bold text-headline-sm text-light-on-surface">تتبع الأوردر المباشر</h1>
+    </div>
+
+    <a href="https://wa.me/201024567890" target="_blank" class="p-2 rounded-xl bg-emerald-100 text-emerald-800" aria-label="واتساب">
+      <span class="material-symbols-outlined text-xl">chat</span>
+    </a>
+  </header>
+
+  <!-- Mobile Tracking Feed -->
+  <main class="flex-1 px-4 py-4 space-y-4">
+    
+    <!-- Top Status Summary Card -->
+    <div class="bg-white rounded-2xl border border-light-outline-variant/70 p-4 shadow-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] text-light-outline font-headline block">#NW-ORD-8942</span>
+          <h2 class="font-headline font-extrabold text-label-lg text-light-on-surface">الكابتن في طريقه لمنزلك</h2>
+        </div>
+        <div class="text-left bg-light-surface-variant/40 px-3 py-1.5 rounded-xl border border-light-outline-variant/50">
+          <span class="text-[10px] text-light-outline block font-headline">الوصول:</span>
+          <strong class="font-code font-bold text-sm text-light-primary">15-20 د</strong>
+        </div>
+      </div>
+
+      <!-- 4-Step Stepper -->
+      <div class="relative pt-1">
+        <div class="flex items-center justify-between text-center relative z-10">
+          <div class="flex flex-col items-center gap-1">
+            <span class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">
+              <span class="material-symbols-outlined text-base">check</span>
+            </span>
+            <span class="text-[10px] font-headline font-bold text-emerald-800">التأكيد</span>
+          </div>
+
+          <div class="flex flex-col items-center gap-1">
+            <span class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">
+              <span class="material-symbols-outlined text-base">check</span>
+            </span>
+            <span class="text-[10px] font-headline font-bold text-emerald-800">التجهيز</span>
+          </div>
+
+          <div class="flex flex-col items-center gap-1">
+            <span class="w-8 h-8 rounded-full bg-light-primary text-white flex items-center justify-center font-bold text-xs animate-pulse">
+              <span class="material-symbols-outlined text-base">moped</span>
+            </span>
+            <span class="text-[10px] font-headline font-bold text-light-primary">في الطريق</span>
+          </div>
+
+          <div class="flex flex-col items-center gap-1">
+            <span class="w-8 h-8 rounded-full bg-light-surface-variant text-light-outline flex items-center justify-center font-bold text-xs">
+              <span class="material-symbols-outlined text-base">home</span>
+            </span>
+            <span class="text-[10px] font-headline text-light-outline">التسليم</span>
+          </div>
+        </div>
+
+        <div class="absolute top-5 left-6 right-6 h-0.5 bg-light-outline-variant/60 -z-0">
+          <div class="h-full bg-emerald-600 w-2/3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Map Simulation Preview -->
+    <div class="w-full h-56 rounded-2xl bg-slate-100 border border-light-outline-variant relative overflow-hidden flex items-center justify-center">
+      <div class="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:14px_14px] opacity-70"></div>
+      
+      <!-- Roads -->
+      <div class="absolute w-full h-2.5 bg-amber-200 -rotate-6 top-1/2 -translate-y-1/2"></div>
+      <div class="absolute w-2.5 h-full bg-slate-300 left-1/3"></div>
+
+      <!-- Courier Marker -->
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center animate-bounce">
+        <span class="w-9 h-9 rounded-full bg-light-primary text-white flex items-center justify-center shadow-lg border-2 border-white">
+          <span class="material-symbols-outlined text-lg">two_wheeler</span>
+        </span>
+        <span class="text-[10px] font-headline font-bold bg-light-primary text-white px-1.5 py-0.5 rounded shadow mt-0.5">
+          كابتن سامح
+        </span>
+      </div>
+
+      <!-- Bottom badge -->
+      <div class="absolute bottom-2.5 inset-x-2.5 bg-white/95 px-3 py-1.5 rounded-xl border border-light-outline-variant shadow-sm text-xs flex items-center justify-between">
+        <span>شارع داير الناحية، نوى</span>
+        <strong class="font-code text-emerald-700">على بعد 600 متر</strong>
+      </div>
+    </div>
+
+    <!-- Courier Info & Call Button -->
+    <div class="bg-white rounded-2xl border border-light-outline-variant/70 p-4 shadow-sm flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl bg-teal-100 text-teal-800 border border-teal-200 flex items-center justify-center font-bold font-headline text-lg">
+          س
+        </div>
+        <div>
+          <h3 class="font-headline font-bold text-label-md text-light-on-surface">كابتن سامح إبراهيم</h3>
+          <p class="text-[11px] text-light-on-surface-variant">موتوسيكل دايون أحمر • تقييم 4.9</p>
+        </div>
+      </div>
+
+      <a href="tel:01099887766" class="px-3.5 py-2.5 rounded-xl bg-light-surface-variant hover:bg-light-surface-variant/80 text-light-primary font-headline text-xs font-bold flex items-center gap-1">
+        <span class="material-symbols-outlined text-base">call</span>
+        <span>اتصال</span>
+      </a>
+    </div>
+
+    <!-- Cash Reminder Notice -->
+    <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between">
+      <span class="flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-base text-amber-700">payments</span>
+        <span>تجهيز المبلغ كاش للكابتن:</span>
+      </span>
+      <strong class="font-code font-bold text-sm text-light-primary">155.00 ج.م</strong>
+    </div>
+
+  </main>
+
+
+
+</body></html>

@@ -1,26 +1,12 @@
 import { Routes } from '@angular/router';
 import { courierStatusGateGuard } from '../../core/guards/status-gate.guard';
-import {
-  NawlyRoutePlaceholderComponent,
-  RoutePlaceholderData,
-} from '../../shared/components/route-placeholder/nawly-route-placeholder.component';
 import { CourierStatusGateComponent } from './pages/courier-status-gate/courier-status-gate.component';
-
-function courierPage(pageId: string, titleAr: string, titleEn: string): RoutePlaceholderData {
-  return {
-    pageId,
-    titleAr,
-    titleEn,
-    areaAr: 'بوابة المندوب',
-    areaEn: 'Courier Portal',
-    phase: 'Phase 4',
-  };
-}
 
 export const COURIER_ROUTES: Routes = [
   {
     path: 'status',
     component: CourierStatusGateComponent,
+    title: 'حالة حساب المندوب — نوى | Courier Status',
   },
   {
     path: '',
@@ -29,23 +15,35 @@ export const COURIER_ROUTES: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        component: NawlyRoutePlaceholderComponent,
-        data: courierPage('K-02', 'لوحة الكابتن واستقبال الطلبات', 'Courier Home & Duty Board'),
+        loadComponent: () =>
+          import('./pages/duty-board/courier-duty-board.component').then(
+            (m) => m.CourierDutyBoardComponent,
+          ),
+        title: 'لوحة الكابتن — نوى | NAWA Courier Duty Board',
       },
       {
         path: 'deliveries/:id',
-        component: NawlyRoutePlaceholderComponent,
-        data: courierPage('K-04', 'خطوات تسليم الطلب', 'Active Delivery Stepper'),
+        loadComponent: () =>
+          import('./pages/delivery-stepper/courier-delivery-stepper.component').then(
+            (m) => m.CourierDeliveryStepperComponent,
+          ),
+        title: 'تفاصيل وخطوات التوصيل — نوى | NAWA Delivery Stepper',
       },
       {
         path: 'earnings',
-        component: NawlyRoutePlaceholderComponent,
-        data: courierPage('K-06', 'الأرباح والتحصيل النقدي والتسويات', 'Earnings, COD Cash & Settlements'),
+        loadComponent: () =>
+          import('./pages/earnings/courier-earnings.component').then(
+            (m) => m.CourierEarningsComponent,
+          ),
+        title: 'أرباح الكابتن والتسويات — نوى | NAWA Courier Earnings',
       },
       {
         path: 'profile',
-        component: NawlyRoutePlaceholderComponent,
-        data: courierPage('K-07', 'ملف المندوب والمركبة', 'Courier Profile & Vehicle'),
+        loadComponent: () =>
+          import('./pages/profile/courier-profile.component').then(
+            (m) => m.CourierProfileComponent,
+          ),
+        title: 'ملف المندوب والمركبة — نوى | NAWA Courier Profile',
       },
     ],
   },

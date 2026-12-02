@@ -1,0 +1,434 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>قائمة محلات ومطاعم نوى — ناولي</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface min-h-[1024px] flex flex-col font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Desktop Header -->
+  <header class="w-full bg-white border-b border-light-outline-variant/60 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
+      
+      <a href="../customer-home/Home.html" class="flex items-center gap-3 shrink-0">
+        <div class="w-11 h-11 rounded-xl bg-light-primary flex items-center justify-center text-white shadow-sm shadow-light-primary/20">
+          <span class="material-symbols-outlined text-2xl" style="font-variation-settings: &#39;FILL&#39; 1;">storefront</span>
+        </div>
+        <div class="flex flex-col">
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-headline font-extrabold text-2xl text-light-primary tracking-tight">ناولي</span>
+            <span class="text-xs font-semibold text-light-secondary px-2 py-0.5 rounded-full bg-light-secondary-container/40">محلات القرية</span>
+          </div>
+          <span class="text-xs text-light-on-surface-variant font-medium">دليل متاجر ومطاعم نوى</span>
+        </div>
+      </a>
+
+      <!-- Search Bar -->
+      <div class="flex-1 max-w-lg">
+        <form action="../search/Search.html" method="GET" class="relative flex items-center">
+          <span class="material-symbols-outlined absolute right-3.5 text-xl text-light-primary pointer-events-none">search</span>
+          <input type="search" name="q" placeholder="ابحث عن أكلة أو محل في نوى..." class="w-full pr-11 pl-4 py-2.5 rounded-xl border border-light-outline-variant/70 bg-light-surface-variant/30 text-light-on-surface text-body-sm focus:bg-white focus:ring-2 focus:ring-light-primary">
+        </form>
+      </div>
+
+      <div class="flex items-center gap-6 shrink-0">
+        <a href="../customer-home/Home.html" class="text-body-sm font-headline text-light-on-surface-variant hover:text-light-primary transition-colors">
+          الرئيسية
+        </a>
+        <a href="../legal-help/LegalHelp.html?tab=help" class="text-body-sm font-headline text-light-on-surface-variant hover:text-light-primary transition-colors">
+          المساعدة
+        </a>
+        <a href="../signin/CustomerSignIn.html" class="px-5 py-2.5 rounded-xl bg-light-primary hover:bg-light-primary/95 text-light-on-primary font-headline text-label-md font-bold shadow-sm">
+          تسجيل الدخول
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Desktop 2-Column Catalog (Sidebar Filters + Store Cards Grid) -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    
+    <!-- Sidebar Filters (3 cols in RTL) -->
+    <aside class="lg:col-span-3 sticky top-28 bg-white rounded-2xl border border-light-outline-variant/80 p-6 shadow-sm space-y-6">
+      <div class="flex items-center justify-between border-b border-light-outline-variant/50 pb-3">
+        <h2 class="font-headline font-bold text-headline-sm text-light-on-surface">تصفية المحلات</h2>
+        <button class="text-xs font-headline text-light-primary hover:underline font-semibold">إعادة تعيين</button>
+      </div>
+
+      <!-- Categories Filter -->
+      <div class="space-y-3">
+        <span class="text-xs font-headline font-bold text-light-outline block">التصنيف الرئيسي</span>
+        <div class="space-y-2 text-body-sm">
+          <label class="flex items-center justify-between cursor-pointer p-2 rounded-lg bg-light-primary-container/20 font-headline font-bold text-light-primary">
+            <span class="flex items-center gap-2">
+              <input type="radio" name="cat" checked class="text-light-primary border-light-outline rounded-full">
+              <span>جميع الأقسام</span>
+            </span>
+            <span class="text-xs bg-light-primary text-white px-2 py-0.5 rounded-full">24</span>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer p-2 rounded-lg hover:bg-light-surface-variant/40 text-light-on-surface">
+            <span class="flex items-center gap-2">
+              <input type="radio" name="cat" class="text-light-primary border-light-outline rounded-full">
+              <span>مطاعم ومشاوي</span>
+            </span>
+            <span class="text-xs text-light-outline">8</span>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer p-2 rounded-lg hover:bg-light-surface-variant/40 text-light-on-surface">
+            <span class="flex items-center gap-2">
+              <input type="radio" name="cat" class="text-light-primary border-light-outline rounded-full">
+              <span>مخابز وفطير مشلتت</span>
+            </span>
+            <span class="text-xs text-light-outline">5</span>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer p-2 rounded-lg hover:bg-light-surface-variant/40 text-light-on-surface">
+            <span class="flex items-center gap-2">
+              <input type="radio" name="cat" class="text-light-primary border-light-outline rounded-full">
+              <span>سوبرماركت وبقالة</span>
+            </span>
+            <span class="text-xs text-light-outline">6</span>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer p-2 rounded-lg hover:bg-light-surface-variant/40 text-light-on-surface">
+            <span class="flex items-center gap-2">
+              <input type="radio" name="cat" class="text-light-primary border-light-outline rounded-full">
+              <span>صيدليات</span>
+            </span>
+            <span class="text-xs text-light-outline">5</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Village Zone Filter -->
+      <div class="space-y-3 border-t border-light-outline-variant/50 pt-4">
+        <span class="text-xs font-headline font-bold text-light-outline block">المنطقة في نوى</span>
+        <div class="space-y-2 text-body-sm">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked class="text-light-primary border-light-outline rounded">
+            <span>شارع داير الناحية</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked class="text-light-primary border-light-outline rounded">
+            <span>عزبة البرنس والمحطة</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked class="text-light-primary border-light-outline rounded">
+            <span>طريق شبين القناطر</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Quick Toggle: Open Now -->
+      <div class="border-t border-light-outline-variant/50 pt-4">
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="font-headline text-label-md font-bold text-light-on-surface">مفتوح للطلبات الآن</span>
+          <input type="checkbox" checked class="w-5 h-5 text-light-primary border-light-outline rounded focus:ring-light-primary">
+        </label>
+      </div>
+
+    </aside>
+
+    <!-- Stores Catalog Grid (9 cols in RTL) -->
+    <div class="lg:col-span-9 space-y-6">
+      
+      <!-- Catalog Title & Sort bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-light-outline-variant/70 shadow-xs">
+        <div>
+          <h1 class="font-headline font-extrabold text-headline-md text-light-on-surface">دليل محلات ومطاعم قرية نوى</h1>
+          <span class="text-xs text-light-on-surface-variant font-medium">عرض 24 محل نشط بنطاق القرية والضواحي</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-headline font-bold text-light-outline shrink-0">الترتيب:</span>
+          <select class="px-3 py-1.5 rounded-xl border border-light-outline-variant bg-light-surface text-xs font-headline font-bold text-light-on-surface focus:ring-1 focus:ring-light-primary">
+            <option>الأعلى تقييماً</option>
+            <option>الأقرب لموقعي</option>
+            <option>أقل وقت توصيل</option>
+            <option>أقل حد أدنى للطلب</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- Store 1 -->
+        <a href="../store-page/StorePage.html" class="block bg-white rounded-2xl border border-light-outline-variant/80 hover:border-light-primary p-5 shadow-sm hover:shadow-md transition-all">
+          <div class="flex items-start gap-4">
+            <div class="w-20 h-20 rounded-2xl bg-amber-500/10 text-amber-800 border border-amber-200 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-5xl">lunch_dining</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-headline font-bold text-headline-sm text-light-on-surface truncate">مشويات ومطعم البركة</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 shrink-0">
+                  مفتوح
+                </span>
+              </div>
+              <p class="text-xs text-light-on-surface-variant truncate mt-1">مشاوي على الفحم، كفتة بلدي، طواجن أرز</p>
+              
+              <div class="flex items-center gap-3 mt-3 text-xs text-light-on-surface-variant font-medium">
+                <div class="flex items-center gap-1 font-bold text-light-on-surface">
+                  <span class="material-symbols-outlined text-sm text-amber-500" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+                  <span>4.8</span>
+                  <span class="text-light-outline font-normal">(120+)</span>
+                </div>
+                <span>•</span>
+                <div class="flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">schedule</span>
+                  <span>25-35 دقيقة</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-light-outline-variant/40 flex items-center justify-between text-xs">
+            <span class="text-light-outline">شارع داير الناحية، نوى</span>
+            <div class="flex items-center gap-2">
+              <span class="font-headline font-bold text-light-primary">أقل طلب: 40 ج.م</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">توصيل 10 ج.م</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Store 2 -->
+        <a href="../store-page/StorePage.html" class="block bg-white rounded-2xl border border-light-outline-variant/80 hover:border-light-primary p-5 shadow-sm hover:shadow-md transition-all">
+          <div class="flex items-start gap-4">
+            <div class="w-20 h-20 rounded-2xl bg-orange-500/10 text-orange-800 border border-orange-200 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-5xl">bakery_dining</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-headline font-bold text-headline-sm text-light-on-surface truncate">مخبز وفطائر الأصيل</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 shrink-0">
+                  مفتوح
+                </span>
+              </div>
+              <p class="text-xs text-light-on-surface-variant truncate mt-1">فطير مشلتت فلاحي، رقاق، حواوشي بلدي</p>
+              
+              <div class="flex items-center gap-3 mt-3 text-xs text-light-on-surface-variant font-medium">
+                <div class="flex items-center gap-1 font-bold text-light-on-surface">
+                  <span class="material-symbols-outlined text-sm text-amber-500" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+                  <span>4.9</span>
+                  <span class="text-light-outline font-normal">(94)</span>
+                </div>
+                <span>•</span>
+                <div class="flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">schedule</span>
+                  <span>20-30 دقيقة</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-light-outline-variant/40 flex items-center justify-between text-xs">
+            <span class="text-light-outline">بجوار المسجد الكبير، نوى</span>
+            <div class="flex items-center gap-2">
+              <span class="font-headline font-bold text-light-primary">أقل طلب: 30 ج.م</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">توصيل 10 ج.م</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Store 3 -->
+        <a href="../store-page/StorePage.html" class="block bg-white rounded-2xl border border-light-outline-variant/80 hover:border-light-primary p-5 shadow-sm hover:shadow-md transition-all">
+          <div class="flex items-start gap-4">
+            <div class="w-20 h-20 rounded-2xl bg-emerald-500/10 text-emerald-800 border border-emerald-200 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-5xl">local_grocery_store</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-headline font-bold text-headline-sm text-light-on-surface truncate">ماركت البرنس والمحطة</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 shrink-0">
+                  مفتوح
+                </span>
+              </div>
+              <p class="text-xs text-light-on-surface-variant truncate mt-1">ألبان مزارع، أجبان، زيوت، مكرونة وبقوليات</p>
+              
+              <div class="flex items-center gap-3 mt-3 text-xs text-light-on-surface-variant font-medium">
+                <div class="flex items-center gap-1 font-bold text-light-on-surface">
+                  <span class="material-symbols-outlined text-sm text-amber-500" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+                  <span>4.6</span>
+                  <span class="text-light-outline font-normal">(48)</span>
+                </div>
+                <span>•</span>
+                <div class="flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">schedule</span>
+                  <span>20-25 دقيقة</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-light-outline-variant/40 flex items-center justify-between text-xs">
+            <span class="text-light-outline">عزبة البرنس، نوى</span>
+            <div class="flex items-center gap-2">
+              <span class="font-headline font-bold text-light-primary">أقل طلب: 25 ج.م</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">توصيل 10 ج.م</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Store 4 -->
+        <a href="../store-page/StorePage.html" class="block bg-white rounded-2xl border border-light-outline-variant/80 hover:border-light-primary p-5 shadow-sm hover:shadow-md transition-all">
+          <div class="flex items-start gap-4">
+            <div class="w-20 h-20 rounded-2xl bg-teal-500/10 text-teal-800 border border-teal-200 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-5xl">prescriptions</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-headline font-bold text-headline-sm text-light-on-surface truncate">صيدلية د. أحمد عبد المنعم</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 shrink-0">
+                  مفتوح 24 س
+                </span>
+              </div>
+              <p class="text-xs text-light-on-surface-variant truncate mt-1">أدوية، مستلزمات رعاية أطفال، مسكنات</p>
+              
+              <div class="flex items-center gap-3 mt-3 text-xs text-light-on-surface-variant font-medium">
+                <div class="flex items-center gap-1 font-bold text-light-on-surface">
+                  <span class="material-symbols-outlined text-sm text-amber-500" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+                  <span>4.7</span>
+                  <span class="text-light-outline font-normal">(52)</span>
+                </div>
+                <span>•</span>
+                <div class="flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">schedule</span>
+                  <span>15-20 دقيقة</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-light-outline-variant/40 flex items-center justify-between text-xs">
+            <span class="text-light-outline">طريق نوى - شبين القناطر</span>
+            <div class="flex items-center gap-2">
+              <span class="font-headline font-bold text-light-primary">أقل طلب: 20 ج.م</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">توصيل 10 ج.م</span>
+            </div>
+          </div>
+        </a>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <footer class="w-full bg-white border-t border-light-outline-variant/50 py-8 mt-auto text-center text-body-sm text-light-on-surface-variant">
+    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <span>ناولي — دليل ومتاجر قرية نوى، مركز شبين القناطر © 2026</span>
+      <div class="flex items-center gap-6 text-xs font-headline font-medium">
+        <a href="../join-store/JoinStore.html" class="hover:underline">سجل متجرك الآن</a>
+        <a href="../legal-help/LegalHelp.html?tab=terms" class="hover:underline">شروط البيع والتوصيل</a>
+      </div>
+    </div>
+  </footer>
+
+
+
+</body></html>

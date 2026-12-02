@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { NawlyAppShellPublicComponent } from '../../../../shared/components/app-shell-public/nawly-app-shell-public.component';
@@ -245,7 +246,7 @@ const PRIVACY_SECTIONS: readonly LegalSection[] = [
               </p>
               <a
                 routerLink="/help"
-                class="min-h-[48px] px-5 py-2.5 rounded-xl bg-light-primary hover:bg-teal-900 text-white font-label font-bold text-sm inline-flex items-center gap-2 transition-colors"
+                class="min-h-[48px] px-5 py-2.5 rounded-xl bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold text-sm inline-flex items-center gap-2 transition-colors"
               >
                 <span class="material-symbols-outlined text-lg" aria-hidden="true">help</span>
                 <span>{{ i18n.dict().navHelp }}</span>
@@ -261,8 +262,12 @@ export class LegalPageComponent {
   private readonly route = inject(ActivatedRoute);
   protected readonly i18n = inject(I18nService);
 
+  private readonly routeData = toSignal(this.route.data, {
+    initialValue: this.route.snapshot.data,
+  });
+
   protected readonly isPrivacy = computed(
-    () => (this.route.snapshot.data['legalType'] as string | undefined) === 'privacy',
+    () => (this.routeData()['legalType'] as string | undefined) === 'privacy',
   );
 
   protected readonly sections = computed(() =>
@@ -270,6 +275,13 @@ export class LegalPageComponent {
   );
 
   protected readonly activeSectionId = signal<string>('');
+
+  constructor() {
+    effect(() => {
+      const first = this.sections()[0]?.id ?? '';
+      this.activeSectionId.set(first);
+    });
+  }
 
   protected scrollToSection(id: string): void {
     this.activeSectionId.set(id);

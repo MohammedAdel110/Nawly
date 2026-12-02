@@ -1,0 +1,226 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تذكرة جديدة - ناولي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Cairo', sans-serif; }
+    .font-mono-num { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface min-h-[884px] flex flex-col pb-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Top Bar -->
+  <header class="bg-surface border-b border-outline-variant/30 sticky top-0 z-40 px-4 h-14 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <a href="../mobile-support-center/SupportCenterMobile.html" class="p-2 -mr-2 text-on-surface-variant hover:text-on-surface">
+        <svg class="w-6 h-6 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+      </a>
+      <h1 class="font-heading font-black text-lg text-on-surface">إنشاء تذكرة جديدة</h1>
+    </div>
+  </header>
+
+  <!-- Mobile Form Body -->
+  <main class="p-4 space-y-4 flex-1">
+    
+    <div class="bg-primary/5 border border-primary/20 rounded-2xl p-3.5 text-xs text-primary leading-relaxed">
+      فريق إشراف نوى الميداني يتابع البلاغات فورياً للتدخل السريع مع المندوبين ومحلات القرية.
+    </div>
+
+    <form action="../mobile-ticket-conversation/TicketConversationMobile.html" class="bg-surface rounded-2xl border border-outline-variant/30 p-4 shadow-xs space-y-4">
+      
+      <!-- Select Order -->
+      <div class="space-y-1.5">
+        <label class="block text-xs font-bold text-on-surface">الطلب المعني بالبلاغ *</label>
+        <div class="relative">
+          <select class="w-full h-11 pr-3 pl-8 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-medium appearance-none">
+            <option value="NW-8921" selected>#NW-8921 — مطعم الحاتي (قيد التوصيل)</option>
+            <option value="NW-8402">#NW-8402 — بقالة الفرج (أمس)</option>
+            <option value="NW-7750">#NW-7750 — مخبز البركة (12 أكتوبر)</option>
+            <option value="none">استفسار عام بدون طلب</option>
+          </select>
+          <div class="absolute left-3 top-3 pointer-events-none text-on-surface-variant">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Problem Category -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-on-surface">نوع المشكلة *</label>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          
+          <label class="flex flex-col p-2.5 rounded-xl border-2 border-primary bg-primary/5 cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-on-surface">تأخر المندوب</span>
+              <input type="radio" name="cat" value="delay" checked class="text-primary focus:ring-primary h-3.5 w-3.5">
+            </div>
+            <span class="text-2xs text-on-surface-variant mt-1">تجاوز الوقت المقدر</span>
+          </label>
+
+          <label class="flex flex-col p-2.5 rounded-xl border border-outline-variant/40 bg-surface cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-on-surface">أصناف ناقصة</span>
+              <input type="radio" name="cat" value="missing" class="text-primary focus:ring-primary h-3.5 w-3.5">
+            </div>
+            <span class="text-2xs text-on-surface-variant mt-1">سلعة لم تصل</span>
+          </label>
+
+          <label class="flex flex-col p-2.5 rounded-xl border border-outline-variant/40 bg-surface cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-on-surface">حساب الكاش</span>
+              <input type="radio" name="cat" value="cash" class="text-primary focus:ring-primary h-3.5 w-3.5">
+            </div>
+            <span class="text-2xs text-on-surface-variant mt-1">فكة أو اختلاف سعر</span>
+          </label>
+
+          <label class="flex flex-col p-2.5 rounded-xl border border-outline-variant/40 bg-surface cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-on-surface">جودة التغليف</span>
+              <input type="radio" name="cat" value="quality" class="text-primary focus:ring-primary h-3.5 w-3.5">
+            </div>
+            <span class="text-2xs text-on-surface-variant mt-1">طعام بارد أو تالف</span>
+          </label>
+
+        </div>
+      </div>
+
+      <!-- Subject -->
+      <div class="space-y-1.5">
+        <label class="block text-xs font-bold text-on-surface">عنوان مختصر *</label>
+        <input type="text" value="تأخر وصول المندوب أكثر من 40 دقيقة" class="w-full h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-medium focus:border-primary focus:outline-none">
+      </div>
+
+      <!-- Details -->
+      <div class="space-y-1.5">
+        <label class="block text-xs font-bold text-on-surface">التفاصيل *</label>
+        <textarea rows="3" class="w-full p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-medium focus:border-primary focus:outline-none resize-none leading-relaxed">الطلب تم قبوله منذ 45 دقيقة ورقم المندوب خارج التغطية ونريد التأكد من استلامه للطلب من الحاتي.</textarea>
+      </div>
+
+      <!-- Photo Upload Box Mobile -->
+      <div class="border-2 border-dashed border-outline-variant/50 rounded-xl p-3 text-center cursor-pointer hover:bg-surface-container-low transition-colors">
+        <div class="w-8 h-8 mx-auto rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant mb-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        </div>
+        <p class="text-xs font-bold text-on-surface">التقط صورة للفاتورة أو الصنف (اختياري)</p>
+      </div>
+
+      <!-- Submit CTA -->
+      <div class="pt-2">
+        <button type="submit" class="w-full py-3 rounded-xl bg-primary text-white font-bold text-xs shadow-xs hover:bg-primary-hover transition-colors">
+          إرسال التذكرة وبدء الشات
+        </button>
+      </div>
+
+    </form>
+
+  </main>
+
+
+
+</body></html>

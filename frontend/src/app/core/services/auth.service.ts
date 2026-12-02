@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, tap, throwError } from 'rxjs';
 import {
   ADMIN_ROLES,
   AuthTokenDto,
@@ -10,9 +10,14 @@ import {
   MfaVerifyRequestDto,
   OtpChallengeResponseDto,
   ProfileDto,
+  RegisterCustomerDto,
   RequestOtpDto,
+  ResetPasswordWithOtpDto,
   RoleName,
   STORE_ROLES,
+  SessionDto,
+  UpdateProfileDto,
+  UserDataExportDto,
   VerifyOtpDto,
 } from '../models/api.models';
 import { I18nService } from '../i18n/i18n.service';
@@ -61,50 +66,101 @@ export class AuthService {
   }
 
   verifyOtp(dto: VerifyOtpDto): Observable<LoginResponseDto> {
-    return this.http.post<LoginResponseDto>('/api/v1/auth/otp/verify', dto).pipe(
-      tap((res) => {
-        if (!res.requiresMfa && res.tokens) {
-          this.setSession(res.tokens);
-          this.clearPendingMfa();
-        }
-      }),
-    );
+    return this.http
+      .post<LoginResponseDto>('/api/v1/auth/otp/verify', dto, { withCredentials: true })
+      .pipe(
+        tap((res) => {
+          if (!res.requiresMfa && res.tokens) {
+            this.setSession(res.tokens);
+            this.clearPendingMfa();
+          }
+        }),
+      );
   }
 
-  loginWithPassword(dto: LoginRequestDto): Observable<LoginResponseDto> {
-    return this.http.post<LoginResponseDto>('/api/v1/auth/login/password', dto).pipe(
-      tap((res) => {
-        if (!res.requiresMfa && res.tokens) {
-          this.setSession(res.tokens);
-          this.clearPendingMfa();
-        }
-      }),
-    );
+  loginWithPassword(dto: LoginRequestDto, rememberMe = true): Observable<LoginResponseDto> {
+    return this.http
+      .post<LoginResponseDto>('/api/v1/auth/login/password', dto, { withCredentials: true })
+      .pipe(
+        tap((res) => {
+          if (!res.requiresMfa && res.tokens) {
+            this.setSession(res.tokens, rememberMe);
+            this.clearPendingMfa();
+          }
+        }),
+      );
+  }
+
+  registerCustomer(dto: RegisterCustomerDto): Observable<LoginResponseDto> {
+    return this.http
+      .post<LoginResponseDto>('/api/v1/auth/register', dto, { withCredentials: true })
+      .pipe(
+        tap((res) => {
+          if (!res.requiresMfa && res.tokens) {
+            this.setSession(res.tokens, true);
+            this.clearPendingMfa();
+          }
+        }),
+      );
+  }
+
+  resetPasswordWithOtp(dto: ResetPasswordWithOtpDto): Observable<LoginResponseDto> {
+    return this.http
+      .post<LoginResponseDto>('/api/v1/auth/password/reset', dto, { withCredentials: true })
+      .pipe(
+        tap((res) => {
+          if (!res.requiresMfa && res.tokens) {
+            this.setSession(res.tokens, true);
+            this.clearPendingMfa();
+          }
+        }),
+      );
   }
 
   verifyMfa(dto: MfaVerifyRequestDto): Observable<LoginResponseDto> {
-    return this.http.post<LoginResponseDto>('/api/v1/auth/mfa/verify', dto).pipe(
-      tap((res) => {
-        if (res.tokens) {
-          this.setSession(res.tokens);
-          this.clearPendingMfa();
-        }
-      }),
-    );
+    return this.http
+      .post<LoginResponseDto>('/api/v1/auth/mfa/verify', dto, { withCredentials: true })
+      .pipe(
+        tap((res) => {
+          if (res.tokens) {
+            this.setSession(res.tokens);
+            this.clearPendingMfa();
+          }
+        }),
+      );
   }
 
   refreshToken(): Observable<AuthTokenDto> {
+    return this.refreshAccessToken();
+  }
+
+  logout(redirectTo = '/'): Observable<void> {
+    return this.http
+      .post<void>('/api/v1/auth/logout', {}, { withCredentials: true })
+      .pipe(
+        catchError(() => of(void 0)),
+        tap(() => {
+          this.clearSession();
+          void this.router.navigateByUrl(redirectTo);
+        }),
+        map(() => void 0),
+      );
+  }
+
+  getProfile(): Observable<ProfileDto> {
+    return this.http.get<ProfileDto>('/api/v1/profile');
+  }
+
+  refreshAccessToken(): Observable<AuthTokenDto> {
     if (this.refreshInFlight$) {
       return this.refreshInFlight$;
     }
 
     const currentRefresh = this.sessionSignal()?.refreshToken ?? null;
-    if (!currentRefresh) {
-      return throwError(() => new Error('No refresh token available.'));
-    }
+    const payload = currentRefresh ? { refreshToken: currentRefresh } : {};
 
     this.refreshInFlight$ = this.http
-      .post<AuthTokenDto>('/api/v1/auth/token/refresh', { refreshToken: currentRefresh })
+      .post<AuthTokenDto>('/api/v1/auth/token/refresh', payload, { withCredentials: true })
       .pipe(
         tap((tokens) => this.setSession(tokens)),
         finalize(() => {
@@ -116,27 +172,72 @@ export class AuthService {
     return this.refreshInFlight$;
   }
 
-  logout(redirectTo = '/'): Observable<void> {
-    const refreshToken = this.sessionSignal()?.refreshToken ?? null;
-    return this.http.post<void>('/api/v1/auth/logout', { refreshToken }).pipe(
+  getSessions(): Observable<SessionDto[]> {
+    return this.http.get<SessionDto[]>('/api/v1/auth/sessions', { withCredentials: true });
+  }
+
+  revokeSession(sessionId: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`, {
+      withCredentials: true,
+    });
+  }
+
+  logoutAll(redirectTo = '/'): Observable<void> {
+    return this.logoutAllAsync().pipe(
       catchError(() => of(void 0)),
       tap(() => {
-        this.clearSession();
         void this.router.navigateByUrl(redirectTo);
       }),
       map(() => void 0),
     );
   }
 
-  getProfile(): Observable<ProfileDto> {
-    return this.http.get<ProfileDto>('/api/v1/profile');
+  logoutAllAsync(): Observable<unknown> {
+    return this.http
+      .post('/api/v1/auth/logout-all', {}, { withCredentials: true })
+      .pipe(finalize(() => this.clearSession()));
   }
 
-  setSession(tokens: AuthTokenDto): void {
-    this.sessionSignal.set(tokens);
-    this.persistSession(tokens);
-    if (tokens.preferredLanguage) {
-      this.i18n.setFromApiLanguage(tokens.preferredLanguage);
+  updateProfile(dto: UpdateProfileDto): Observable<ProfileDto> {
+    return this.http.put<ProfileDto>('/api/v1/profile', dto).pipe(
+      tap((profile) => {
+        const current = this.sessionSignal();
+        if (current) {
+          this.setSession({
+            ...current,
+            userId: profile.id,
+            fullName: profile.fullName,
+            preferredLanguage: profile.preferredLanguage,
+            roles: profile.roles,
+          });
+        } else {
+          this.i18n.setFromApiLanguage(profile.preferredLanguage);
+        }
+      }),
+    );
+  }
+
+  exportUserData(): Observable<UserDataExportDto> {
+    return this.http.get<UserDataExportDto>('/api/v1/profile/export');
+  }
+
+  requestAccountDeletion(): Observable<void> {
+    return this.http.delete<void>('/api/v1/profile');
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http
+      .post('/api/v1/profile/password', { currentPassword, newPassword })
+      .pipe(map(() => void 0));
+  }
+
+  setSession(tokens: AuthTokenDto, rememberMe?: boolean): void {
+    const effectiveRemember = rememberMe ?? this.detectRememberMePreference();
+    const sanitized: AuthTokenDto = { ...tokens, refreshToken: null };
+    this.sessionSignal.set(sanitized);
+    this.persistSession(sanitized, effectiveRemember);
+    if (sanitized.preferredLanguage) {
+      this.i18n.setFromApiLanguage(sanitized.preferredLanguage);
     }
   }
 
@@ -145,6 +246,7 @@ export class AuthService {
     this.clearPendingMfa();
     try {
       globalThis.localStorage?.removeItem(AUTH_STORAGE_KEY);
+      globalThis.sessionStorage?.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // Ignore storage access errors
     }
@@ -193,9 +295,9 @@ export class AuthService {
   handleSessionExpired(currentUrl: string): void {
     this.clearSession();
     const isStaffArea =
-      currentUrl.startsWith('/store') ||
-      currentUrl.startsWith('/courier') ||
-      currentUrl.startsWith('/admin');
+      /^\/store(\/|\?|$)/.test(currentUrl) ||
+      /^\/courier(\/|\?|$)/.test(currentUrl) ||
+      /^\/admin(\/|\?|$)/.test(currentUrl);
     const loginPath = isStaffArea ? '/staff/signin' : '/signin';
     const isAuthRoute = currentUrl.startsWith('/signin') || currentUrl.startsWith('/staff/signin');
     void this.router.navigate([loginPath], {
@@ -207,6 +309,48 @@ export class AuthService {
     return this.sessionSignal()?.accessToken ?? null;
   }
 
+  async getFreshAccessToken(): Promise<string> {
+    const current = this.getAccessToken();
+    if (!current) {
+      return '';
+    }
+
+    if (!this.isJwtExpiringSoon(current, 30)) {
+      return current;
+    }
+
+    try {
+      const refreshed = await firstValueFrom(this.refreshAccessToken());
+      return refreshed.accessToken ?? current;
+    } catch {
+      return current;
+    }
+  }
+
+  private isJwtExpiringSoon(jwt: string, bufferSeconds: number): boolean {
+    try {
+      const parts = jwt.split('.');
+      if (parts.length !== 3) return false;
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(atob(base64)) as { exp?: number };
+      if (typeof payload.exp !== 'number') return false;
+      return payload.exp * 1000 - Date.now() <= bufferSeconds * 1000;
+    } catch {
+      return false;
+    }
+  }
+
+  private detectRememberMePreference(): boolean {
+    try {
+      if (globalThis.sessionStorage?.getItem(AUTH_STORAGE_KEY)) {
+        return false;
+      }
+      return true;
+    } catch {
+      return true;
+    }
+  }
+
   private hasAnyStaffRole(roles: readonly RoleName[]): boolean {
     return roles.some(
       (r) => STORE_ROLES.includes(r) || ADMIN_ROLES.includes(r) || r === 'Courier',
@@ -215,19 +359,28 @@ export class AuthService {
 
   private readStoredSession(): AuthTokenDto | null {
     try {
-      const raw = globalThis.localStorage?.getItem(AUTH_STORAGE_KEY);
+      const raw =
+        globalThis.localStorage?.getItem(AUTH_STORAGE_KEY) ??
+        globalThis.sessionStorage?.getItem(AUTH_STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as AuthTokenDto;
       if (!parsed?.accessToken) return null;
-      return parsed;
+      return { ...parsed, refreshToken: null };
     } catch {
       return null;
     }
   }
 
-  private persistSession(tokens: AuthTokenDto): void {
+  private persistSession(tokens: AuthTokenDto, rememberMe = true): void {
     try {
-      globalThis.localStorage?.setItem(AUTH_STORAGE_KEY, JSON.stringify(tokens));
+      const serialized = JSON.stringify(tokens);
+      if (rememberMe) {
+        globalThis.localStorage?.setItem(AUTH_STORAGE_KEY, serialized);
+        globalThis.sessionStorage?.removeItem(AUTH_STORAGE_KEY);
+      } else {
+        globalThis.sessionStorage?.setItem(AUTH_STORAGE_KEY, serialized);
+        globalThis.localStorage?.removeItem(AUTH_STORAGE_KEY);
+      }
     } catch {
       // Ignore storage quota errors
     }

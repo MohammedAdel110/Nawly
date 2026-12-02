@@ -1,0 +1,271 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الأمان والخصوصية - ناولي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Cairo', sans-serif; }
+    .font-mono-num { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface min-h-[884px] flex flex-col pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Top App Bar -->
+  <header class="bg-surface border-b border-outline-variant/30 sticky top-0 z-40 px-4 h-14 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <a href="../mobile-profile/ProfileMobile.html" class="p-2 -mr-2 text-on-surface-variant hover:text-on-surface">
+        <svg class="w-6 h-6 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+      </a>
+      <h1 class="font-heading font-black text-lg text-on-surface">الأمان والخصوصية</h1>
+    </div>
+    <div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+      أي
+    </div>
+  </header>
+
+  <!-- Mobile Body Content -->
+  <main class="p-4 space-y-4">
+    
+    <!-- Phone Verification Status Card -->
+    <div class="bg-surface rounded-2xl border border-outline-variant/30 p-4 shadow-xs">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-xs text-on-surface-variant">رقم الهاتف الأساسي للتوثيق</span>
+          <p class="font-mono-num font-bold text-base text-on-surface mt-0.5" dir="ltr">+20 102 345 6789</p>
+        </div>
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+          <span>موثق بـ SMS</span>
+        </span>
+      </div>
+      <button class="w-full mt-3 py-2 rounded-xl text-xs font-bold text-primary bg-primary/5 hover:bg-primary/10 transition-colors">
+        تغيير رقم الهاتف وتأكيده
+      </button>
+    </div>
+
+    <!-- Quick PIN / App Passcode -->
+    <div class="bg-surface rounded-2xl border border-outline-variant/30 p-4 shadow-xs space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+          </div>
+          <div>
+            <h3 class="font-heading font-bold text-sm text-on-surface">رمز الدخول السريع (PIN)</h3>
+            <p class="text-xs text-on-surface-variant">4 أرقام لتأكيد الطلب والدخول بدون OTP</p>
+          </div>
+        </div>
+        <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">مُفعّل</span>
+      </div>
+      <button class="w-full py-2 rounded-xl border border-outline-variant/40 text-xs font-bold text-on-surface hover:bg-surface-container transition-colors">
+        تحديث رمز الـ PIN المكوّن من 4 أرقام
+      </button>
+    </div>
+
+    <!-- Active Devices & Sessions -->
+    <div class="bg-surface rounded-2xl border border-outline-variant/30 p-4 shadow-xs space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-heading font-bold text-sm text-on-surface">الأجهزة النشطة حالياً</h3>
+        <span class="text-xs text-on-surface-variant font-mono-num font-bold">2 أجهزة</span>
+      </div>
+
+      <div class="space-y-2">
+        <!-- Current Device -->
+        <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/20 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-on-surface">تطبيق ناولي (هاتف Samsung)</p>
+              <p class="text-2xs text-on-surface-variant">قرية نوى • نشط الآن</p>
+            </div>
+          </div>
+          <span class="text-2xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">هذا الجهاز</span>
+        </div>
+
+        <!-- Second Device -->
+        <div class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/20 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-surface-container text-on-surface-variant flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-on-surface">متصفح Chrome (ويندوز)</p>
+              <p class="text-2xs text-on-surface-variant">شبين القناطر • منذ يومين</p>
+            </div>
+          </div>
+          <button class="text-2xs font-bold text-error hover:underline">تسجيل خروج</button>
+        </div>
+      </div>
+
+      <button class="w-full py-2 rounded-xl text-xs font-bold text-error bg-error/5 hover:bg-error/10 transition-colors">
+        تسجيل الخروج من جميع الأجهزة الأخرى
+      </button>
+    </div>
+
+    <!-- Privacy Preferences -->
+    <div class="bg-surface rounded-2xl border border-outline-variant/30 p-4 shadow-xs space-y-3">
+      <h3 class="font-heading font-bold text-sm text-on-surface">خصوصية الموقع والعناوين</h3>
+
+      <div class="space-y-3 pt-1">
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="text-xs text-on-surface font-medium">مشاركة موقعي الدقيق مع المندوب فقط أثناء التوصيل</span>
+          <input type="checkbox" checked class="rounded text-primary focus:ring-primary w-4 h-4">
+        </label>
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="text-xs text-on-surface font-medium">إخفاء رقم هاتفي الحقيقي عن المندوب (اتصال مقنّع)</span>
+          <input type="checkbox" checked class="rounded text-primary focus:ring-primary w-4 h-4">
+        </label>
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="text-xs text-on-surface font-medium">تلقي إشعارات العروض الترويجية من متاجر القرية</span>
+          <input type="checkbox" class="rounded text-primary focus:ring-primary w-4 h-4">
+        </label>
+      </div>
+    </div>
+
+    <!-- Danger Zone: Delete Account -->
+    <div class="bg-surface rounded-2xl border border-error/20 p-4 shadow-xs space-y-2">
+      <h3 class="font-heading font-bold text-sm text-error">حذف الحساب نهائياً</h3>
+      <p class="text-2xs text-on-surface-variant leading-relaxed">
+        سيتم مسح سجل طلباتك وعناوينك المحفوظة نهائياً من قاعدة بيانات ناولي. لن يمكنك استعادة هذا الحساب.
+      </p>
+      <button class="w-full py-2 rounded-xl border border-error text-xs font-bold text-error hover:bg-error/5 transition-colors">
+        طلب حذف بيانات الحساب
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 bg-surface/95 backdrop-blur-md border-t border-outline-variant/30 z-50 flex items-center justify-around h-16 px-2">
+    <a href="../mobile-home/HomeMobile.html" class="flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+      <span class="text-2xs font-bold">الرئيسية</span>
+    </a>
+    <a href="../mobile-store-list/StoreListMobile.html" class="flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+      <span class="text-2xs font-bold">المتاجر</span>
+    </a>
+    <a href="../mobile-orders-history/OrdersHistoryMobile.html" class="flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+      <span class="text-2xs font-bold">طلباتي</span>
+    </a>
+    <a href="../mobile-notifications/NotificationsMobile.html" class="flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+      <span class="text-2xs font-bold">تنبيهات</span>
+    </a>
+    <a href="../mobile-profile/ProfileMobile.html" class="flex flex-col items-center gap-1 text-primary">
+      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path></svg>
+      <span class="text-2xs font-bold">حسابي</span>
+    </a>
+  </nav>
+
+
+
+</body></html>

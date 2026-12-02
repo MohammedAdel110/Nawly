@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>التنبيهات - ناولي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Cairo', sans-serif; }
+    .font-mono-num { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface min-h-[884px] flex flex-col pb-20" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Top Bar -->
+  <header class="bg-surface border-b border-outline-variant/30 sticky top-0 z-40 px-4 h-14 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <h1 class="font-heading font-black text-lg text-on-surface">التنبيهات</h1>
+      <span class="px-2 py-0.5 rounded-full bg-primary text-white text-xs font-mono-num font-bold">3 جديدة</span>
+    </div>
+    <button class="text-xs font-bold text-primary hover:underline">
+      تحديد الكل كمقروء
+    </button>
+  </header>
+
+  <!-- Filter Chips Horizontal Scroll -->
+  <div class="bg-surface border-b border-outline-variant/20 px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+    <button class="px-3.5 py-1.5 rounded-full bg-primary text-white text-xs font-bold whitespace-nowrap shadow-xs">الكل (12)</button>
+    <button class="px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-bold whitespace-nowrap">الطلبات (3)</button>
+    <button class="px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-bold whitespace-nowrap">عروض نوى (5)</button>
+    <button class="px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-bold whitespace-nowrap">الحساب (4)</button>
+  </div>
+
+  <!-- Notification Feed -->
+  <main class="p-3 space-y-2.5 flex-1">
+    
+    <!-- Item 1 (Unread - Live Delivery) -->
+    <a href="../mobile-order-tracking/OrderTrackingMobile.html" class="block bg-surface rounded-2xl border-2 border-primary/40 p-3.5 shadow-xs relative">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <h3 class="font-heading font-bold text-sm text-on-surface truncate">المندوب محمود في الطريق إليك!</h3>
+            <span class="text-2xs text-on-surface-variant whitespace-nowrap">منذ 5 د</span>
+          </div>
+          <p class="text-xs text-on-surface-variant mt-1 leading-relaxed line-clamp-2">
+            طلبك من مطعم الحاتي #NW-8921 خرج للتوصيل. المبلغ كاش: <span class="font-bold text-emerald-700 font-mono-num">245 ج.م</span>.
+          </p>
+          <div class="mt-2 flex items-center gap-1.5 text-2xs font-bold text-primary">
+            <span>تتبع المندوب على الخريطة</span>
+            <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+        </div>
+      </div>
+      <span class="absolute top-3.5 left-3 w-2 h-2 rounded-full bg-primary"></span>
+    </a>
+
+    <!-- Item 2 (Unread - Offer) -->
+    <a href="../mobile-store-page/StorePageMobile.html" class="block bg-surface rounded-2xl border-2 border-primary/40 p-3.5 shadow-xs relative">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V4a2 2 0 10-2 2h2zm0 13l4-8H8l4 8z"></path></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <h3 class="font-heading font-bold text-sm text-on-surface truncate">توصيل مجاني من مخبز البركة</h3>
+            <span class="text-2xs text-on-surface-variant whitespace-nowrap">منذ س</span>
+          </div>
+          <p class="text-xs text-on-surface-variant mt-1 leading-relaxed line-clamp-2">
+            فطير مشلتت ومخبوزات ساخنة طازجة بدون مصاريف توصيل للطلبات فوق 100 ج.م في نوى.
+          </p>
+          <div class="mt-2 flex items-center gap-1.5 text-2xs font-bold text-primary">
+            <span>تصفح قائمة المخبز</span>
+            <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+        </div>
+      </div>
+      <span class="absolute top-3.5 left-3 w-2 h-2 rounded-full bg-primary"></span>
+    </a>
+
+    <!-- Item 3 (Unread - Support reply) -->
+    <a href="../mobile-ticket-conversation/TicketConversationMobile.html" class="block bg-surface rounded-2xl border-2 border-primary/40 p-3.5 shadow-xs relative">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <h3 class="font-heading font-bold text-sm text-on-surface truncate">رد جديد على التذكرة #TCK-304</h3>
+            <span class="text-2xs text-on-surface-variant whitespace-nowrap">منذ 3 س</span>
+          </div>
+          <p class="text-xs text-on-surface-variant mt-1 leading-relaxed line-clamp-2">
+            المشرف أ. إبراهيم فريد: &#34;تم التواصل مع المندوب ومتبقي 4 دقائق فقط لوصوله.&#34;
+          </p>
+          <div class="mt-2 flex items-center gap-1.5 text-2xs font-bold text-primary">
+            <span>فتح المحادثة الفورية</span>
+            <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+          </div>
+        </div>
+      </div>
+      <span class="absolute top-3.5 left-3 w-2 h-2 rounded-full bg-primary"></span>
+    </a>
+
+    <!-- Item 4 (Read - Order Delivered) -->
+    <div class="bg-surface rounded-2xl border border-outline-variant/30 p-3.5 shadow-xs opacity-75">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-surface-container text-emerald-700 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <h3 class="font-heading font-bold text-sm text-on-surface">تم تسليم الطلب #NW-8402</h3>
+            <span class="text-2xs text-on-surface-variant whitespace-nowrap">أمس</span>
+          </div>
+          <p class="text-xs text-on-surface-variant mt-1 leading-relaxed">
+            شكراً لطلبك من بقالة الفرج. يمكنك تقييم الخدمة لمساعدتنا على تطوير التوصيل في نوى.
+          </p>
+          <a href="../mobile-rate-order/RateOrderMobile.html" class="mt-2 inline-block text-2xs font-bold text-primary">
+            تقييم المندوب والمتجر
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Item 5 (Read - Login Alert) -->
+    <div class="bg-surface rounded-2xl border border-outline-variant/30 p-3.5 shadow-xs opacity-75">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface-variant flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <h3 class="font-heading font-bold text-sm text-on-surface">تسجيل دخول جديد لحسابك</h3>
+            <span class="text-2xs text-on-surface-variant whitespace-nowrap">منذ يومين</span>
+          </div>
+          <p class="text-xs text-on-surface-variant mt-1 leading-relaxed">
+            تم تسجيل الدخول عبر متصفح Chrome بنجاح. إذا لم تكن أنت، يرجى مراجعة الأجهزة.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 bg-surface/95 backdrop-blur-md border-t border-outline-variant/30 z-50 flex items-center justify-around h-16 px-2">
+    <a href="../mobile-home/HomeMobile.html" class="flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+      <span class="text-2xs font-bold">الرئيسية</span>
+    </a>
+    <a href="../mobile-store-list/StoreListMobile.html" class="flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+      <span class="text-2xs font-bold">المتاجر</span>
+    </a>
+    <a href="../mobile-orders-history/OrdersHistoryMobile.html" class="flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+      <span class="text-2xs font-bold">طلباتي</span>
+    </a>
+    <a href="../mobile-notifications/NotificationsMobile.html" class="flex flex-col items-center gap-1 text-primary">
+      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"></path></svg>
+      <span class="text-2xs font-bold">تنبيهات</span>
+    </a>
+    <a href="../mobile-profile/ProfileMobile.html" class="flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+      <span class="text-2xs font-bold">حسابي</span>
+    </a>
+  </nav>
+
+
+
+</body></html>

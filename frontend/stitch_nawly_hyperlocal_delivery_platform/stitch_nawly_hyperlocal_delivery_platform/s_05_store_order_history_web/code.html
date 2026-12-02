@@ -1,0 +1,383 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سجل طلبات ومبيعات المتجر - مطعم الحاتي | ناولي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Cairo', sans-serif; }
+    .font-mono-num { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Portal Top Nav -->
+  <header class="bg-surface border-b border-outline-variant/30 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
+      
+      <div class="flex items-center gap-6">
+        <a href="../store-dashboard/StoreDashboard.html" class="flex items-center gap-3">
+          <div class="w-11 h-11 bg-primary rounded-2xl flex items-center justify-center text-white font-black text-2xl shadow-sm">ن</div>
+          <div class="flex flex-col">
+            <span class="font-heading text-xl font-black text-primary tracking-tight leading-none">لوحة المتجر</span>
+            <span class="text-xs text-on-surface-variant font-medium">سجل المبيعات • ناولي</span>
+          </div>
+        </a>
+
+        <div class="h-8 w-px bg-outline-variant/40 hidden md:block"></div>
+
+        <div class="flex items-center gap-2 text-sm font-bold text-on-surface">
+          <span>مطعم الحاتي الأصيل</span>
+        </div>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-6 font-bold text-sm text-on-surface-variant">
+        <a href="../store-dashboard/StoreDashboard.html" class="hover:text-primary transition-colors">الرئيسية والإحصائيات</a>
+        <a href="../store-live-orders/StoreLiveOrders.html" class="hover:text-primary transition-colors">الطلبات الحية (3)</a>
+        <a href="StoreOrderHistory.html" class="text-primary font-black">سجل المبيعات</a>
+        <a href="../store-status/StoreStatus.html" class="hover:text-primary transition-colors">حالة الحساب</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <button class="px-4 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-xs font-bold text-on-surface flex items-center gap-2 transition-colors">
+          <svg class="w-4 h-4 text-on-surface-variant" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+          <span>تصدير كشف حساب (Excel)</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Page Content -->
+  <main class="flex-1 max-w-7xl mx-auto px-6 py-8 w-full space-y-8">
+    
+    <!-- Title and Filters Bar -->
+    <div class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div>
+        <h1 class="font-heading text-2xl font-black text-on-surface">أرشيف وسجل مبيعات المتجر</h1>
+        <p class="text-sm text-on-surface-variant mt-1">مراجعة الطلبات المكتملة وتفاصيل المحاسبة النقدية الأسبوعية مع ناولي</p>
+      </div>
+
+      <!-- Date Range Selectors -->
+      <div class="flex items-center gap-3">
+        <select class="h-11 px-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 text-xs font-bold text-on-surface focus:outline-none">
+          <option>هذا الأسبوع (10 - 16 أكتوبر)</option>
+          <option>الأسبوع الماضي (3 - 9 أكتوبر)</option>
+          <option>شهر أكتوبر 2025 كاملاً</option>
+          <option>مخصص...</option>
+        </select>
+        <button class="h-11 px-5 rounded-2xl bg-primary text-white text-xs font-bold shadow-xs hover:bg-primary-hover transition-colors">
+          تطبيق الفلتر
+        </button>
+      </div>
+    </div>
+
+    <!-- Settlement Summary Banner -->
+    <div class="bg-gradient-to-r from-emerald-800 to-teal-900 text-white rounded-3xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div class="space-y-1">
+        <span class="text-xs text-emerald-200 font-bold">تسوية الأسبوع الحالي المستحقة للمتجر</span>
+        <div class="flex items-baseline gap-2">
+          <span class="font-heading font-black text-3xl font-mono-num">14,250</span>
+          <span class="text-sm font-bold text-emerald-100">ج.م</span>
+        </div>
+        <p class="text-2xs text-emerald-200">
+          تم تحصيلها كاش بواسطة المناديب • موعد استلام نقدية المتجر من مكتب ناولي: <strong class="text-white">الخميس القادم 5:00 م</strong>
+        </p>
+      </div>
+
+      <div class="flex items-center gap-6 font-mono-num text-xs border-t md:border-t-0 md:border-r border-white/20 pt-4 md:pt-0 pr-0 md:pr-6">
+        <div>
+          <span class="block text-emerald-200 text-2xs">الطلبات المسلمة:</span>
+          <span class="font-bold text-lg text-white font-mono-num">86 طلب</span>
+        </div>
+        <div>
+          <span class="block text-emerald-200 text-2xs">طلبات ملغاة:</span>
+          <span class="font-bold text-lg text-rose-300 font-mono-num">2 طلب</span>
+        </div>
+        <div>
+          <span class="block text-emerald-200 text-2xs">نسبة الإنجاز:</span>
+          <span class="font-bold text-lg text-emerald-300 font-mono-num">97.7%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders History Full Table -->
+    <div class="bg-surface rounded-3xl border border-outline-variant/30 shadow-xs overflow-hidden">
+      <div class="p-6 border-b border-outline-variant/20 flex items-center justify-between">
+        <h3 class="font-heading font-bold text-base text-on-surface">جدول العمليات والطلبات السابقة</h3>
+        <span class="text-xs text-on-surface-variant font-mono-num font-bold">إجمالي: 88 عملية</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-xs">
+          <thead>
+            <tr class="bg-surface-container-low border-b border-outline-variant/30 text-on-surface-variant">
+              <th class="py-3.5 px-4 font-bold">رقم الطلب</th>
+              <th class="py-3.5 px-4 font-bold">التاريخ والتوقيت</th>
+              <th class="py-3.5 px-4 font-bold">العميل / المنطقة</th>
+              <th class="py-3.5 px-4 font-bold">الأصناف المطلوبة</th>
+              <th class="py-3.5 px-4 font-bold">مبلغ المتجر</th>
+              <th class="py-3.5 px-4 font-bold">المندوب المستلم</th>
+              <th class="py-3.5 px-4 font-bold">حالة التسليم</th>
+              <th class="py-3.5 px-4 font-bold text-left rtl:text-right">التفاصيل</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant/20">
+            
+            <!-- Row 1: Completed -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface">#NW-8890</td>
+              <td class="py-4 px-4 text-on-surface-variant">
+                <span>اليوم، 04:30 م</span>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-bold text-on-surface">محمود عبد الغفار</p>
+                <p class="text-2xs text-on-surface-variant">بجوار الجمعية الزراعية</p>
+              </td>
+              <td class="py-4 px-4 font-medium text-on-surface">
+                1x فرخة مشوية على الفحم + سلطات وعيش
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-emerald-800">
+                180 ج.م
+              </td>
+              <td class="py-4 px-4 text-on-surface-variant">
+                أحمد سالم
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold bg-emerald-100 text-emerald-900">
+                  <svg class="w-3 h-3 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                  <span>تم التسليم بنجاح</span>
+                </span>
+              </td>
+              <td class="py-4 px-4 text-left rtl:text-right">
+                <a href="../store-order-detail/StoreOrderDetail.html" class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-primary transition-colors">
+                  عرض البون
+                </a>
+              </td>
+            </tr>
+
+            <!-- Row 2: Completed -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface">#NW-8874</td>
+              <td class="py-4 px-4 text-on-surface-variant">
+                <span>اليوم، 02:15 م</span>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-bold text-on-surface">الحاج فتحي البدوي</p>
+                <p class="text-2xs text-on-surface-variant">شارع السوق القديم</p>
+              </td>
+              <td class="py-4 px-4 font-medium text-on-surface">
+                2x كيلو كفتة ضاني + 4 أرز بسمتي
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-emerald-800">
+                480 ج.م
+              </td>
+              <td class="py-4 px-4 text-on-surface-variant">
+                طارق مصطفى
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold bg-emerald-100 text-emerald-900">
+                  <svg class="w-3 h-3 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                  <span>تم التسليم بنجاح</span>
+                </span>
+              </td>
+              <td class="py-4 px-4 text-left rtl:text-right">
+                <a href="../store-order-detail/StoreOrderDetail.html" class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-primary transition-colors">
+                  عرض البون
+                </a>
+              </td>
+            </tr>
+
+            <!-- Row 3: Completed yesterday -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface">#NW-8812</td>
+              <td class="py-4 px-4 text-on-surface-variant">
+                <span>أمس، 08:40 م</span>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-bold text-on-surface">أحمد مبروك</p>
+                <p class="text-2xs text-on-surface-variant">الميدان القبلي</p>
+              </td>
+              <td class="py-4 px-4 font-medium text-on-surface">
+                3x حواوشي بلدي مخصوص + كانز بيبسي
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-emerald-800">
+                175 ج.م
+              </td>
+              <td class="py-4 px-4 text-on-surface-variant">
+                محمود الدسوقي
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold bg-emerald-100 text-emerald-900">
+                  <svg class="w-3 h-3 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                  <span>تم التسليم بنجاح</span>
+                </span>
+              </td>
+              <td class="py-4 px-4 text-left rtl:text-right">
+                <a href="../store-order-detail/StoreOrderDetail.html" class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-bold text-primary transition-colors">
+                  عرض البون
+                </a>
+              </td>
+            </tr>
+
+            <!-- Row 4: Cancelled by customer before prep -->
+            <tr class="hover:bg-surface-container-low transition-colors opacity-75">
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface">#NW-8790</td>
+              <td class="py-4 px-4 text-on-surface-variant">
+                <span>أمس، 06:10 م</span>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-bold text-on-surface">إسلام عادل</p>
+                <p class="text-2xs text-on-surface-variant">طريق شبين نوى</p>
+              </td>
+              <td class="py-4 px-4 font-medium text-on-surface">
+                1x وجبة ميكس جريل
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface-variant">
+                220 ج.م
+              </td>
+              <td class="py-4 px-4 text-on-surface-variant">
+                —
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-bold bg-rose-100 text-rose-900">
+                  <span>تم الإلغاء قبل البدء</span>
+                </span>
+              </td>
+              <td class="py-4 px-4 text-left rtl:text-right">
+                <span class="text-2xs text-on-surface-variant">لا توجد رسوم</span>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="p-4 bg-surface border-t border-outline-variant/20 flex items-center justify-between text-xs text-on-surface-variant">
+        <span>عرض 1 إلى 4 من أصل 88 طلب مسجل</span>
+        <div class="flex items-center gap-2">
+          <button class="px-3 py-1.5 rounded-lg border border-outline-variant/40 hover:bg-surface-container disabled:opacity-40" disabled>السابق</button>
+          <button class="px-3 py-1.5 rounded-lg bg-primary text-white font-bold">1</button>
+          <button class="px-3 py-1.5 rounded-lg border border-outline-variant/40 hover:bg-surface-container">2</button>
+          <button class="px-3 py-1.5 rounded-lg border border-outline-variant/40 hover:bg-surface-container">3</button>
+          <button class="px-3 py-1.5 rounded-lg border border-outline-variant/40 hover:bg-surface-container">التالي</button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-surface border-t border-outline-variant/30 mt-16 py-6 text-center text-xs text-on-surface-variant">
+    بوابة متاجر ناولي • مطعم الحاتي الأصيل • نوى، مركز شبين القناطر • تقارير المحاسبة النقدية المعتمدة
+  </footer>
+
+
+
+</body></html>

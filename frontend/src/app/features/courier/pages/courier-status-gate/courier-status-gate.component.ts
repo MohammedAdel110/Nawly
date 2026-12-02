@@ -5,15 +5,17 @@ import { CourierProfileDto } from '../../../../core/models/api.models';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CourierApplicationService } from '../../../../core/services/courier-application.service';
 import { ParsedApiError, parseHttpError } from '../../../../core/utils/problem-details.util';
-import { NawlyAppShellPublicComponent } from '../../../../shared/components/app-shell-public/nawly-app-shell-public.component';
+import { NawlyPartnerShellComponent } from '../../../../shared/components/partner-shell/nawly-partner-shell.component';
 
 @Component({
   selector: 'nawly-courier-status-gate',
   standalone: true,
-  imports: [RouterLink, NawlyAppShellPublicComponent],
+  imports: [RouterLink, NawlyPartnerShellComponent],
   template: `
-    <nawly-app-shell-public>
-      <div class="max-w-2xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <nawly-partner-shell
+      [brandBadge]="i18n.isRtl() ? 'بوابة الكباتن' : 'Courier Portal'"
+    >
+      <div class="max-w-2xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
         @if (loading()) {
           <div class="nawly-card p-6 sm:p-8 space-y-4">
             <div class="nawly-skeleton h-8 w-44"></div>
@@ -23,6 +25,7 @@ import { NawlyAppShellPublicComponent } from '../../../../shared/components/app-
         } @else if (apiError(); as err) {
           <div class="nawly-card p-6 sm:p-8">
             <div class="nawly-banner-error mb-5">
+              <span class="material-symbols-outlined shrink-0 mt-0.5" aria-hidden="true">error</span>
               <span>{{ err.message }}</span>
             </div>
             <div class="flex flex-wrap gap-3">
@@ -35,88 +38,142 @@ import { NawlyAppShellPublicComponent } from '../../../../shared/components/app-
             </div>
           </div>
         } @else if (courier(); as c) {
-          <div class="nawly-card p-6 sm:p-8">
-            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E7E2D9]">
-              <span class="px-3 py-1 rounded-lg text-xs font-extrabold bg-[#F3EFEA] text-[#18181B]">
+          <div class="nawly-card p-6 sm:p-8 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <span class="px-3 py-1 rounded-lg text-xs font-label font-bold bg-slate-100 text-slate-800">
                 {{ i18n.isRtl() ? 'حالة حساب الكابتن' : 'Courier Account Status' }}
               </span>
 
               @switch (c.status) {
                 @case ('Pending') {
-                  <span class="px-3.5 py-1 rounded-full text-sm font-extrabold bg-[#FFFBEB] text-[#92400E] border border-[#FCD34D]">
+                  <span class="px-3.5 py-1 rounded-full text-sm font-label font-bold bg-amber-50 text-amber-900 border border-amber-200">
                     {{ i18n.isRtl() ? 'قيد المراجعة' : 'Pending Review' }}
                   </span>
                 }
                 @case ('Rejected') {
-                  <span class="px-3.5 py-1 rounded-full text-sm font-extrabold bg-[#FEF2F2] text-[#991B1B] border border-[#FCA5A5]">
+                  <span class="px-3.5 py-1 rounded-full text-sm font-label font-bold bg-rose-50 text-rose-900 border border-rose-200">
                     {{ i18n.isRtl() ? 'مرفوض' : 'Rejected' }}
                   </span>
                 }
                 @case ('Suspended') {
-                  <span class="px-3.5 py-1 rounded-full text-sm font-extrabold bg-[#FEF2F2] text-[#991B1B] border border-[#FCA5A5]">
+                  <span class="px-3.5 py-1 rounded-full text-sm font-label font-bold bg-rose-50 text-rose-900 border border-rose-200">
                     {{ i18n.isRtl() ? 'موقوف' : 'Suspended' }}
                   </span>
                 }
                 @case ('Approved') {
-                  <span class="px-3.5 py-1 rounded-full text-sm font-extrabold bg-[#F0FDF4] text-[#166534] border border-[#86EFAC]">
+                  <span class="px-3.5 py-1 rounded-full text-sm font-label font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                     {{ i18n.isRtl() ? 'معتمد ومفعّل' : 'Approved & Active' }}
                   </span>
                 }
               }
             </div>
 
-            <h1 class="mt-5 text-2xl sm:text-3xl font-extrabold text-[#18181B]">
-              {{ c.fullName }}
-            </h1>
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-headline font-bold text-slate-900">
+                {{ c.fullName }}
+              </h1>
 
-            @switch (c.status) {
-              @case ('Pending') {
-                <p class="mt-3 text-base text-[#52525B] leading-relaxed">
-                  {{
-                    i18n.isRtl()
-                      ? 'طلب انضمامك كمندوب في نوى قيد المراجعة الآن. سنتواصل معك عبر هاتفك المسجل فور اعتماد الحساب. حفاظاً على خصوصيتك، لا يتم عرض صور المستندات المرفوعة هنا.'
-                      : 'Your NAWA courier application is under review. Our team will reach out to your registered mobile number once verification is complete. For your privacy, ID images are never redisplayed here.'
-                  }}
-                </p>
+              @switch (c.status) {
+                @case ('Pending') {
+                  <p class="mt-3 text-base text-slate-600 leading-relaxed">
+                    {{
+                      i18n.isRtl()
+                        ? 'طلب انضمامك كمندوب في نوى قيد المراجعة الآن. سنتواصل معك عبر هاتفك المسجل فور اعتماد الحساب. حفاظاً على خصوصيتك، لا يتم عرض صور المستندات المرفوعة هنا.'
+                        : 'Your NAWA courier application is under review. Our team will reach out to your registered mobile number once verification is complete. For your privacy, ID images are never redisplayed here.'
+                    }}
+                  </p>
+                }
+                @case ('Rejected') {
+                  <p class="mt-3 text-base text-rose-800 font-semibold leading-relaxed">
+                    {{
+                      c.rejectionReason ||
+                        (i18n.isRtl()
+                          ? 'لم يتم قبول الطلب. يمكنك التواصل مع الدعم لمعرفة التفاصيل.'
+                          : 'Your application was not approved. Please contact support for more details.')
+                    }}
+                  </p>
+                }
+                @case ('Suspended') {
+                  <p class="mt-3 text-base text-rose-800 font-semibold leading-relaxed">
+                    {{
+                      i18n.isRtl()
+                        ? 'حساب المندوب موقوف مؤقتاً. تواصل مع إدارة التشغيل لحل المشكلة وإعادة التفعيل.'
+                        : 'Your courier account is suspended. Please contact operations support to review and restore access.'
+                    }}
+                  </p>
+                }
+                @case ('Approved') {
+                  <div class="mt-3 nawly-banner-success">
+                    <span class="material-symbols-outlined shrink-0" aria-hidden="true">check_circle</span>
+                    <span>
+                      {{
+                        i18n.isRtl()
+                          ? 'تم اعتماد حسابك! يمكنك الآن استقبال طلبات التوصيل في نوى.'
+                          : 'You are approved! Open the courier duty board to go online.'
+                      }}
+                    </span>
+                  </div>
+                }
               }
-              @case ('Rejected') {
-                <p class="mt-3 text-base text-[#991B1B] font-semibold leading-relaxed">
-                  {{
-                    c.rejectionReason ||
-                      (i18n.isRtl()
-                        ? 'لم يتم قبول الطلب. يمكنك التواصل مع الدعم لمعرفة التفاصيل.'
-                        : 'Your application was not approved. Please contact support for more details.')
-                  }}
-                </p>
-              }
-              @case ('Suspended') {
-                <p class="mt-3 text-base text-[#991B1B] font-semibold leading-relaxed">
-                  {{
-                    i18n.isRtl()
-                      ? 'حساب المندوب موقوف مؤقتاً. تواصل مع إدارة التشغيل لحل المشكلة وإعادة التفعيل.'
-                      : 'Your courier account is suspended. Please contact operations support to review and restore access.'
-                  }}
-                </p>
-              }
-              @case ('Approved') {
-                <p class="mt-3 text-base text-[#166534] font-semibold">
-                  {{
-                    i18n.isRtl()
-                      ? 'تم اعتماد حسابك! يمكنك الآن استقبال طلبات التوصيل في نوى.'
-                      : 'You are approved! Open the courier duty board to go online.'
-                  }}
-                </p>
-              }
-            }
+            </div>
 
-            <div class="mt-7 flex flex-wrap items-center gap-3">
+            <!-- 3-Step Verification Timeline -->
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="space-y-1.5">
+                  <div class="w-10 h-10 mx-auto rounded-full bg-emerald-600 text-white flex items-center justify-center">
+                    <span class="material-symbols-outlined text-lg" aria-hidden="true">check</span>
+                  </div>
+                  <p class="text-xs font-label font-bold text-slate-900">
+                    {{ i18n.pick('تم استلام الأوراق', 'Documents sent') }}
+                  </p>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div
+                    class="w-10 h-10 mx-auto rounded-full flex items-center justify-center text-white"
+                    [class.bg-light-primary]="c.status === 'Pending'"
+                    [class.bg-emerald-600]="c.status !== 'Pending'"
+                  >
+                    <span class="material-symbols-outlined text-lg" aria-hidden="true">
+                      {{ c.status === 'Pending' ? 'badge' : 'check' }}
+                    </span>
+                  </div>
+                  <p class="text-xs font-label font-bold text-slate-900">
+                    {{ i18n.pick('مراجعة الهوية', 'ID Verification') }}
+                  </p>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div
+                    class="w-10 h-10 mx-auto rounded-full flex items-center justify-center"
+                    [class.bg-slate-200]="c.status === 'Pending'"
+                    [class.text-slate-500]="c.status === 'Pending'"
+                    [class.bg-emerald-600]="c.status === 'Approved'"
+                    [class.text-white]="c.status !== 'Pending'"
+                    [class.bg-rose-600]="c.status === 'Rejected' || c.status === 'Suspended'"
+                  >
+                    <span class="material-symbols-outlined text-lg" aria-hidden="true">
+                      {{ c.status === 'Approved' ? 'verified' : c.status === 'Pending' ? 'hourglass_empty' : 'gpp_bad' }}
+                    </span>
+                  </div>
+                  <p class="text-xs font-label font-bold text-slate-900">
+                    {{ i18n.pick('التفعيل', 'Activation') }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-wrap items-center gap-3">
               @if (c.status === 'Approved') {
                 <button type="button" class="nawly-btn-primary" (click)="goToCourierHome()">
-                  {{ i18n.isRtl() ? 'الدخول إلى لوحة المندوب' : 'Open Courier Board' }}
+                  <span class="material-symbols-outlined text-lg" aria-hidden="true">two_wheeler</span>
+                  <span>{{ i18n.isRtl() ? 'الدخول إلى لوحة المندوب' : 'Open Courier Board' }}</span>
                 </button>
               } @else {
                 <button type="button" class="nawly-btn-primary" (click)="loadStatus()">
-                  {{ i18n.isRtl() ? 'تحديث الحالة' : 'Refresh status' }}
+                  <span class="material-symbols-outlined text-lg" aria-hidden="true">refresh</span>
+                  <span>{{ i18n.isRtl() ? 'تحديث الحالة' : 'Refresh status' }}</span>
                 </button>
               }
 
@@ -124,14 +181,14 @@ import { NawlyAppShellPublicComponent } from '../../../../shared/components/app-
                 {{ i18n.dict().navHelp }}
               </a>
 
-              <button type="button" class="nawly-btn-ghost text-[#DC2626]" (click)="signOut()">
+              <button type="button" class="nawly-btn-ghost text-error" (click)="signOut()">
                 {{ i18n.dict().navSignOut }}
               </button>
             </div>
           </div>
         }
       </div>
-    </nawly-app-shell-public>
+    </nawly-partner-shell>
   `,
 })
 export class CourierStatusGateComponent implements OnInit {

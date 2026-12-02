@@ -1,0 +1,230 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حالة حساب المتجر - بوابة شركاء ناولي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Cairo', sans-serif; }
+    .font-mono-num { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Portal Top Nav -->
+  <header class="bg-surface border-b border-outline-variant/30 px-8 h-20 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <div class="w-11 h-11 bg-primary rounded-2xl flex items-center justify-center text-white font-black text-2xl shadow-sm">ن</div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-heading text-2xl font-black text-primary leading-none">بوابة شركاء ناولي</span>
+          <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-xs font-bold font-mono">متجر نوى</span>
+        </div>
+        <span class="text-xs text-on-surface-variant">إدارة مطاعم ومحلات قرية نوى - القليوبية</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <div class="text-left rtl:text-right hidden sm:block">
+        <p class="text-xs font-bold text-on-surface">مطعم الحاتي الأصيل</p>
+        <p class="text-2xs text-on-surface-variant font-mono-num">سجل تجاري: #NW-STR-104</p>
+      </div>
+      <a href="../staff-signin/StaffSignIn.html" class="px-4 py-2 rounded-xl text-xs font-bold text-error bg-error/10 hover:bg-error/15 transition-colors">
+        تسجيل الخروج
+      </a>
+    </div>
+  </header>
+
+  <!-- Status Gate Main Box -->
+  <main class="flex-1 max-w-4xl mx-auto px-6 py-12 w-full flex items-center justify-center">
+    <div class="bg-surface rounded-3xl border border-outline-variant/30 p-8 md:p-12 shadow-sm w-full space-y-8">
+      
+      <!-- Status Badge & Icon -->
+      <div class="text-center space-y-3">
+        <div class="w-20 h-20 mx-auto rounded-3xl bg-emerald-100 text-emerald-800 flex items-center justify-center shadow-xs">
+          <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        </div>
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 text-sm font-bold">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>الحساب نشط وجاهز لاستقبال الطلبات</span>
+        </div>
+        <h1 class="font-heading text-3xl font-black text-on-surface">أهلاً بك، مطعم الحاتي الأصيل</h1>
+        <p class="text-sm text-on-surface-variant max-w-xl mx-auto leading-relaxed">
+          تمت مراجعة رخصة المحل وموقع الاستلام عند مدخل قرية نوى، حسابك موثق بالكامل ومرتبط بأسطول مناديب القرية.
+        </p>
+      </div>
+
+      <!-- Account Compliance Steps Overview -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+        
+        <div class="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-on-surface">1. رخصة المحل والأوراق</span>
+            <span class="text-emerald-700 font-bold text-xs">✓ معتمد</span>
+          </div>
+          <p class="text-2xs text-on-surface-variant">تم فحص البطاقة الضريبية وشهادة الصحة الميدانية في شبين القناطر.</p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-on-surface">2. قائمة الأصناف والأسعار</span>
+            <span class="text-emerald-700 font-bold text-xs">✓ 28 صنف مفعل</span>
+          </div>
+          <p class="text-2xs text-on-surface-variant">الأسعار مطابقة تماماً لسعر الصالة الكاش المعلق داخل المحل.</p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-on-surface">3. تسوية الكاش الأسبوعية</span>
+            <span class="text-emerald-700 font-bold text-xs">✓ مسجّل</span>
+          </div>
+          <p class="text-2xs text-on-surface-variant">يتم تسليم نقدية التوصيل والأرباح كل يوم خميس عبر مكتب الإدارة بنوى.</p>
+        </div>
+
+      </div>
+
+      <!-- Operational State Control -->
+      <div class="bg-surface-container rounded-2xl p-5 border border-outline-variant/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+            <h4 class="font-heading font-bold text-sm text-on-surface">حالة استقبال الطلبات الحالية: مفتوح ومتاح للزبائن</h4>
+          </div>
+          <p class="text-xs text-on-surface-variant">متجرك يظهر الآن على الصفحة الرئيسية لتطبيق أهالي نوى ويمكنهم الطلب فوراً.</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button class="px-5 py-2.5 rounded-xl bg-surface border border-outline-variant text-xs font-bold text-on-surface hover:bg-surface-container-high transition-colors">
+            إيقاف مؤقت (مشغول)
+          </button>
+          <a href="../store-dashboard/StoreDashboard.html" class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs transition-colors">
+            دخول لوحة التحكم ←
+          </a>
+        </div>
+      </div>
+
+      <!-- Action Nav Buttons -->
+      <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4 border-t border-outline-variant/20">
+        <a href="../store-dashboard/StoreDashboard.html" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-primary hover:bg-primary-hover text-white font-bold text-sm text-center shadow-xs transition-colors">
+          الانتقال إلى لوحة التحكم الرئيسية (S-02)
+        </a>
+        <a href="../store-live-orders/StoreLiveOrders.html" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 font-bold text-sm text-center transition-colors">
+          فتح شاشة تحضير الطلبات الحية (S-03)
+        </a>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-surface border-t border-outline-variant/30 py-6 text-center text-xs text-on-surface-variant">
+    بوابة شركاء ومتاجر ناولي • خدمة أهالي قرية نوى، مركز شبين القناطر، محافظة القليوبية • للدعم الفني للمتاجر: <span class="font-mono-num font-bold text-primary">0101 234 5678</span>
+  </footer>
+
+
+
+</body></html>

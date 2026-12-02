@@ -279,6 +279,10 @@ export class NawlyImageUploaderComponent implements ControlValueAccessor {
     this.selection.set(null);
   }
 
+  selectedFile(): File | null {
+    return this.selection()?.file ?? null;
+  }
+
   protected formatBytes(bytes: number): string {
     if (bytes < 1024 * 1024) {
       return `${Math.max(1, Math.round(bytes / 1024))} KB`;

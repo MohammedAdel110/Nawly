@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { AuthService } from '../../../../core/services/auth.service';
 import { NawlyAppShellPublicComponent } from '../../../../shared/components/app-shell-public/nawly-app-shell-public.component';
 
 export type SystemStatusKind = 'not-found' | 'forbidden' | 'error' | 'offline' | 'maintenance';
@@ -11,11 +13,12 @@ export type SystemStatusKind = 'not-found' | 'forbidden' | 'error' | 'offline' |
   imports: [RouterLink, NawlyAppShellPublicComponent],
   template: `
     <nawly-app-shell-public
+      [showBottomNav]="kind() === 'not-found'"
       [brandIcon]="iconName()"
       [brandBadge]="i18n.isRtl() ? 'حالة النظام' : 'System Status'"
     >
       <div class="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div class="max-w-lg w-full bg-white rounded-3xl border border-light-outline-variant/80 shadow-md p-8 sm:p-12 text-center space-y-6">
+        <div class="max-w-lg w-full bg-white rounded-3xl border border-light-outline-variant shadow-md p-8 sm:p-12 text-center space-y-6">
           <div
             class="w-24 h-24 mx-auto rounded-full flex items-center justify-center border"
             [class.bg-red-50]="kind() === 'forbidden' || kind() === 'error'"
@@ -24,7 +27,7 @@ export type SystemStatusKind = 'not-found' | 'forbidden' | 'error' | 'offline' |
             [class.bg-amber-50]="kind() === 'offline' || kind() === 'maintenance'"
             [class.text-warning]="kind() === 'offline' || kind() === 'maintenance'"
             [class.border-amber-200]="kind() === 'offline' || kind() === 'maintenance'"
-            [class.bg-light-primary-container/50]="kind() === 'not-found'"
+            [class.bg-light-primary-container]="kind() === 'not-found'"
             [class.text-light-primary]="kind() === 'not-found'"
             [class.border-light-primary/20]="kind() === 'not-found'"
             aria-hidden="true"
@@ -45,7 +48,7 @@ export type SystemStatusKind = 'not-found' | 'forbidden' | 'error' | 'offline' |
           </div>
 
           @if (kind() === 'error' && traceId()) {
-            <div class="p-4 rounded-xl bg-light-surface-variant/30 border border-light-outline-variant/60 flex flex-wrap items-center justify-between gap-2 text-start">
+            <div class="p-4 rounded-xl bg-light-surface-variant/50 border border-light-outline-variant flex flex-wrap items-center justify-between gap-2 text-start">
               <div class="min-w-0">
                 <p class="text-label-sm font-label text-light-outline">{{ i18n.dict().errTraceLabel }}</p>
                 <p class="text-body-sm font-code font-bold text-light-on-surface truncate ltr-num">
@@ -54,7 +57,7 @@ export type SystemStatusKind = 'not-found' | 'forbidden' | 'error' | 'offline' |
               </div>
               <button
                 type="button"
-                class="min-h-[40px] px-3.5 py-1.5 rounded-lg border border-light-outline-variant bg-white hover:bg-light-surface-variant/40 text-label-sm font-label font-bold text-light-on-surface cursor-pointer"
+                class="min-h-[44px] px-3.5 py-1.5 rounded-lg border border-light-outline-variant bg-white hover:bg-slate-50 text-label-sm font-label font-bold text-light-on-surface cursor-pointer"
                 (click)="copyTraceId()"
               >
                 {{ copied() ? i18n.dict().copied : i18n.dict().copy }}
@@ -62,11 +65,11 @@ export type SystemStatusKind = 'not-found' | 'forbidden' | 'error' | 'offline' |
             </div>
           }
 
-          <div class="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+          <div class="pt-2 flex flex-col sm:flex-row flex-wrap gap-3 justify-center">
             @if (kind() === 'offline' || kind() === 'error') {
               <button
                 type="button"
-                class="min-h-[48px] px-6 py-3 bg-light-primary hover:bg-teal-900 text-white font-label font-bold rounded-xl shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                class="min-h-[48px] px-6 py-3 bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold rounded-xl shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 (click)="retryNavigation()"
               >
                 <span class="material-symbols-outlined text-lg" aria-hidden="true">refresh</span>
@@ -74,13 +77,28 @@ export type SystemStatusKind = 'not-found' | 'forbidden' | 'error' | 'offline' |
               </button>
             }
 
+            @if (kind() === 'forbidden') {
+              <button
+                type="button"
+                class="min-h-[48px] px-6 py-3 bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold rounded-xl shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                (click)="switchAccount()"
+              >
+                <span class="material-symbols-outlined text-lg" aria-hidden="true">switch_account</span>
+                <span>{{ i18n.pick('تبديل الحساب', 'Switch account') }}</span>
+              </button>
+            }
+
             <a
               routerLink="/"
-              class="min-h-[48px] px-6 py-3 bg-light-primary hover:bg-teal-900 text-white font-label font-bold rounded-xl shadow-sm inline-flex items-center justify-center gap-2 transition-colors"
-              [class.bg-white]="kind() === 'offline' || kind() === 'error'"
-              [class.text-light-on-surface]="kind() === 'offline' || kind() === 'error'"
-              [class.border]="kind() === 'offline' || kind() === 'error'"
-              [class.border-light-outline-variant]="kind() === 'offline' || kind() === 'error'"
+              class="min-h-[48px] px-6 py-3 font-label font-bold rounded-xl shadow-sm inline-flex items-center justify-center gap-2 transition-colors"
+              [class.bg-light-primary]="kind() !== 'offline' && kind() !== 'error' && kind() !== 'forbidden'"
+              [class.hover:bg-[#C83E06]]="kind() !== 'offline' && kind() !== 'error' && kind() !== 'forbidden'"
+              [class.text-white]="kind() !== 'offline' && kind() !== 'error' && kind() !== 'forbidden'"
+              [class.bg-white]="kind() === 'offline' || kind() === 'error' || kind() === 'forbidden'"
+              [class.hover:bg-slate-50]="kind() === 'offline' || kind() === 'error' || kind() === 'forbidden'"
+              [class.text-light-on-surface]="kind() === 'offline' || kind() === 'error' || kind() === 'forbidden'"
+              [class.border]="kind() === 'offline' || kind() === 'error' || kind() === 'forbidden'"
+              [class.border-light-outline-variant]="kind() === 'offline' || kind() === 'error' || kind() === 'forbidden'"
             >
               <span class="material-symbols-outlined text-lg" aria-hidden="true">home</span>
               <span>{{ i18n.isRtl() ? 'العودة لصفحة نوى الرئيسية' : 'Back to NAWA Home' }}</span>
@@ -88,7 +106,7 @@ export type SystemStatusKind = 'not-found' | 'forbidden' | 'error' | 'offline' |
 
             <a
               routerLink="/help"
-              class="min-h-[48px] px-6 py-3 border border-light-outline-variant hover:bg-light-surface-variant/40 text-light-on-surface font-label font-bold rounded-xl inline-flex items-center justify-center gap-2 transition-colors"
+              class="min-h-[48px] px-6 py-3 border border-light-outline-variant bg-white hover:bg-slate-50 text-light-on-surface font-label font-bold rounded-xl inline-flex items-center justify-center gap-2 transition-colors"
             >
               <span class="material-symbols-outlined text-lg text-light-primary" aria-hidden="true">support_agent</span>
               <span>{{ i18n.isRtl() ? 'تواصل مع الدعم الفني' : 'Contact Support' }}</span>
@@ -102,12 +120,17 @@ export type SystemStatusKind = 'not-found' | 'forbidden' | 'error' | 'offline' |
 export class SystemStatusPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   protected readonly i18n = inject(I18nService);
+
+  private readonly routeData = toSignal(this.route.data, {
+    initialValue: this.route.snapshot.data,
+  });
 
   protected readonly copied = signal(false);
 
   protected readonly kind = computed<SystemStatusKind>(
-    () => (this.route.snapshot.data['kind'] as SystemStatusKind | undefined) ?? 'not-found',
+    () => (this.routeData()['kind'] as SystemStatusKind | undefined) ?? 'not-found',
   );
 
   protected readonly traceId = computed(() => {
@@ -171,8 +194,8 @@ export class SystemStatusPageComponent {
           : 'The link you followed could not be found or may have moved. Head back home to browse Nawa stores.';
       case 'forbidden':
         return ar
-          ? 'حسابك الحالي لا يملك صلاحية عرض هذه اللوحة. تأكد من تسجيل الدخول بالحساب الصحيح.'
-          : 'Your current account role does not have permission to open this area.';
+          ? 'حسابك الحالي لا يملك صلاحية عرض هذه اللوحة. يمكنك تبديل الحساب أو العودة للرئيسية.'
+          : 'Your current account role does not have permission to open this area. Switch accounts or head back home.';
       case 'error':
         return ar
           ? 'واجهنا مشكلة مؤقتة أثناء تنفيذ طلبك. يمكنك المحاولة مرة أخرى أو مشاركة رقم المرجع مع الدعم.'
@@ -199,5 +222,10 @@ export class SystemStatusPageComponent {
 
   protected retryNavigation(): void {
     void this.router.navigateByUrl('/');
+  }
+
+  protected switchAccount(): void {
+    const target = this.auth.isAuthenticated() ? '/signin' : '/staff/signin';
+    this.auth.logout(target).subscribe();
   }
 }

@@ -1,0 +1,274 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>دفتر العناوين المحفوظة — ناولي</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface min-h-[1024px] flex flex-col font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Desktop Header -->
+  <header class="w-full bg-white border-b border-light-outline-variant/60 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
+      
+      <div class="flex items-center gap-6">
+        <a href="../customer-home/Home.html" class="flex items-center gap-3 shrink-0">
+          <div class="w-11 h-11 rounded-xl bg-light-primary flex items-center justify-center text-white shadow-sm shadow-light-primary/20">
+            <span class="material-symbols-outlined text-2xl" style="font-variation-settings: &#39;FILL&#39; 1;">local_shipping</span>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-headline font-extrabold text-2xl text-light-primary tracking-tight">ناولي</span>
+              <span class="text-xs font-semibold text-light-secondary px-2 py-0.5 rounded-full bg-light-secondary-container/40">العناوين</span>
+            </div>
+          </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-6 font-headline text-body-sm font-semibold text-light-on-surface-variant">
+          <a href="../customer-home/Home.html" class="hover:text-light-primary transition-colors">الرئيسية</a>
+          <a href="../store-list/StoreList.html" class="hover:text-light-primary transition-colors">المحلات</a>
+          <a href="../orders-history/OrdersHistory.html" class="hover:text-light-primary transition-colors">طلباتي السابقة</a>
+          <a href="../favorites/Favorites.html" class="hover:text-light-primary transition-colors">المفضلة</a>
+          <a href="../address-book/AddressBook.html" class="text-light-primary font-bold">دفتر العناوين</a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <a href="../profile/Profile.html" class="flex items-center gap-2 p-1.5 pr-3 rounded-full bg-light-surface-variant/40 hover:bg-light-surface-variant border border-light-outline-variant/50 transition-colors">
+          <span class="w-8 h-8 rounded-full bg-light-primary text-white flex items-center justify-center font-headline font-bold text-sm">أ</span>
+          <span class="text-xs font-headline font-bold text-light-on-surface">أحمد شلبي</span>
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Address Book Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-6">
+    
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-light-outline-variant/60 pb-5">
+      <div>
+        <h1 class="font-headline font-extrabold text-headline-lg text-light-on-surface">عناويني المحفوظة في قرية نوى</h1>
+        <p class="text-body-sm text-light-on-surface-variant mt-1">عناوين التوصيل المعتمدة لتسريع إتمام الطلبات بنقرة واحدة</p>
+      </div>
+
+      <button onclick="document.getElementById(&#39;new-address-modal&#39;).classList.remove(&#39;hidden&#39;);" class="px-5 py-2.5 rounded-xl bg-light-primary hover:bg-light-primary/95 text-light-on-primary font-headline text-label-md font-bold shadow-sm flex items-center gap-2 transition-all cursor-pointer">
+        <span class="material-symbols-outlined text-xl">add_location_alt</span>
+        <span>إضافة عنوان جديد</span>
+      </button>
+    </div>
+
+    <!-- Addresses Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      
+      <!-- Address 1: Default Home -->
+      <article class="bg-white rounded-3xl border-2 border-light-primary p-6 shadow-sm relative flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-primary text-white text-xs font-headline font-bold">
+              <span class="material-symbols-outlined text-sm">home</span>
+              <span>المنزل (العنوان الافتراضي)</span>
+            </span>
+            <div class="flex items-center gap-1 text-light-outline">
+              <button class="p-1 hover:text-light-primary" title="تعديل"><span class="material-symbols-outlined text-lg">edit</span></button>
+            </div>
+          </div>
+
+          <h3 class="font-headline font-bold text-headline-sm text-light-on-surface">شارع داير الناحية القبلي</h3>
+          <p class="text-xs text-light-on-surface-variant leading-relaxed">
+            منزل الحاج عبد الرحمن شلبي، الدور الأرضي، أمام سنترال نوى القديم، بجوار سوبرماركت الأمل.
+          </p>
+          
+          <div class="p-2.5 rounded-xl bg-light-surface-variant/40 text-xs text-light-outline space-y-1">
+            <div>رقم التواصل: <strong class="font-code text-light-on-surface" dir="ltr">+20 01024567890</strong></div>
+            <div>رسوم التوصيل الثابتة: <strong class="text-emerald-700 font-bold">10.00 ج.م</strong></div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-light-outline-variant/30 flex items-center justify-between text-xs">
+          <span class="text-emerald-800 font-bold flex items-center gap-1">
+            <span class="material-symbols-outlined text-base">check_circle</span>
+            <span>محدد للتوصيل حالياً</span>
+          </span>
+          <a href="../store-list/StoreList.html" class="text-light-primary font-bold hover:underline">طلب أكل هنا</a>
+        </div>
+      </article>
+
+      <!-- Address 2: Work / Shop -->
+      <article class="bg-white rounded-3xl border border-light-outline-variant/80 hover:border-light-outline p-6 shadow-sm relative flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-variant text-light-on-surface text-xs font-headline font-bold">
+              <span class="material-symbols-outlined text-sm">store</span>
+              <span>المحل / الورشة</span>
+            </span>
+            <div class="flex items-center gap-1 text-light-outline">
+              <button class="p-1 hover:text-light-primary" title="تعديل"><span class="material-symbols-outlined text-lg">edit</span></button>
+              <button class="p-1 hover:text-error" title="حذف"><span class="material-symbols-outlined text-lg">delete</span></button>
+            </div>
+          </div>
+
+          <h3 class="font-headline font-bold text-headline-sm text-light-on-surface">عزبة البرنس والمحطة</h3>
+          <p class="text-xs text-light-on-surface-variant leading-relaxed">
+            شارع السكة الحديد، بجوار المزلقان، ورشة النجارة الحديثة، أمام كشك الحاج فرج.
+          </p>
+          
+          <div class="p-2.5 rounded-xl bg-light-surface-variant/40 text-xs text-light-outline space-y-1">
+            <div>رقم التواصل: <strong class="font-code text-light-on-surface" dir="ltr">+20 01024567890</strong></div>
+            <div>رسوم التوصيل الثابتة: <strong class="text-emerald-700 font-bold">10.00 ج.م</strong></div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-light-outline-variant/30 flex items-center justify-between text-xs">
+          <button class="text-light-outline hover:text-light-primary font-headline font-semibold">تعيين كعنوان افتراضي</button>
+          <a href="../store-list/StoreList.html" class="text-light-primary font-bold hover:underline">طلب أكل هنا</a>
+        </div>
+      </article>
+
+      <!-- Address 3: Family House -->
+      <article class="bg-white rounded-3xl border border-light-outline-variant/80 hover:border-light-outline p-6 shadow-sm relative flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-variant text-light-on-surface text-xs font-headline font-bold">
+              <span class="material-symbols-outlined text-sm">family_restroom</span>
+              <span>بيت العائلة (الوالد)</span>
+            </span>
+            <div class="flex items-center gap-1 text-light-outline">
+              <button class="p-1 hover:text-light-primary" title="تعديل"><span class="material-symbols-outlined text-lg">edit</span></button>
+              <button class="p-1 hover:text-error" title="حذف"><span class="material-symbols-outlined text-lg">delete</span></button>
+            </div>
+          </div>
+
+          <h3 class="font-headline font-bold text-headline-sm text-light-on-surface">طريق شبين القناطر - نوى</h3>
+          <p class="text-xs text-light-on-surface-variant leading-relaxed">
+            حارة الجامع القبلي، بجوار الجمعية الزراعية، منزل عائلة شلبي الكبير.
+          </p>
+          
+          <div class="p-2.5 rounded-xl bg-light-surface-variant/40 text-xs text-light-outline space-y-1">
+            <div>رقم التواصل: <strong class="font-code text-light-on-surface" dir="ltr">+20 01156789123</strong></div>
+            <div>رسوم التوصيل الثابتة: <strong class="text-emerald-700 font-bold">10.00 ج.م</strong></div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-light-outline-variant/30 flex items-center justify-between text-xs">
+          <button class="text-light-outline hover:text-light-primary font-headline font-semibold">تعيين كعنوان افتراضي</button>
+          <a href="../store-list/StoreList.html" class="text-light-primary font-bold hover:underline">طلب أكل هنا</a>
+        </div>
+      </article>
+
+    </div>
+
+  </main>
+
+  <footer class="w-full bg-white border-t border-light-outline-variant/50 py-8 mt-auto text-center text-body-sm text-light-on-surface-variant">
+    <span>ناولي — خدمة أهالي قرية نوى، القليوبية © 2026</span>
+  </footer>
+
+
+
+</body></html>

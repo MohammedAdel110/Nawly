@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الأمان والخصوصية — ناولي</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface min-h-[1024px] flex flex-col font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Desktop Header -->
+  <header class="w-full bg-white border-b border-light-outline-variant/60 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
+      
+      <div class="flex items-center gap-6">
+        <a href="../customer-home/Home.html" class="flex items-center gap-3 shrink-0">
+          <div class="w-11 h-11 rounded-xl bg-light-primary flex items-center justify-center text-white shadow-sm shadow-light-primary/20">
+            <span class="material-symbols-outlined text-2xl" style="font-variation-settings: &#39;FILL&#39; 1;">local_shipping</span>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-headline font-extrabold text-2xl text-light-primary tracking-tight">ناولي</span>
+              <span class="text-xs font-semibold text-light-secondary px-2 py-0.5 rounded-full bg-light-secondary-container/40">الأمان</span>
+            </div>
+          </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-6 font-headline text-body-sm font-semibold text-light-on-surface-variant">
+          <a href="../customer-home/Home.html" class="hover:text-light-primary transition-colors">الرئيسية</a>
+          <a href="../orders-history/OrdersHistory.html" class="hover:text-light-primary transition-colors">طلباتي السابقة</a>
+          <a href="../profile/Profile.html" class="hover:text-light-primary transition-colors">الملف الشخصي</a>
+          <a href="../security-privacy/SecurityPrivacy.html" class="text-light-primary font-bold">الأمان والخصوصية</a>
+          <a href="../support-center/SupportCenter.html" class="hover:text-light-primary transition-colors">الدعم الفني</a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <a href="../profile/Profile.html" class="text-body-sm font-headline text-light-primary font-bold hover:underline">
+          العودة لحسابي
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Security Content Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-6 py-8 space-y-8">
+    
+    <div class="border-b border-light-outline-variant/60 pb-5">
+      <h1 class="font-headline font-extrabold text-headline-lg text-light-on-surface">إعدادات الأمان والخصوصية</h1>
+      <p class="text-body-sm text-light-on-surface-variant mt-1">حماية حسابك برقم الهاتف المحمول، إدارة الجلسات المسجلة، وضبط خصوصية بياناتك في قرية نوى</p>
+    </div>
+
+    <!-- Phone & OTP Security -->
+    <div class="bg-white rounded-3xl border border-light-outline-variant/80 p-6 sm:p-8 shadow-sm space-y-5">
+      <div class="flex items-start justify-between gap-4 border-b border-light-outline-variant/40 pb-4">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-light-primary/10 text-light-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-2xl">sms</span>
+          </span>
+          <div>
+            <h2 class="font-headline font-bold text-headline-sm text-light-on-surface">تسجيل الدخول برمز التحقق (SMS OTP)</h2>
+            <p class="text-xs text-light-on-surface-variant">يتم إرسال رمز 6 أرقام لهاتفك عند تسجيل الدخول لحماية حسابك بدون كلمات مرور معقدة</p>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold font-headline">نشط ومحمي</span>
+      </div>
+
+      <div class="flex items-center justify-between p-4 rounded-2xl bg-light-surface-variant/30 text-xs">
+        <div>
+          <span class="text-light-outline block mb-0.5">رقم الموبايل المسجل:</span>
+          <strong class="font-code text-light-on-surface font-bold text-sm" dir="ltr">+20 01024567890</strong>
+        </div>
+        <a href="../signin/CustomerSignIn.html" class="px-4 py-2 rounded-xl border border-light-outline hover:bg-light-surface-variant font-headline text-xs font-bold text-light-primary">
+          تغيير رقم الموبايل
+        </a>
+      </div>
+    </div>
+
+    <!-- Active Sessions -->
+    <div class="bg-white rounded-3xl border border-light-outline-variant/80 p-6 sm:p-8 shadow-sm space-y-5">
+      <div class="border-b border-light-outline-variant/40 pb-4">
+        <h2 class="font-headline font-bold text-headline-sm text-light-on-surface">الأجهزة والجلسات النشطة</h2>
+        <p class="text-xs text-light-on-surface-variant">الأجهزة المسجل دخولها حالياً لحسابك في ناولي</p>
+      </div>
+
+      <div class="space-y-3 text-body-sm">
+        <div class="flex items-center justify-between p-4 rounded-2xl border border-light-outline-variant/60 bg-white">
+          <div class="flex items-center gap-3.5">
+            <span class="material-symbols-outlined text-3xl text-light-primary">laptop_mac</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-headline font-bold text-label-md text-light-on-surface">متصفح Chrome على كمبيوتر مكتبي (Windows)</h3>
+                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">هذا الجهاز</span>
+              </div>
+              <span class="text-xs text-light-outline block">نوى، القليوبية • نشط الآن</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between p-4 rounded-2xl border border-light-outline-variant/60 bg-white">
+          <div class="flex items-center gap-3.5">
+            <span class="material-symbols-outlined text-3xl text-light-outline">smartphone</span>
+            <div>
+              <h3 class="font-headline font-bold text-label-md text-light-on-surface">هاتف Samsung Galaxy A52 (تطبيق ناولي)</h3>
+              <span class="text-xs text-light-outline block">شبين القناطر • آخر ظهور منذ ساعتين</span>
+            </div>
+          </div>
+          <button class="text-xs text-error font-headline font-bold hover:underline">تسجيل الخروج</button>
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="alert(&#39;تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح&#39;);" class="text-xs font-headline font-bold text-error hover:underline flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-base">logout</span>
+          <span>تسجيل الخروج من جميع الأجهزة الأخرى</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Privacy Preferences -->
+    <div class="bg-white rounded-3xl border border-light-outline-variant/80 p-6 sm:p-8 shadow-sm space-y-4">
+      <h2 class="font-headline font-bold text-headline-sm text-light-on-surface border-b border-light-outline-variant/40 pb-3">
+        خصوصية البيانات والمكالمات
+      </h2>
+
+      <div class="space-y-3 text-body-sm">
+        <label class="flex items-center justify-between p-3 rounded-2xl border border-light-outline-variant hover:bg-light-surface-variant/20 cursor-pointer">
+          <div>
+            <h4 class="font-headline font-bold text-light-on-surface text-sm">إخفاء رقم هاتفي بعد اكتمال تسليم الطلب</h4>
+            <span class="text-xs text-light-on-surface-variant">يظهر رقمك للكابتن فقط خلال مدة التوصيل وينتهي ارتباطه فور تسليم الأوردر</span>
+          </div>
+          <input type="checkbox" checked class="w-5 h-5 text-light-primary border-light-outline rounded">
+        </label>
+
+        <label class="flex items-center justify-between p-3 rounded-2xl border border-light-outline-variant hover:bg-light-surface-variant/20 cursor-pointer">
+          <div>
+            <h4 class="font-headline font-bold text-light-on-surface text-sm">استقبال إشعارات وتحديثات العروض على واتساب</h4>
+            <span class="text-xs text-light-on-surface-variant">إرسال خصومات مطاعم ومخابز نوى عبر رسائل واتساب الأسبوعية</span>
+          </div>
+          <input type="checkbox" checked class="w-5 h-5 text-light-primary border-light-outline rounded">
+        </label>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="w-full bg-white border-t border-light-outline-variant/50 py-8 mt-auto text-center text-body-sm text-light-on-surface-variant">
+    <span>ناولي — حماية وخصوصية مستخدمي قرية نوى © 2026</span>
+  </footer>
+
+
+
+</body></html>

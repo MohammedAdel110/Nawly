@@ -1,0 +1,232 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سلة الطلبات — ناولي</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface min-h-[884px] flex flex-col font-body antialiased pb-24 selection:bg-light-primary-container" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/95 border-b border-light-outline-variant/50 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <a href="../mobile-store-page/StorePageMobile.html" class="p-1 rounded-lg hover:bg-light-surface-variant text-light-on-surface" aria-label="رجوع">
+        <span class="material-symbols-outlined text-2xl">arrow_forward</span>
+      </a>
+      <h1 class="font-headline font-bold text-headline-sm text-light-on-surface">سلة طلباتك</h1>
+    </div>
+
+    <span class="text-xs font-code font-bold text-light-primary bg-light-primary-container/40 px-2.5 py-1 rounded-full">
+      2 صنف
+    </span>
+  </header>
+
+  <!-- Mobile Cart Content -->
+  <main class="flex-1 px-4 py-4 space-y-4">
+    
+    <!-- Store Header Card -->
+    <div class="p-3.5 rounded-2xl bg-white border border-light-outline-variant/70 shadow-xs flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-800 border border-amber-200 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-2xl">restaurant</span>
+        </div>
+        <div>
+          <h2 class="font-headline font-bold text-label-md text-light-on-surface">مشويات ومطعم البركة</h2>
+          <span class="text-[11px] text-light-on-surface-variant">توصيل خلال 25-35 دقيقة بنوى</span>
+        </div>
+      </div>
+      <span class="text-[10px] font-headline font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">مفتوح</span>
+    </div>
+
+    <!-- Items List -->
+    <div class="bg-white rounded-2xl border border-light-outline-variant/70 p-4 shadow-sm space-y-3.5 divide-y divide-light-outline-variant/30">
+      
+      <!-- Item 1 -->
+      <div class="flex items-start justify-between gap-3 pt-1">
+        <div class="flex-1 min-w-0">
+          <h3 class="font-headline font-bold text-label-md text-light-on-surface">وجبة كفتة بلدي مشوية</h3>
+          <p class="text-[11px] text-light-on-surface-variant">أرز بسمتي بالخلطة + طحينة + عيش</p>
+          <div class="mt-1 font-code font-bold text-sm text-light-primary">95.00 ج.م</div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-light-surface-variant/50 p-1 rounded-lg border border-light-outline-variant/60">
+            <button class="w-6 h-6 rounded bg-white text-xs font-bold text-light-on-surface flex items-center justify-center shadow-xs">-</button>
+            <span class="font-code font-bold text-xs text-light-primary px-1">1</span>
+            <button class="w-6 h-6 rounded bg-white text-xs font-bold text-light-on-surface flex items-center justify-center shadow-xs">+</button>
+          </div>
+          <button class="text-light-outline hover:text-error p-1">
+            <span class="material-symbols-outlined text-base">delete</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Item 2 -->
+      <div class="flex items-start justify-between gap-3 pt-3">
+        <div class="flex-1 min-w-0">
+          <h3 class="font-headline font-bold text-label-md text-light-on-surface">طاجن أرز معمر بالقشطة</h3>
+          <p class="text-[11px] text-light-on-surface-variant">حليب بلدي وقشطة طبيعية في الفرن</p>
+          <div class="mt-1 font-code font-bold text-sm text-light-primary">50.00 ج.م</div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-light-surface-variant/50 p-1 rounded-lg border border-light-outline-variant/60">
+            <button class="w-6 h-6 rounded bg-white text-xs font-bold text-light-on-surface flex items-center justify-center shadow-xs">-</button>
+            <span class="font-code font-bold text-xs text-light-primary px-1">1</span>
+            <button class="w-6 h-6 rounded bg-white text-xs font-bold text-light-on-surface flex items-center justify-center shadow-xs">+</button>
+          </div>
+          <button class="text-light-outline hover:text-error p-1">
+            <span class="material-symbols-outlined text-base">delete</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bill Breakdown Card -->
+    <div class="bg-white rounded-2xl border border-light-outline-variant/70 p-4 shadow-sm space-y-2.5 text-xs">
+      <h3 class="font-headline font-bold text-label-md text-light-on-surface border-b border-light-outline-variant/40 pb-2">
+        حساب الأوردر
+      </h3>
+      <div class="flex items-center justify-between text-light-on-surface-variant">
+        <span>قيمة الوجبات:</span>
+        <span class="font-code font-bold text-light-on-surface">145.00 ج.م</span>
+      </div>
+      <div class="flex items-center justify-between text-light-on-surface-variant">
+        <span>توصيل كابتن ناولي (نوى):</span>
+        <span class="font-code font-bold text-emerald-700">10.00 ج.م</span>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant/40 font-headline font-bold text-sm text-light-on-surface">
+        <span>المطلوب تجهيزه كاش:</span>
+        <span class="font-code text-base text-light-primary">155.00 ج.م</span>
+      </div>
+    </div>
+
+    <!-- Cash delivery note -->
+    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+      <span class="material-symbols-outlined text-base text-amber-700">payments</span>
+      <span>الدفع نقدًا بالكامل عند استلام الطلب من الكابتن</span>
+    </div>
+
+  </main>
+
+  <!-- Sticky Bottom Checkout Bar -->
+  <div class="fixed bottom-0 left-0 right-0 z-30 max-w-[430px] mx-auto p-3 bg-white border-t border-light-outline-variant/60 shadow-xl">
+    <a href="../mobile-checkout/CheckoutMobile.html" class="w-full bg-light-primary hover:bg-light-primary/95 text-white font-headline text-label-md font-bold py-3.5 px-4 rounded-xl shadow-md flex items-center justify-between">
+      <span>متابعة إتمام الطلب</span>
+      <div class="flex items-center gap-1">
+        <span class="font-code font-bold text-base">155.00</span>
+        <span class="text-xs">ج.م كاش</span>
+        <span class="material-symbols-outlined text-lg mr-1">arrow_back</span>
+      </div>
+    </a>
+  </div>
+
+
+
+</body></html>

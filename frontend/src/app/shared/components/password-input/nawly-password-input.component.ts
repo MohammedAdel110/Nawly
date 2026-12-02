@@ -28,10 +28,10 @@ let nextPasswordId = 0;
 
       <div class="relative">
         <span
-          class="material-symbols-outlined absolute start-4 top-1/2 -translate-y-1/2 text-light-outline text-xl pointer-events-none"
+          class="pointer-events-none absolute inset-y-0 start-0 flex w-12 items-center justify-center text-light-outline"
           aria-hidden="true"
         >
-          lock
+          <span class="material-symbols-outlined text-xl">lock</span>
         </span>
 
         <input
@@ -60,7 +60,7 @@ let nextPasswordId = 0;
 
         <button
           type="button"
-          class="absolute end-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-light-outline hover:text-light-on-surface transition-colors cursor-pointer"
+          class="absolute inset-y-0 end-1.5 my-auto h-11 w-11 flex items-center justify-center rounded-lg text-light-outline hover:text-light-on-surface hover:bg-slate-100/70 transition-colors cursor-pointer"
           [attr.aria-label]="revealed() ? i18n.dict().passwordHide : i18n.dict().passwordShow"
           [attr.aria-pressed]="revealed()"
           (click)="revealed.set(!revealed())"

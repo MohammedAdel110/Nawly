@@ -6,8 +6,8 @@ import { AuthTokenDto } from '../../../../core/models/api.models';
 import { AuthService } from '../../../../core/services/auth.service';
 import { convertArabicDigitsToAscii } from '../../../../core/utils/phone.util';
 import { ParsedApiError, parseHttpError } from '../../../../core/utils/problem-details.util';
-import { NawlyAppShellPublicComponent } from '../../../../shared/components/app-shell-public/nawly-app-shell-public.component';
 import { NawlyOtpInputComponent } from '../../../../shared/components/otp-input/nawly-otp-input.component';
+import { NawlyPartnerShellComponent } from '../../../../shared/components/partner-shell/nawly-partner-shell.component';
 import { NawlyPasswordInputComponent } from '../../../../shared/components/password-input/nawly-password-input.component';
 
 @Component({
@@ -16,16 +16,14 @@ import { NawlyPasswordInputComponent } from '../../../../shared/components/passw
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    NawlyAppShellPublicComponent,
+    NawlyPartnerShellComponent,
     NawlyPasswordInputComponent,
     NawlyOtpInputComponent,
   ],
   template: `
-    <nawly-app-shell-public
-      [hideAuthButton]="true"
-      portalMode="staff"
-      brandIcon="shield_person"
-      [brandBadge]="i18n.isRtl() ? 'بوابة الشركاء' : 'Partner Portal'"
+    <nawly-partner-shell
+      [hideSignInCta]="true"
+      [brandBadge]="i18n.isRtl() ? 'دخول التجار والكباتن' : 'Merchant & Courier Sign in'"
     >
       <div class="flex-1 flex items-center justify-center p-4 sm:p-6 bg-light-surface">
         <div class="max-w-xl w-full mx-auto py-4 sm:py-8">
@@ -67,11 +65,6 @@ import { NawlyPasswordInputComponent } from '../../../../shared/components/passw
                   <span class="material-symbols-outlined text-error shrink-0 mt-0.5" aria-hidden="true">error</span>
                   <div class="min-w-0">
                     <p>{{ msg }}</p>
-                    @if (apiError()?.traceId) {
-                      <p class="mt-1 text-xs opacity-80 font-code ltr-num">
-                        {{ i18n.dict().errTraceLabel }}: {{ apiError()!.traceId }}
-                      </p>
-                    }
                   </div>
                 </div>
               }
@@ -102,10 +95,10 @@ import { NawlyPasswordInputComponent } from '../../../../shared/components/passw
                     </label>
                     <div class="relative">
                       <span
-                        class="material-symbols-outlined absolute start-4 top-1/2 -translate-y-1/2 text-light-outline text-xl pointer-events-none"
+                        class="pointer-events-none absolute inset-y-0 start-0 flex w-12 items-center justify-center text-light-outline"
                         aria-hidden="true"
                       >
-                        person
+                        <span class="material-symbols-outlined text-xl">person</span>
                       </span>
                       <input
                         id="staff-identifier"
@@ -114,7 +107,7 @@ import { NawlyPasswordInputComponent } from '../../../../shared/components/passw
                         autocomplete="username"
                         formControlName="identifier"
                         [placeholder]="i18n.isRtl() ? '010XXXXXXXX أو store@nawa.eg' : '010XXXXXXXX or store@nawa.eg'"
-                        class="w-full h-14 ps-12 pe-4 bg-white border rounded-xl text-body-md text-light-on-surface placeholder:text-light-outline/50 focus:outline-none focus:ring-2 transition-all ltr-num"
+                        class="w-full h-14 ps-12 pe-4 bg-white border rounded-xl text-body-md text-light-on-surface placeholder:text-light-outline/50 focus:outline-none focus:ring-2 transition-all"
                         [class.border-error]="identifierInvalid()"
                         [class.bg-red-50/40]="identifierInvalid()"
                         [class.focus:ring-error/30]="identifierInvalid()"
@@ -157,7 +150,7 @@ import { NawlyPasswordInputComponent } from '../../../../shared/components/passw
 
                   <button
                     type="submit"
-                    class="w-full h-14 bg-light-primary hover:bg-teal-900 text-white font-label font-bold text-lg rounded-xl shadow-md shadow-light-primary/20 flex items-center justify-center gap-3 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
+                    class="w-full h-14 bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold text-lg rounded-xl shadow-md shadow-light-primary/20 flex items-center justify-center gap-3 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
                     [disabled]="busy() || rateLimitSecondsLeft() > 0"
                   >
                     @if (busy()) {
@@ -329,7 +322,7 @@ import { NawlyPasswordInputComponent } from '../../../../shared/components/passw
 
                   <button
                     type="submit"
-                    class="w-full h-14 bg-light-primary hover:bg-teal-900 text-white font-label font-bold text-lg rounded-xl shadow-md shadow-light-primary/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
+                    class="w-full h-14 bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold text-lg rounded-xl shadow-md shadow-light-primary/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
                     [disabled]="busy() || !mfaCanSubmit() || rateLimitSecondsLeft() > 0"
                   >
                     @if (busy()) {
@@ -343,6 +336,15 @@ import { NawlyPasswordInputComponent } from '../../../../shared/components/passw
                   </button>
                 </form>
               }
+
+              <div class="mt-6 border-t border-slate-100 pt-4 text-center">
+                <a
+                  routerLink="/account/security"
+                  class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-light-primary transition-colors"
+                >
+                  <span>{{ i18n.isRtl() ? 'إدارة الجلسات والأمان وخصوصية البيانات' : 'Manage Active Sessions, Security & Data Privacy' }}</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -384,18 +386,18 @@ import { NawlyPasswordInputComponent } from '../../../../shared/components/passw
             <div class="mt-4 p-3.5 rounded-xl bg-light-surface-variant/30 text-body-sm text-light-on-surface flex items-center gap-2">
               <span class="material-symbols-outlined text-light-primary text-lg shrink-0" aria-hidden="true">sms</span>
               <span>
-                {{
-                  i18n.isRtl()
-                    ? 'تنويه للعملاء: حسابات العملاء تستخدم كود SMS مباشرة بدون كلمة مرور.'
-                    : 'Customer tip: Customers sign in with SMS OTP directly — no password needed.'
-                }}
+                 {{
+                   i18n.isRtl()
+                     ? 'تنويه للعملاء: يمكنك استعادة أو تعيين كلمة مرور حساب العميل من صفحة دخول العملاء.'
+                     : 'Customer tip: You can reset or set your customer password directly on the Customer Sign-In page.'
+                 }}
               </span>
             </div>
 
             <div class="mt-6 flex flex-wrap items-center justify-end gap-2.5">
               <a
                 routerLink="/help"
-                class="min-h-[48px] px-5 py-2.5 rounded-xl bg-light-primary hover:bg-teal-900 text-white font-label font-bold text-sm inline-flex items-center gap-2 transition-colors"
+                class="min-h-[48px] px-5 py-2.5 rounded-xl bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold text-sm inline-flex items-center gap-2 transition-colors"
                 (click)="forgotModalOpen.set(false)"
               >
                 <span class="material-symbols-outlined text-lg" aria-hidden="true">chat</span>
@@ -412,7 +414,7 @@ import { NawlyPasswordInputComponent } from '../../../../shared/components/passw
           </div>
         </div>
       }
-    </nawly-app-shell-public>
+    </nawly-partner-shell>
   `,
 })
 export class StaffSigninComponent implements OnInit {

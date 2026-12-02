@@ -38,14 +38,14 @@ services:
       Jwt__Audience: ${JWT_AUDIENCE:-https://nawly.eg}
       Jwt__SecretKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY (min 32 chars) is required}
       Seeding__EnableDemoData: "false"
-      Seeding__AdminPhone: ${SEED_ADMIN_PHONE:-+201000000001}
+      Seeding__AdminPhone: ${SEED_ADMIN_PHONE:?SEED_ADMIN_PHONE (E.164 admin phone) is required}
       Seeding__AdminPassword: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD is required}
       Cors__AllowedOrigins__0: ${PUBLIC_WEB_ORIGIN:-https://nawly.eg}
       Payments__OnlinePaymentsEnabled: "false"
       Payments__WebhookSecret: ${PAYMENTS_WEBHOOK_SECRET:-}
       Storage__SigningSecret: ${STORAGE_SIGNING_SECRET:?STORAGE_SIGNING_SECRET is required}
       NAWLY_CODE_PEPPER: ${NAWLY_CODE_PEPPER:?NAWLY_CODE_PEPPER is required}
-      Sms__EndpointUrl: ${SMS_ENDPOINT_URL:?SMS_ENDPOINT_URL (valid HTTP/HTTPS SMS gateway URL) is required}
+      Sms__EndpointUrl: ${SMS_ENDPOINT_URL:?SMS_ENDPOINT_URL (valid HTTPS SMS gateway URL) is required}
       Sms__ApiKey: ${SMS_API_KEY:?SMS_API_KEY is required}
       Sms__SenderId: ${SMS_SENDER_ID:-NAWLY}
     volumes:

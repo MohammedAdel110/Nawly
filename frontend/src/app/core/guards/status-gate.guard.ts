@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
@@ -17,13 +18,19 @@ export const storeStatusGateGuard: CanActivateFn = (_route, state) => {
         queryParams: { status: store.status },
       });
     }),
-    catchError(() =>
-      of(
-        router.createUrlTree(['/store/status'], {
-          queryParams: { from: state.url },
-        }),
-      ),
-    ),
+    catchError((err: unknown) => {
+      if (err instanceof HttpErrorResponse && (err.status === 403 || err.status === 404)) {
+        return of(
+          router.createUrlTree(['/store/status'], {
+            queryParams: { from: state.url },
+          }),
+        );
+      }
+      if (err instanceof HttpErrorResponse && err.status === 0) {
+        return of(router.createUrlTree(['/offline'], { queryParams: { from: state.url } }));
+      }
+      return of(router.createUrlTree(['/error'], { queryParams: { from: state.url } }));
+    }),
   );
 };
 
@@ -40,12 +47,18 @@ export const courierStatusGateGuard: CanActivateFn = (_route, state) => {
         queryParams: { status: profile.status },
       });
     }),
-    catchError(() =>
-      of(
-        router.createUrlTree(['/courier/status'], {
-          queryParams: { from: state.url },
-        }),
-      ),
-    ),
+    catchError((err: unknown) => {
+      if (err instanceof HttpErrorResponse && (err.status === 403 || err.status === 404)) {
+        return of(
+          router.createUrlTree(['/courier/status'], {
+            queryParams: { from: state.url },
+          }),
+        );
+      }
+      if (err instanceof HttpErrorResponse && err.status === 0) {
+        return of(router.createUrlTree(['/offline'], { queryParams: { from: state.url } }));
+      }
+      return of(router.createUrlTree(['/error'], { queryParams: { from: state.url } }));
+    }),
   );
 };

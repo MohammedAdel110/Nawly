@@ -1,5 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   Subject,
@@ -24,6 +25,7 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { DiscoveryService } from '../../../core/services/discovery.service';
 import { NawlyAppShellPublicComponent } from '../app-shell-public/nawly-app-shell-public.component';
+import { NawlyPartnerShellComponent } from '../partner-shell/nawly-partner-shell.component';
 
 export const SEARCH_DEBOUNCE_MS = 400;
 
@@ -47,9 +49,19 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
 @Component({
   selector: 'nawly-route-placeholder',
   standalone: true,
-  imports: [RouterLink, NawlyAppShellPublicComponent],
+  imports: [NgTemplateOutlet, RouterLink, NawlyAppShellPublicComponent, NawlyPartnerShellComponent],
   template: `
-    <nawly-app-shell-public>
+    @if (isPortalView()) {
+      <nawly-partner-shell [brandBadge]="i18n.pick(meta().areaAr, meta().areaEn)">
+        <ng-container *ngTemplateOutlet="placeholderBody" />
+      </nawly-partner-shell>
+    } @else {
+      <nawly-app-shell-public>
+        <ng-container *ngTemplateOutlet="placeholderBody" />
+      </nawly-app-shell-public>
+    }
+
+    <ng-template #placeholderBody>
       @if (isDiscoveryView()) {
         <!-- Modern Editorial Nawa Village Marketplace Hero -->
         <section class="bg-white border-b border-slate-200">
@@ -74,7 +86,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
 
               <h1 class="text-3xl sm:text-5xl font-headline font-extrabold text-slate-900 tracking-tight leading-tight">
                 {{ i18n.isRtl() ? 'نوى — كل طلباتك لحد عندك' : 'NAWA — All your orders right to your door' }}
-                <span class="block text-teal-700 text-xl sm:text-2xl font-bold mt-2">
+                <span class="block text-light-primary text-xl sm:text-2xl font-bold mt-2">
                   {{
                     i18n.isRtl()
                       ? 'اطلب من محلات قرية نوى بأسعار المحل الرسمية'
@@ -134,7 +146,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
                   />
                   @if (loadingStores()) {
                     <span
-                      class="material-symbols-outlined animate-spin text-teal-700 text-lg absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      class="material-symbols-outlined animate-spin text-light-primary text-lg absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     >
                       progress_activity
@@ -165,7 +177,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
             <!-- Architectural Trust Strip + Clean Customer Action -->
             <div class="pt-4 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 flex-1 max-w-3xl">
-                <div class="border-s-2 border-teal-600 ps-3.5">
+                <div class="border-s-2 border-light-primary ps-3.5">
                   <p class="font-headline font-extrabold text-base text-slate-900 ltr-num">
                     {{ i18n.isRtl() ? '20–35 دقيقة' : '20–35 mins' }}
                   </p>
@@ -174,7 +186,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
                   </p>
                 </div>
 
-                <div class="border-s-2 border-teal-600 ps-3.5">
+                <div class="border-s-2 border-light-primary ps-3.5">
                   <p class="font-headline font-extrabold text-base text-slate-900 ltr-num">
                     {{ i18n.isRtl() ? '10–15 ج.م' : '10–15 EGP' }}
                   </p>
@@ -183,7 +195,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
                   </p>
                 </div>
 
-                <div class="border-s-2 border-teal-600 ps-3.5">
+                <div class="border-s-2 border-light-primary ps-3.5">
                   <p class="font-headline font-extrabold text-base text-slate-900">
                     {{ i18n.isRtl() ? 'بسعر المحل' : 'Counter Prices' }}
                   </p>
@@ -199,7 +211,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
                     routerLink="/signin"
                     class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-label font-bold inline-flex items-center gap-2 transition-colors"
                   >
-                    <span class="material-symbols-outlined text-lg text-teal-700" aria-hidden="true">sms</span>
+                    <span class="material-symbols-outlined text-lg text-light-primary" aria-hidden="true">sms</span>
                     <span>{{ i18n.isRtl() ? 'دخول العملاء بالهاتف' : 'Customer SMS Sign in' }}</span>
                   </a>
                 </div>
@@ -219,7 +231,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
               @if (selectedCategoryId() || selectedAreaId() || searchQuery().trim()) {
                 <button
                   type="button"
-                  class="text-xs font-label text-teal-700 font-bold hover:underline cursor-pointer"
+                  class="text-xs font-label text-light-primary font-bold hover:underline cursor-pointer"
                   (click)="clearFilters()"
                 >
                   {{ i18n.isRtl() ? 'إعادة ضبط الفلاتر' : 'Reset filters' }}
@@ -337,11 +349,11 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
                           {{ storeInitial(store) }}
                         </div>
 
-                        <h3 class="font-headline font-bold text-lg text-slate-900 leading-snug mt-3 group-hover:text-teal-700 transition-colors">
+                        <h3 class="font-headline font-bold text-lg text-slate-900 leading-snug mt-3 group-hover:text-light-primary transition-colors">
                           {{ i18n.pick(store.nameAr, store.name) }}
                         </h3>
 
-                        <span class="inline-block text-xs font-label font-bold text-teal-700 bg-teal-50 border border-teal-200/60 px-2.5 py-0.5 rounded-md mt-2">
+                        <span class="inline-block text-xs font-label font-bold text-light-primary bg-orange-50 border border-orange-200/60 px-2.5 py-0.5 rounded-md mt-2">
                           {{ i18n.pick(store.categoryNameAr, store.categoryName) }}
                         </span>
                       </div>
@@ -359,7 +371,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
                           </span>
                         </div>
 
-                        <span class="font-label font-bold text-teal-700 inline-flex items-center gap-1 shrink-0">
+                        <span class="font-label font-bold text-light-primary inline-flex items-center gap-1 shrink-0">
                           <span>{{ i18n.isRtl() ? 'تصفح القائمة' : 'View Menu' }}</span>
                           <span class="material-symbols-outlined text-base" aria-hidden="true">
                             {{ i18n.isRtl() ? 'arrow_back' : 'arrow_forward' }}
@@ -435,7 +447,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
             <section aria-labelledby="zones-heading" class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-4 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
-                  <span class="material-symbols-outlined text-teal-700 text-2xl" aria-hidden="true">map</span>
+                  <span class="material-symbols-outlined text-light-primary text-2xl" aria-hidden="true">map</span>
                   <h2 id="zones-heading" class="text-lg font-headline font-bold text-slate-900">
                     {{ i18n.isRtl() ? 'أسعار ومناطق التوصيل الرسمية داخل نوى' : 'Official Nawa Delivery Zones & Fees' }}
                   </h2>
@@ -461,7 +473,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
                       </p>
                     </div>
                     <div class="text-end shrink-0">
-                      <span class="font-code font-extrabold text-base text-teal-700 ltr-num block">
+                      <span class="font-code font-extrabold text-base text-light-primary ltr-num block">
                         {{ zone.baseFee }} {{ i18n.isRtl() ? 'ج.م' : 'EGP' }}
                       </span>
                       <span class="text-xs text-slate-500">
@@ -505,7 +517,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
                 class="bg-white rounded-2xl border border-slate-200 hover:border-slate-400 hover:shadow-md p-6 flex items-center justify-between gap-4 transition-all"
               >
                 <div class="space-y-1.5">
-                  <span class="text-xs font-label font-bold text-teal-700">
+                  <span class="text-xs font-label font-bold text-light-primary">
                     {{ i18n.isRtl() ? 'لكباتن التوصيل داخل القرية' : 'For Local Village Couriers' }}
                   </span>
                   <h3 class="font-headline font-bold text-lg text-slate-900">
@@ -528,7 +540,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
           <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 space-y-6">
             <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-label font-bold bg-slate-100 text-slate-800 border border-slate-200">
-                <span class="material-symbols-outlined text-base text-teal-700" aria-hidden="true">dashboard</span>
+                <span class="material-symbols-outlined text-base text-light-primary" aria-hidden="true">dashboard</span>
                 <span>{{ i18n.pick(meta().areaAr, meta().areaEn) }}</span>
               </span>
             </div>
@@ -568,13 +580,30 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
             }
 
             <div class="flex flex-wrap items-center gap-3 pt-2">
-              <a
-                routerLink="/"
-                class="min-h-[48px] px-6 py-2.5 rounded-xl bg-light-primary hover:bg-teal-900 text-white font-label font-bold inline-flex items-center gap-2 transition-colors"
-              >
-                <span class="material-symbols-outlined text-lg" aria-hidden="true">home</span>
-                <span>{{ i18n.isRtl() ? 'العودة لسوق نوى الرئيسي' : 'Back to Nawa Marketplace' }}</span>
-              </a>
+              @if (auth.resolveHomeRoute() !== '/') {
+                <a
+                  [routerLink]="auth.resolveHomeRoute()"
+                  class="min-h-[48px] px-6 py-2.5 rounded-xl bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold inline-flex items-center gap-2 transition-colors"
+                >
+                  <span class="material-symbols-outlined text-lg" aria-hidden="true">dashboard</span>
+                  <span>{{ i18n.dict().navMyPortal }}</span>
+                </a>
+                <a
+                  routerLink="/"
+                  class="min-h-[48px] px-5 py-2.5 rounded-xl border border-light-outline-variant hover:bg-light-surface-variant/30 text-light-on-surface font-label font-bold inline-flex items-center gap-2 transition-colors"
+                >
+                  <span class="material-symbols-outlined text-lg text-light-primary" aria-hidden="true">storefront</span>
+                  <span>{{ i18n.isRtl() ? 'تصفح السوق' : 'Browse Marketplace' }}</span>
+                </a>
+              } @else {
+                <a
+                  routerLink="/"
+                  class="min-h-[48px] px-6 py-2.5 rounded-xl bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold inline-flex items-center gap-2 transition-colors"
+                >
+                  <span class="material-symbols-outlined text-lg" aria-hidden="true">home</span>
+                  <span>{{ i18n.isRtl() ? 'العودة لسوق نوى الرئيسي' : 'Back to Nawa Marketplace' }}</span>
+                </a>
+              }
               <a
                 routerLink="/help"
                 class="min-h-[48px] px-5 py-2.5 rounded-xl border border-light-outline-variant hover:bg-light-surface-variant/30 text-light-on-surface font-label font-bold inline-flex items-center gap-2 transition-colors"
@@ -586,7 +615,7 @@ const DISCOVERY_PAGE_IDS = new Set(['C-01', 'C-02', 'C-03', 'C-04']);
           </section>
         </div>
       }
-    </nawly-app-shell-public>
+    </ng-template>
   `,
 })
 export class NawlyRoutePlaceholderComponent implements OnInit {
@@ -599,10 +628,15 @@ export class NawlyRoutePlaceholderComponent implements OnInit {
   private readonly searchInput$ = new Subject<string>();
   private readonly immediateSearch$ = new Subject<void>();
 
-  protected readonly meta = computed(() => this.route.snapshot.data as RoutePlaceholderData);
+  private readonly routeData = toSignal(this.route.data, { initialValue: this.route.snapshot.data });
+  protected readonly meta = computed(() => this.routeData() as RoutePlaceholderData);
   protected readonly isDiscoveryView = computed(() =>
     DISCOVERY_PAGE_IDS.has(this.meta().pageId),
   );
+  protected readonly isPortalView = computed(() => {
+    const id = this.meta()?.pageId ?? '';
+    return id.startsWith('S-') || id.startsWith('K-') || id.startsWith('M-');
+  });
 
   protected readonly categories = signal<StoreCategoryDto[]>([]);
   protected readonly zones = signal<DeliveryZoneDto[]>([]);

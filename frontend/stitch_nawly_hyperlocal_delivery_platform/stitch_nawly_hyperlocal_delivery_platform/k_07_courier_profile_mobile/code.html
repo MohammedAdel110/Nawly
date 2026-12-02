@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="h-full bg-slate-900">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>K-07 الملف الشخصي للمندوب | ناولي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700&family=Source+Code+Pro:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              teal: '#006874',
+              tealDark: '#004F58',
+              tealLight: '#E6F4F6',
+              gold: '#B45309',
+              goldLight: '#FEF3C7',
+              cash: '#047857',
+              cashLight: '#D1FAE5'
+            }
+          },
+          fontFamily: {
+            headline: ['Cairo', 'sans-serif'],
+            sans: ['Tajawal', 'sans-serif'],
+            mono: ['Source Code Pro', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+    h1, h2, h3, h4, h5, .font-headline { font-family: 'Cairo', sans-serif; }
+    .num-mono { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="min-h-full bg-slate-900 text-slate-100 flex flex-col justify-between max-w-[390px] mx-auto shadow-2xl relative select-none pb-20">
+
+  <!-- Mobile Top Bar -->
+  <header class="pt-10 px-4 pb-3.5 bg-slate-800/90 backdrop-blur border-b border-slate-700/80 sticky top-0 z-30 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <a href="../courier-home/CourierHomeMobile.html" class="w-8 h-8 rounded-xl bg-slate-750 text-slate-300 flex items-center justify-center text-xs">
+        <i class="fa-solid fa-arrow-right"></i>
+      </a>
+      <h1 class="text-sm font-bold font-headline text-white">الملف الشخصي والبيانات</h1>
+    </div>
+
+    <button class="w-8 h-8 rounded-xl bg-slate-750 hover:bg-red-500/20 text-slate-400 hover:text-red-400 flex items-center justify-center text-xs" title="تسجيل الخروج">
+      <i class="fa-solid fa-arrow-right-from-bracket"></i>
+    </button>
+  </header>
+
+  <!-- Scrollable Profile Content -->
+  <main class="flex-1 px-4 py-4 space-y-4 overflow-y-auto">
+
+    <!-- Profile Hero Card -->
+    <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-4 border border-slate-700 shadow-lg text-center relative overflow-hidden">
+      
+      <div class="relative w-20 h-20 mx-auto mb-3">
+        <div class="w-full h-full rounded-2xl bg-brand-teal text-white flex items-center justify-center font-black font-headline text-2xl shadow-md border-2 border-slate-700">
+          أص
+        </div>
+        <span class="absolute -bottom-1 -right-1 bg-emerald-500 text-slate-950 font-bold text-[9px] px-1.5 py-0.5 rounded-full border border-slate-900">
+          موثق
+        </span>
+      </div>
+
+      <h2 class="text-base font-bold font-headline text-white">أحمد صبحي رزق</h2>
+      <div class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full bg-brand-teal/20 text-emerald-300 text-[10px] font-bold border border-brand-teal/40">
+        كابتن ذهبي بنوى • كود #CR-042
+      </div>
+
+      <!-- Quick Ratings & Deliveries Stats -->
+      <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-750 text-center">
+        <div>
+          <span class="text-[10px] text-slate-400 block">التقييم</span>
+          <span class="font-mono font-bold text-amber-400 text-sm">★ 4.92</span>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 block">طلبات منجزة</span>
+          <span class="font-mono font-bold text-white text-sm">612</span>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 block">التزام الوقت</span>
+          <span class="font-mono font-bold text-emerald-400 text-sm">96%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Personal & National ID Box -->
+    <div class="bg-slate-850 rounded-2xl p-4 border border-slate-750 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-750 pb-2">
+        <span class="font-bold font-headline text-white flex items-center gap-1.5">
+          <i class="fa-solid fa-id-card text-brand-teal"></i>
+          البيانات الشخصية
+        </span>
+        <span class="text-[10px] text-slate-400">مكتمل ومفحوص</span>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex justify-between">
+          <span class="text-slate-400">الاسم الثلاثي:</span>
+          <span class="font-bold text-slate-200">أحمد صبحي رزق</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">الرقم القومي:</span>
+          <span class="font-mono text-slate-300" dir="ltr">29804151403211</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">رقم الهاتف:</span>
+          <span class="font-mono font-bold text-emerald-400" dir="ltr">010 2345 6789</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">محل الإقامة:</span>
+          <span class="text-slate-200 truncate max-w-[200px]">نوى - شارع المدرسة الإعدادية</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vehicle & Equipment Details -->
+    <div class="bg-slate-850 rounded-2xl p-4 border border-slate-750 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-750 pb-2">
+        <span class="font-bold font-headline text-white flex items-center gap-1.5">
+          <i class="fa-solid fa-motorcycle text-brand-gold"></i>
+          مركبة التوصيل والعدة
+        </span>
+        <span class="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/20 font-bold">
+          دايون 4
+        </span>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex justify-between">
+          <span class="text-slate-400">رقم اللوحة:</span>
+          <span class="font-mono font-bold text-amber-300">ق هـ د 4182</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">حقيبة ناولي الحرارية:</span>
+          <span class="font-mono text-slate-300">#BAG-089 (بحالة ممتازة)</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">رخصة القيادة:</span>
+          <span class="text-emerald-400 font-medium">سارية حتى 2028</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local Guarantor / الضامن في قرية نوى -->
+    <div class="bg-slate-850 rounded-2xl p-4 border border-slate-750 space-y-2 text-xs">
+      <span class="font-bold font-headline text-white flex items-center gap-1.5 block">
+        <i class="fa-solid fa-user-shield text-brand-gold"></i>
+        الضامن المحلي المعتمد بنوى
+      </span>
+      <p class="text-[11px] text-slate-400">الحاج صبحي رزق عبد الغفار (الوالد) • ورشة نجارة داير الناحية</p>
+      <div class="pt-1 flex items-center justify-between text-[11px]">
+        <span class="text-slate-400">هاتف الضامن:</span>
+        <span class="font-mono text-emerald-400" dir="ltr">010 9988 1122</span>
+      </div>
+    </div>
+
+    <!-- Payout Destination -->
+    <div class="bg-slate-850 rounded-2xl p-4 border border-slate-750 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div>
+          <span class="font-bold text-white block">فودافون كاش / إنستاباي</span>
+          <span class="font-mono text-[10px] text-slate-400" dir="ltr">010 2345 6789</span>
+        </div>
+      </div>
+      <button class="text-brand-teal text-[11px] font-bold hover:underline">تعديل</button>
+    </div>
+
+  </main>
+
+  <!-- Mobile Bottom App Nav -->
+  <nav class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-slate-850/95 backdrop-blur border-t border-slate-750 px-4 py-2 z-40 flex items-center justify-between text-slate-400">
+    <a href="../courier-home/CourierHomeMobile.html" class="flex flex-col items-center gap-1 hover:text-white">
+      <i class="fa-solid fa-house text-base"></i>
+      <span class="text-[10px] font-medium">الرئيسية</span>
+    </a>
+    <a href="../courier-active-delivery/CourierActiveDeliveryMobile.html" class="flex flex-col items-center gap-1 hover:text-white">
+      <i class="fa-solid fa-motorcycle text-base"></i>
+      <span class="text-[10px] font-medium">النشطة</span>
+    </a>
+    <button class="flex flex-col items-center gap-1 hover:text-white">
+      <i class="fa-solid fa-clock-rotate-left text-base"></i>
+      <span class="text-[10px] font-medium">الرحلات</span>
+    </button>
+    <a href="../courier-earnings/CourierEarningsMobile.html" class="flex flex-col items-center gap-1 hover:text-white">
+      <i class="fa-solid fa-wallet text-base"></i>
+      <span class="text-[10px] font-medium">المحفظة</span>
+    </a>
+    <a href="../courier-profile/CourierProfileMobile.html" class="flex flex-col items-center gap-1 text-emerald-400">
+      <i class="fa-solid fa-user text-base"></i>
+      <span class="text-[10px] font-bold">حسابي</span>
+    </a>
+  </nav>
+
+</body>
+</html>

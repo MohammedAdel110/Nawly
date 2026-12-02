@@ -1,0 +1,315 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إدارة فريق العمل والموظفين - مطعم الحاتي | ناولي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Cairo', sans-serif; }
+    .font-mono-num { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Store Portal Top Navigation -->
+  <header class="bg-surface border-b border-outline-variant/30 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
+      
+      <div class="flex items-center gap-6">
+        <a href="../store-dashboard/StoreDashboard.html" class="flex items-center gap-3">
+          <div class="w-11 h-11 bg-primary rounded-2xl flex items-center justify-center text-white font-black text-2xl shadow-sm">ن</div>
+          <div class="flex flex-col">
+            <span class="font-heading text-xl font-black text-primary tracking-tight leading-none">لوحة المتجر</span>
+            <span class="text-xs text-on-surface-variant font-medium">فريق العمل والصلاحيات • ناولي</span>
+          </div>
+        </a>
+
+        <div class="h-8 w-px bg-outline-variant/40 hidden md:block"></div>
+
+        <div class="flex items-center gap-2 text-sm font-bold text-on-surface">
+          <span>مطعم الحاتي الأصيل</span>
+        </div>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-6 font-bold text-sm text-on-surface-variant">
+        <a href="../store-dashboard/StoreDashboard.html" class="hover:text-primary transition-colors">الرئيسية</a>
+        <a href="../store-live-orders/StoreLiveOrders.html" class="hover:text-primary transition-colors">الطلبات الحية (3)</a>
+        <a href="StoreStaff.html" class="text-primary font-black">طاقم المحل (S-11)</a>
+        <a href="../store-reviews/StoreReviews.html" class="hover:text-primary transition-colors">التقييمات</a>
+        <a href="../store-finance/StoreFinance.html" class="hover:text-primary transition-colors">الأرباح والكاش</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <button class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-xs transition-colors">
+          + دعوة موظف جديد
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Page Content -->
+  <main class="flex-1 max-w-7xl mx-auto px-6 py-8 w-full space-y-8">
+    
+    <!-- Title & Permissions Info -->
+    <div class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div>
+        <h1 class="font-heading text-2xl font-black text-on-surface">طاقم وموظفو مطعم الحاتي في نوى</h1>
+        <p class="text-sm text-on-surface-variant mt-1">تحديد أدوار الكاشير ومدير المطبخ للتحكم في قبول الطلبات دون الاطلاع على الأرباح المالية للمالك</p>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-bold text-on-surface-variant bg-surface-container-low px-4 py-2 rounded-xl border border-outline-variant/30">
+          إجمالي أعضاء الفريق: <strong class="font-mono-num text-on-surface">4 مستخدمين</strong>
+        </span>
+      </div>
+    </div>
+
+    <!-- Staff Members List Table -->
+    <div class="bg-surface rounded-3xl border border-outline-variant/30 shadow-xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-xs">
+          <thead>
+            <tr class="bg-surface-container-low border-b border-outline-variant/30 text-on-surface-variant">
+              <th class="py-3.5 px-6 font-bold">العضو / الموظف</th>
+              <th class="py-3.5 px-4 font-bold">الدور والصلاحية</th>
+              <th class="py-3.5 px-4 font-bold">رقم الهاتف للدخول</th>
+              <th class="py-3.5 px-4 font-bold">آخر تسجيل دخول</th>
+              <th class="py-3.5 px-4 font-bold">حالة الحساب</th>
+              <th class="py-3.5 px-6 font-bold text-left rtl:text-right">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant/20">
+            
+            <!-- Member 1: Owner -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-4 px-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary font-bold text-sm flex items-center justify-center">حم</div>
+                <div>
+                  <h4 class="font-heading font-bold text-sm text-on-surface">الحاج محمد الحاتي</h4>
+                  <p class="text-2xs text-on-surface-variant">مالك المحل والمدير العام</p>
+                </div>
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold bg-amber-100 text-amber-900">
+                  مالك الحساب (كامل الصلاحيات)
+                </span>
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface" dir="ltr">+20 100 123 4567</td>
+              <td class="py-4 px-4 text-on-surface-variant">نشط الآن</td>
+              <td class="py-4 px-4">
+                <span class="text-emerald-700 font-bold text-2xs">✓ نشط</span>
+              </td>
+              <td class="py-4 px-6 text-left rtl:text-right">
+                <span class="text-2xs text-on-surface-variant font-medium">المالك الأساسي</span>
+              </td>
+            </tr>
+
+            <!-- Member 2: Kitchen Manager -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-4 px-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 font-bold text-sm flex items-center justify-center">شا</div>
+                <div>
+                  <h4 class="font-heading font-bold text-sm text-on-surface">الشيف أحمد عبد الله</h4>
+                  <p class="text-2xs text-on-surface-variant">رئيس المطبخ والمشويات</p>
+                </div>
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold bg-blue-100 text-blue-900">
+                  شاشة المطبخ والطلبات الحية فقط
+                </span>
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface" dir="ltr">+20 101 987 6543</td>
+              <td class="py-4 px-4 text-on-surface-variant">اليوم، 11:30 ص</td>
+              <td class="py-4 px-4">
+                <span class="text-emerald-700 font-bold text-2xs">✓ نشط</span>
+              </td>
+              <td class="py-4 px-6 text-left rtl:text-right">
+                <div class="flex items-center gap-2">
+                  <button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface" title="تعديل الصلاحيات">تعديل</button>
+                  <button class="p-1.5 rounded-lg hover:bg-error/10 text-error" title="إيقاف الحساب">تعطيل</button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Member 3: Evening Cashier -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-4 px-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface font-bold text-sm flex items-center justify-center">مص</div>
+                <div>
+                  <h4 class="font-heading font-bold text-sm text-on-surface">محمود صابر</h4>
+                  <p class="text-2xs text-on-surface-variant">كاشير وردية المساء</p>
+                </div>
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold bg-surface-container text-on-surface">
+                  كاشير (قبول وطباعة البونات وتسليم المناديب)
+                </span>
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface" dir="ltr">+20 102 456 7890</td>
+              <td class="py-4 px-4 text-on-surface-variant">أمس، 05:00 م</td>
+              <td class="py-4 px-4">
+                <span class="text-emerald-700 font-bold text-2xs">✓ نشط</span>
+              </td>
+              <td class="py-4 px-6 text-left rtl:text-right">
+                <div class="flex items-center gap-2">
+                  <button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface">تعديل</button>
+                  <button class="p-1.5 rounded-lg hover:bg-error/10 text-error">تعطيل</button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Member 4: Morning Cashier -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-4 px-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface font-bold text-sm flex items-center justify-center">هي</div>
+                <div>
+                  <h4 class="font-heading font-bold text-sm text-on-surface">هيثم كمال</h4>
+                  <p class="text-2xs text-on-surface-variant">كاشير وردية الصباح</p>
+                </div>
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold bg-surface-container text-on-surface">
+                  كاشير (قبول وطباعة البونات)
+                </span>
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface" dir="ltr">+20 109 112 2334</td>
+              <td class="py-4 px-4 text-on-surface-variant">اليوم، 09:15 ص</td>
+              <td class="py-4 px-4">
+                <span class="text-emerald-700 font-bold text-2xs">✓ نشط</span>
+              </td>
+              <td class="py-4 px-6 text-left rtl:text-right">
+                <div class="flex items-center gap-2">
+                  <button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface">تعديل</button>
+                  <button class="p-1.5 rounded-lg hover:bg-error/10 text-error">تعطيل</button>
+                </div>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Security & PIN Note for Staff -->
+    <div class="p-5 rounded-2xl bg-surface-container-low border border-outline-variant/30 text-xs text-on-surface-variant space-y-1">
+      <h4 class="font-heading font-bold text-sm text-on-surface">ملاحظة أمان بوابة المحل:</h4>
+      <p class="leading-relaxed">
+        يدخل الموظفون (الكاشير والمطبخ) باستخدام رقم هاتفهم ورمز PIN مكون من 4 أرقام، دون إمكانية الدخول على قسم الحسابات والأرباح المالية المحجوزة للمالك فقط.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-surface border-t border-outline-variant/30 mt-16 py-6 text-center text-xs text-on-surface-variant">
+    بوابة متاجر ناولي • مطعم الحاتي الأصيل • نوى، مركز شبين القناطر
+  </footer>
+
+
+
+</body></html>

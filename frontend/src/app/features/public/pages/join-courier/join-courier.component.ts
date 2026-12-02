@@ -1,14 +1,17 @@
 import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import confetti from 'canvas-confetti';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { forkJoin, of, switchMap } from 'rxjs';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AreaDto, CourierProfileDto, VehicleType } from '../../../../core/models/api.models';
+import { AuthService } from '../../../../core/services/auth.service';
 import { CourierApplicationService } from '../../../../core/services/courier-application.service';
 import { DiscoveryService } from '../../../../core/services/discovery.service';
 import { normalizeEgyptianMobile } from '../../../../core/utils/phone.util';
 import { ParsedApiError, getFieldError, parseHttpError } from '../../../../core/utils/problem-details.util';
-import { NawlyAppShellPublicComponent } from '../../../../shared/components/app-shell-public/nawly-app-shell-public.component';
 import { NawlyImageUploaderComponent } from '../../../../shared/components/image-uploader/nawly-image-uploader.component';
+import { NawlyPartnerShellComponent } from '../../../../shared/components/partner-shell/nawly-partner-shell.component';
 import { NawlyPasswordInputComponent } from '../../../../shared/components/password-input/nawly-password-input.component';
 import {
   NawlyPhoneInputComponent,
@@ -79,18 +82,61 @@ const VEHICLES: readonly VehicleOption[] = [
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    NawlyAppShellPublicComponent,
+    NawlyPartnerShellComponent,
     NawlyPhoneInputComponent,
     NawlyPasswordInputComponent,
     NawlyImageUploaderComponent,
   ],
   template: `
-    <nawly-app-shell-public
-      brandIcon="moped"
-      [brandBadge]="i18n.isRtl() ? 'بوابة الكباتن' : 'Courier Portal'"
+    <nawly-partner-shell
+      [brandBadge]="i18n.isRtl() ? 'انضمام كباتن التوصيل' : 'Courier Onboarding'"
     >
       <div class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        @if (submittedProfile(); as profile) {
+        @if (auth.isCourier()) {
+          <div class="max-w-2xl mx-auto nawly-card p-8 sm:p-10 text-center space-y-6">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-light-primary-container text-light-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-4xl" aria-hidden="true">two_wheeler</span>
+            </div>
+
+            <div class="space-y-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-label font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                {{ i18n.pick('حساب كابتن مسجّل بالفعل', 'Courier account already active') }}
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-headline font-bold text-slate-900">
+                {{ i18n.pick('أنت مسجل ككابتن توصيل على نوى بالفعل', 'You are already registered as a NAWA courier') }}
+              </h1>
+              <p class="text-sm sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed">
+                {{
+                  i18n.pick(
+                    'أنت مسجل الدخول حالياً بالحساب (' + (auth.session()?.fullName || '') + '). انتقل إلى بوابة الكابتن لمتابعة الطلبات أو مراجعة حالة الحساب.',
+                    'You are signed in as (' + (auth.session()?.fullName || '') + '). Open your Courier Portal or check application status.'
+                  )
+                }}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <a routerLink="/courier" class="nawly-btn-primary">
+                <span class="material-symbols-outlined text-lg" aria-hidden="true">dashboard</span>
+                <span>{{ i18n.pick('الانتقال لبوابة الكابتن', 'Go to Courier Portal') }}</span>
+              </a>
+              <a routerLink="/courier/status" class="nawly-btn-outline">
+                <span class="material-symbols-outlined text-lg text-light-primary" aria-hidden="true">verified</span>
+                <span>{{ i18n.pick('حالة الطلب', 'Application Status') }}</span>
+              </a>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                class="text-xs font-label font-bold text-rose-700 hover:underline cursor-pointer"
+                (click)="auth.logout('/join/courier').subscribe()"
+              >
+                {{ i18n.pick('تسجيل الخروج للتسجيل بحساب آخر', 'Sign out to register another account') }}
+              </button>
+            </div>
+          </div>
+        } @else if (submittedProfile(); as profile) {
           <!-- Confirmation State (Strictly ZERO ID image thumbnail rendered) -->
           <div class="max-w-2xl mx-auto bg-white rounded-3xl border border-light-outline-variant/80 shadow-xl p-8 sm:p-12 text-center">
             <div class="w-20 h-20 mx-auto rounded-full bg-emerald-50 border border-emerald-200 text-success flex items-center justify-center mb-6">
@@ -131,7 +177,7 @@ const VEHICLES: readonly VehicleOption[] = [
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a
                 routerLink="/staff/signin"
-                class="min-h-[48px] px-6 py-3 rounded-xl bg-light-primary hover:bg-teal-900 text-white font-label font-bold inline-flex items-center gap-2 transition-colors"
+                class="min-h-[48px] px-6 py-3 rounded-xl bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold inline-flex items-center gap-2 transition-colors"
               >
                 <span class="material-symbols-outlined text-lg" aria-hidden="true">login</span>
                 <span>{{ i18n.isRtl() ? 'دخول الكباتن' : 'Courier Sign in' }}</span>
@@ -145,10 +191,11 @@ const VEHICLES: readonly VehicleOption[] = [
             </div>
           </div>
         } @else {
-          <!-- Teal Gradient Hero Banner -->
-          <div class="bg-gradient-to-r from-light-primary to-teal-800 rounded-2xl p-6 sm:p-8 text-white shadow-lg mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div class="space-y-3 max-w-xl">
-              <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-xs px-3 py-1 rounded-full text-label-sm font-label">
+          <!-- Executive Partner Mesh Hero Banner -->
+          <div class="nawly-partner-mesh rounded-3xl p-6 sm:p-9 text-white shadow-xl mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
+            <div class="nawly-subtle-grid absolute inset-0 opacity-35 pointer-events-none"></div>
+            <div class="relative z-10 space-y-3 max-w-xl">
+              <div class="inline-flex items-center gap-2 bg-white/12 border border-white/15 backdrop-blur-xs px-3.5 py-1 rounded-full text-label-sm font-label text-emerald-300">
                 <span class="material-symbols-outlined text-sm text-emerald-300" aria-hidden="true">payments</span>
                 <span>
                   {{
@@ -165,7 +212,7 @@ const VEHICLES: readonly VehicleOption[] = [
                     : 'Join the NAWA Courier Fleet in Nawa'
                 }}
               </h1>
-              <p class="text-body-md text-teal-100">
+              <p class="text-body-md text-slate-300">
                 {{
                   i18n.isRtl()
                     ? 'حقق دخلًا ثابتًا ومجزيًا من توصيل طلبات أهل قريتك بساعات عمل مرنة تناسب وقتك.'
@@ -174,12 +221,13 @@ const VEHICLES: readonly VehicleOption[] = [
               </p>
             </div>
 
-            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/20 text-center shrink-0 w-full md:w-auto">
-              <span class="text-label-sm text-teal-100 block mb-1">
+            <div class="relative z-10 bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/20 text-center shrink-0 w-full md:w-auto">
+              <span class="text-label-sm text-amber-200 block mb-1">
                 {{ i18n.isRtl() ? 'متوسط دخل الكابتن اليومي' : 'Avg. Daily Courier Earnings' }}
               </span>
-              <span class="text-headline-md font-code font-bold text-white ltr-num block">
-                250 - 400 {{ i18n.isRtl() ? 'ج.م' : 'EGP' }}
+              <span class="text-headline-md font-code font-bold text-white block">
+                <span class="ltr-num">250 - 400</span>
+                <span class="ms-1 font-headline">{{ i18n.isRtl() ? 'ج.م' : 'EGP' }}</span>
               </span>
               <span class="text-label-sm text-emerald-200 font-bold">
                 {{ i18n.isRtl() ? 'أتعاب توصيل يومية' : 'Daily EGP payout' }}
@@ -192,11 +240,6 @@ const VEHICLES: readonly VehicleOption[] = [
               <span class="material-symbols-outlined text-error shrink-0 mt-0.5" aria-hidden="true">error</span>
               <div class="min-w-0">
                 <p>{{ err.message }}</p>
-                @if (err.traceId) {
-                  <p class="mt-1 text-xs opacity-80 font-code ltr-num">
-                    {{ i18n.dict().errTraceLabel }}: {{ err.traceId }}
-                  </p>
-                }
               </div>
             </div>
           }
@@ -383,6 +426,7 @@ const VEHICLES: readonly VehicleOption[] = [
                   />
 
                   <nawly-image-uploader
+                    #photoUploader
                     formControlName="photoRef"
                     slotName="courier-photo"
                     iconName="account_circle"
@@ -427,7 +471,7 @@ const VEHICLES: readonly VehicleOption[] = [
 
               <button
                 type="submit"
-                class="w-full md:w-auto min-h-[56px] px-8 py-3 bg-light-primary hover:bg-teal-900 text-white font-label font-bold text-lg rounded-xl shadow-md shadow-light-primary/20 flex items-center justify-center gap-2.5 shrink-0 cursor-pointer transition-all disabled:opacity-55 disabled:cursor-not-allowed"
+                class="w-full md:w-auto min-h-[56px] px-8 py-3 bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold text-lg rounded-xl shadow-md shadow-light-primary/20 flex items-center justify-center gap-2.5 shrink-0 cursor-pointer transition-all disabled:opacity-55 disabled:cursor-not-allowed"
                 [disabled]="submitting()"
               >
                 @if (submitting()) {
@@ -441,16 +485,18 @@ const VEHICLES: readonly VehicleOption[] = [
           </form>
         }
       </div>
-    </nawly-app-shell-public>
+    </nawly-partner-shell>
   `,
 })
 export class JoinCourierComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly courierApp = inject(CourierApplicationService);
   private readonly discovery = inject(DiscoveryService);
+  protected readonly auth = inject(AuthService);
   protected readonly i18n = inject(I18nService);
 
   private readonly idUploader = viewChild<NawlyImageUploaderComponent>('idUploader');
+  private readonly photoUploader = viewChild<NawlyImageUploaderComponent>('photoUploader');
 
   protected readonly vehicles = VEHICLES;
   protected readonly areas = signal<AreaDto[]>([]);
@@ -521,20 +567,43 @@ export class JoinCourierComponent implements OnInit {
     if (!canonicalPhone) return;
 
     this.submitting.set(true);
-    this.courierApp
-      .applyCourier({
-        fullName: raw.fullName.trim(),
-        phoneNumber: canonicalPhone,
-        password: raw.password,
-        vehicleType: raw.vehicleType,
-        nationalIdImageRef: raw.nationalIdImageRef,
-        photoRef: raw.photoRef || null,
-      })
+    const idFile = this.idUploader()?.selectedFile() ?? null;
+    const photoFile = this.photoUploader()?.selectedFile() ?? null;
+
+    const idUpload$ = idFile
+      ? this.courierApp.uploadApplicationMedia(idFile)
+      : of({ storageKey: raw.nationalIdImageRef });
+    const photoUpload$ = photoFile
+      ? this.courierApp.uploadApplicationMedia(photoFile)
+      : of(raw.photoRef ? { storageKey: raw.photoRef } : null);
+
+    forkJoin({ idMedia: idUpload$, photoMedia: photoUpload$ })
+      .pipe(
+        switchMap(({ idMedia, photoMedia }) =>
+          this.courierApp.applyCourier({
+            fullName: raw.fullName.trim(),
+            phoneNumber: canonicalPhone,
+            password: raw.password,
+            vehicleType: raw.vehicleType,
+            nationalIdImageRef: idMedia.storageKey,
+            photoRef: photoMedia?.storageKey ?? null,
+            licensePlate: raw.licensePlate.trim() || null,
+            areaId: raw.areaId || null,
+          }),
+        ),
+      )
       .subscribe({
         next: (profile) => {
           this.submitting.set(false);
           this.idUploader()?.revokePreviewOnly();
+          this.photoUploader()?.revokePreviewOnly();
           this.submittedProfile.set(profile);
+          void confetti({
+            particleCount: 75,
+            spread: 68,
+            origin: { y: 0.62 },
+            colors: ['#FF5A00', '#10B981', '#FFB347', '#0F1D33'],
+          });
         },
         error: (err: unknown) => {
           this.submitting.set(false);

@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="h-full bg-slate-950"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>K-05 إبلاغ عن مشكلة في التوصيل | ناولي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              teal: '#006874',
+              tealDark: '#004F58',
+              tealLight: '#E6F4F6',
+              gold: '#B45309',
+              goldLight: '#FEF3C7',
+              cash: '#047857',
+              cashLight: '#D1FAE5'
+            }
+          },
+          fontFamily: {
+            headline: ['Cairo', 'sans-serif'],
+            sans: ['Tajawal', 'sans-serif'],
+            mono: ['Source Code Pro', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+    h1, h2, h3, h4, h5, .font-headline { font-family: 'Cairo', sans-serif; }
+    .num-mono { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="min-h-full bg-slate-950 text-slate-100 flex flex-col justify-end max-w-[390px] mx-auto shadow-2xl relative select-none overflow-hidden">
+
+  <!-- Blurred Backdrop of Active Delivery Screen (K-04 Mobile) -->
+  <div class="absolute inset-0 filter blur-[3px] opacity-30 pointer-events-none p-4 space-y-4">
+    <div class="h-10 bg-slate-800 rounded-xl"></div>
+    <div class="h-40 bg-slate-800 rounded-2xl"></div>
+    <div class="h-32 bg-slate-800 rounded-2xl"></div>
+  </div>
+
+  <!-- Bottom Sheet Container -->
+  <div class="relative z-20 bg-slate-900 rounded-t-3xl border-t border-slate-750 shadow-2xl flex flex-col max-h-[813px] animate-slide-up" data-stitch-vh="max-h-[813px]===max-h-[92vh]">
+    
+    <!-- Drag Handle Indicator -->
+    <div class="pt-3 pb-2 flex justify-center">
+      <div class="w-12 h-1.5 bg-slate-700 rounded-full"></div>
+    </div>
+
+    <!-- Sheet Header -->
+    <div class="px-5 pb-3 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-red-500/20 text-red-400 border border-red-500/30 flex items-center justify-center text-sm shadow">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold font-headline text-white">إبلاغ عن تعذر التوصيل</h2>
+          <p class="text-[11px] text-slate-400">طلب <span class="font-mono text-slate-300">#NW-4812</span> • محمود عبد الرازق</p>
+        </div>
+      </div>
+      <a href="../courier-active-delivery/CourierActiveDelivery.html" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs">
+        <i class="fa-solid fa-xmark"></i>
+      </a>
+    </div>
+
+    <!-- Scrollable Body Content -->
+    <div class="p-4 space-y-4 overflow-y-auto">
+
+      <!-- Immediate Contact with Dispatcher Banner -->
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-headset text-amber-400 text-base shrink-0"></i>
+          <div>
+            <h4 class="text-xs font-bold font-headline text-amber-200">اتصل بالمشرف الميداني</h4>
+            <p class="text-[10px] text-slate-300">أ. إبراهيم يقدر يجيب رقم بديل فوراً</p>
+          </div>
+        </div>
+        <a href="tel:01099887766" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold font-headline text-[11px] rounded-xl shrink-0 flex items-center gap-1.5 shadow transition">
+          <i class="fa-solid fa-phone text-xs"></i>
+          <span>اتصال</span>
+        </a>
+      </div>
+
+      <!-- Problem Reason Radios -->
+      <div>
+        <label class="block text-xs font-bold font-headline text-slate-200 mb-2">
+          اختر سبب عدم التمكن من التسليم:
+        </label>
+        <div class="space-y-2">
+          
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-brand-teal bg-brand-teal/10 cursor-pointer">
+            <input type="radio" name="reason" checked class="mt-0.5 text-brand-teal focus:ring-brand-teal h-4 w-4 bg-slate-800 border-slate-700">
+            <div>
+              <span class="block text-xs font-bold font-headline text-white">الهاتف مغلق / العميل لا يرد</span>
+              <span class="block text-[10px] text-slate-400 mt-0.5">تم الاتصال 3 مرات بدون إجابة وانتظار 10 دقائق</span>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-800 bg-slate-850 cursor-pointer">
+            <input type="radio" name="reason" class="mt-0.5 text-brand-teal focus:ring-brand-teal h-4 w-4 bg-slate-800 border-slate-700">
+            <div>
+              <span class="block text-xs font-bold font-headline text-white">العنوان خاطئ / خارج حدود التغطية</span>
+              <span class="block text-[10px] text-slate-400 mt-0.5">تعذر الوصول للمنزل ولا يوجد أي معالم مميزة</span>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-800 bg-slate-850 cursor-pointer">
+            <input type="radio" name="reason" class="mt-0.5 text-brand-teal focus:ring-brand-teal h-4 w-4 bg-slate-800 border-slate-700">
+            <div>
+              <span class="block text-xs font-bold font-headline text-white">رفض استلام الطلب من المستلم</span>
+              <span class="block text-[10px] text-slate-400 mt-0.5">صرح العميل بإلغاء رغبته في الوجبة</span>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-800 bg-slate-850 cursor-pointer">
+            <input type="radio" name="reason" class="mt-0.5 text-brand-teal focus:ring-brand-teal h-4 w-4 bg-slate-800 border-slate-700">
+            <div>
+              <span class="block text-xs font-bold font-headline text-white">رفض سداد الحساب كاش</span>
+              <span class="block text-[10px] text-slate-400 mt-0.5">عدم توفر المبلغ المطلوب (260 ج.م) نقداً</span>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-800 bg-slate-850 cursor-pointer">
+            <input type="radio" name="reason" class="mt-0.5 text-brand-teal focus:ring-brand-teal h-4 w-4 bg-slate-800 border-slate-700">
+            <div>
+              <span class="block text-xs font-bold font-headline text-white">عطل مفاجئ بالموتوسيكل أو تلف الطريق</span>
+              <span class="block text-[10px] text-slate-400 mt-0.5">عطل ميكانيكي يحول دون إتمام المسافة</span>
+            </div>
+          </label>
+
+        </div>
+      </div>
+
+      <!-- Quick Call Log Summary -->
+      <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700 text-xs">
+        <div class="flex items-center justify-between text-[11px] mb-2">
+          <span class="text-slate-400">سجل الاتصال بالعميل:</span>
+          <span class="text-emerald-400 font-bold">تم 3 محاولات قانونية</span>
+        </div>
+        <div class="flex gap-2 text-[10px] text-center">
+          <div class="flex-1 bg-slate-900 p-1.5 rounded-lg border border-slate-750">
+            <div class="text-slate-400">02:44 م</div>
+            <div class="text-red-400 font-bold">لم يرد</div>
+          </div>
+          <div class="flex-1 bg-slate-900 p-1.5 rounded-lg border border-slate-750">
+            <div class="text-slate-400">02:49 م</div>
+            <div class="text-red-400 font-bold">غير متاح</div>
+          </div>
+          <div class="flex-1 bg-slate-900 p-1.5 rounded-lg border border-slate-750">
+            <div class="text-slate-400">02:55 م</div>
+            <div class="text-red-400 font-bold">لم يرد</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cash Guarantee Note -->
+      <div class="bg-blue-500/10 border border-blue-500/20 rounded-xl p-2.5 text-[11px] text-blue-200 flex items-start gap-2">
+        <i class="fa-solid fa-shield-halved text-blue-400 text-sm mt-0.5"></i>
+        <span>حقك المالي مضمون: بعد إرجاع الطلب للمحل يُرد لك مبلغ 245 ج.م نقداً فورياً مع صرف بدل الانتقال.</span>
+      </div>
+
+    </div>
+
+    <!-- Sheet Action Footer -->
+    <div class="p-4 border-t border-slate-800 bg-slate-900 space-y-2">
+      <button type="button" class="w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold font-headline text-xs flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
+        <i class="fa-solid fa-arrow-rotate-left"></i>
+        <span>تأكيد الإلغاء وبدء العودة لمطعم أسماك البركة</span>
+      </button>
+      <a href="../courier-active-delivery/CourierActiveDelivery.html" class="w-full py-2 bg-slate-800 hover:bg-slate-750 text-slate-300 rounded-xl font-bold text-center block text-xs border border-slate-700 transition">
+        إلغاء والمحاولة مرة أخرى
+      </a>
+    </div>
+
+  </div>
+
+
+
+</body></html>

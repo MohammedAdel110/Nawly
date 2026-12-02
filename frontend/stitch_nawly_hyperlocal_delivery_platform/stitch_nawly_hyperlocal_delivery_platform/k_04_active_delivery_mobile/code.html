@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="h-full bg-slate-900">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>K-04 تنفيذ التوصيل النشط | ناولي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@400;500;700&family=Source+Code+Pro:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              teal: '#006874',
+              tealDark: '#004F58',
+              tealLight: '#E6F4F6',
+              gold: '#B45309',
+              goldLight: '#FEF3C7',
+              cash: '#047857',
+              cashLight: '#D1FAE5'
+            }
+          },
+          fontFamily: {
+            headline: ['Cairo', 'sans-serif'],
+            sans: ['Tajawal', 'sans-serif'],
+            mono: ['Source Code Pro', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+    h1, h2, h3, h4, h5, .font-headline { font-family: 'Cairo', sans-serif; }
+    .num-mono { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="min-h-full bg-slate-900 text-slate-100 flex flex-col justify-between max-w-[390px] mx-auto shadow-2xl relative select-none pb-24">
+
+  <!-- Mobile Top Bar with Status & Problem Button -->
+  <header class="pt-10 px-4 pb-3 bg-slate-800/90 backdrop-blur border-b border-slate-700/80 sticky top-0 z-30">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="font-mono font-bold text-sm text-emerald-400">#NW-4812</span>
+        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-500/40">
+          في الطريق للعميل
+        </span>
+      </div>
+
+      <!-- Problem Report Trigger Button (K-05) -->
+      <a href="../courier-problem-report/CourierProblemReport.html" class="px-2.5 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 text-[11px] font-bold font-headline flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>مشكلة (K-05)</span>
+      </a>
+    </div>
+
+    <!-- 4-Step Progress Indicator -->
+    <div class="grid grid-cols-4 gap-1.5 mt-3">
+      <div class="h-1.5 rounded-full bg-emerald-500"></div>
+      <div class="h-1.5 rounded-full bg-emerald-500"></div>
+      <div class="h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+      <div class="h-1.5 rounded-full bg-slate-700"></div>
+    </div>
+    <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-headline">
+      <span class="text-emerald-400 font-bold">1. القبول</span>
+      <span class="text-emerald-400 font-bold">2. استلام المحل</span>
+      <span class="text-emerald-400 font-bold">3. طريق العميل</span>
+      <span>4. التحصيل</span>
+    </div>
+  </header>
+
+  <!-- Main Active Content -->
+  <main class="flex-1 px-4 py-4 space-y-3.5 overflow-y-auto">
+
+    <!-- Active Step Focus Card: Heading to Customer -->
+    <div class="bg-gradient-to-br from-slate-800 to-slate-850 rounded-2xl p-4 border border-brand-teal/40 shadow-lg space-y-3">
+      <div class="flex items-start justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-brand-teal/20 text-brand-teal flex items-center justify-center text-sm border border-brand-teal/30">
+            <i class="fa-solid fa-person-walking-luggage"></i>
+          </div>
+          <div>
+            <h2 class="text-xs font-bold font-headline text-emerald-400">الخطوة الحالية (3 من 4)</h2>
+            <h3 class="text-sm font-black font-headline text-white mt-0.5">التوجه لعنوان العميل</h3>
+          </div>
+        </div>
+        <span class="text-xs font-mono font-bold text-slate-300">متبقي 4 دقائق</span>
+      </div>
+
+      <!-- Customer Details Box with Direct Actions -->
+      <div class="bg-slate-900/90 rounded-xl p-3 border border-slate-750 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold font-headline text-white block">أستاذ محمود عبد الرازق</span>
+            <span class="text-[11px] text-slate-400">عميل مميز • 14 طلب سابق بنوى</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <a href="tel:01012345678" class="w-8 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center text-xs shadow transition">
+              <i class="fa-solid fa-phone"></i>
+            </a>
+            <a href="https://wa.me/201012345678" class="w-8 h-8 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 text-emerald-300 flex items-center justify-center text-xs border border-emerald-600/40 transition">
+              <i class="fa-brands fa-whatsapp"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="p-2.5 bg-slate-950/60 rounded-lg border border-slate-800 text-xs">
+          <div class="flex items-start gap-2">
+            <i class="fa-solid fa-location-dot text-emerald-400 mt-0.5 text-xs"></i>
+            <div>
+              <span class="font-bold text-slate-200">بحري المحطة، خلف صيدلية د. طارق</span>
+              <p class="text-[11px] text-amber-300 mt-0.5 font-medium">علامة مميزة: عمارة الحاج عبد الرازق ذات البوابة الحديدية الخضراء، الدور 2</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cash Calculation Summary (Crucial for Nawly) -->
+      <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] text-emerald-300 block font-bold">المطلوب تحصيله كاش من العميل:</span>
+          <span class="text-[10px] text-slate-400">شامل وجبة الأسماك (245 ج) + التوصيل (15 ج)</span>
+        </div>
+        <div class="text-right">
+          <span class="font-mono font-black text-xl text-emerald-400">260</span>
+          <span class="text-xs font-bold text-emerald-300 font-headline">ج.م</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Completed Pickup Check (Collapsed Accordion Look) -->
+    <div class="bg-slate-800/60 rounded-xl p-3 border border-slate-700/80 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        <div>
+          <span class="font-bold text-slate-300">تم الاستلام من مطعم أسماك البركة</span>
+          <span class="text-[10px] text-slate-500 block">دُفع للمحل 245 ج.م نقداً • 02:41 م</span>
+        </div>
+      </div>
+      <span class="text-slate-400 text-[10px]">كيسين + عبوة سلطات</span>
+    </div>
+
+    <!-- Order Items Verification List -->
+    <div class="bg-slate-800/60 rounded-xl p-3 border border-slate-700/80 space-y-1.5 text-xs">
+      <span class="text-slate-400 font-bold font-headline block mb-1">محتويات الطلب للمطابقة:</span>
+      <div class="flex justify-between text-slate-300">
+        <span>1× وجبة سمك بلطي مشوي زيت وليمون (أرز + سلطة)</span>
+        <span class="font-mono text-slate-400">120 ج</span>
+      </div>
+      <div class="flex justify-between text-slate-300">
+        <span>1× طاجن فواكه بحر إسكندراني بالوايت صوص</span>
+        <span class="font-mono text-slate-400">125 ج</span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Sticky Bottom Advance Action Bar -->
+  <footer class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-slate-900/95 backdrop-blur border-t border-slate-800 p-4 z-40 space-y-2">
+    <!-- Big Confirm Arrival / Delivery CTA -->
+    <button type="button" class="w-full py-3.5 bg-brand-teal hover:bg-teal-600 text-white rounded-2xl font-black font-headline text-sm flex items-center justify-center gap-2 shadow-xl transition active:scale-[0.98]">
+      <i class="fa-solid fa-hand-holding-dollar text-base"></i>
+      <span>وصلت للعنوان • تأكيد تسليم وتحصيل 260 ج</span>
+    </button>
+
+    <!-- Google Maps / Village Navigation Shortcut -->
+    <a href="https://maps.google.com" target="_blank" class="w-full py-2 bg-slate-800 hover:bg-slate-750 text-slate-300 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border border-slate-700 transition">
+      <i class="fa-solid fa-diamond-turn-right text-brand-teal"></i>
+      <span>فتح خريطة القرية / الملاحة</span>
+    </a>
+  </footer>
+
+</body>
+</html>

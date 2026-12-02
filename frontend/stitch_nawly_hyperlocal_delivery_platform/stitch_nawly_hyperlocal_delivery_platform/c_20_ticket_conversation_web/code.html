@@ -1,0 +1,334 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>محادثة التذكرة #TCK-304 - ناولي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Cairo', sans-serif; }
+    .font-mono-num { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Main Navigation Bar -->
+  <header class="bg-surface border-b border-outline-variant/30 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
+      <div class="flex items-center gap-8">
+        <a href="../customer-home/Home.html" class="flex items-center gap-3">
+          <div class="w-11 h-11 bg-primary rounded-2xl flex items-center justify-center text-white font-black text-2xl shadow-sm">ن</div>
+          <div class="flex flex-col">
+            <span class="font-heading text-2xl font-black text-primary tracking-tight leading-none">ناولي</span>
+            <span class="text-xs text-on-surface-variant font-medium">سوق قرية نوى التوصيلي</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-7 font-bold text-sm text-on-surface-variant">
+        <a href="../customer-home/Home.html" class="hover:text-primary transition-colors">الرئيسية</a>
+        <a href="../store-list/StoreList.html" class="hover:text-primary transition-colors">محلات نوى</a>
+        <a href="../orders-history/OrdersHistory.html" class="hover:text-primary transition-colors">طلباتي السابقة</a>
+        <a href="../support-center/SupportCenter.html" class="text-primary font-black">مركز المساعدة</a>
+      </nav>
+
+      <div class="flex items-center gap-4">
+        <a href="../support-center/SupportCenter.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-on-surface-variant hover:bg-surface-container transition-colors">
+          <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+          <span>العودة للتذاكر</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Chat Conversation Workspace -->
+  <main class="flex-1 max-w-6xl mx-auto px-6 py-8 w-full">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <!-- Left Column / Ticket Details & Order Summary -->
+      <aside class="lg:col-span-1 space-y-6">
+        
+        <!-- Ticket Meta Card -->
+        <div class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs space-y-5">
+          <div class="flex items-center justify-between border-b border-outline-variant/20 pb-4">
+            <div>
+              <span class="text-xs text-on-surface-variant font-medium">رقم التذكرة</span>
+              <h2 class="font-heading font-black text-lg text-on-surface font-mono-num">#TCK-304</h2>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
+              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              <span>قيد المتابعة</span>
+            </span>
+          </div>
+
+          <!-- Order Reference Box -->
+          <div class="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/30 space-y-2">
+            <span class="text-xs font-bold text-on-surface-variant">الطلب المرتبط بالتذكرة:</span>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">ح</div>
+                <div>
+                  <h4 class="font-heading font-bold text-sm text-on-surface">مطعم الحاتي</h4>
+                  <p class="text-xs text-on-surface-variant font-mono-num">#NW-8921</p>
+                </div>
+              </div>
+              <span class="font-mono-num font-bold text-sm text-emerald-700">245 ج.م</span>
+            </div>
+            <div class="pt-2 border-t border-outline-variant/20 flex items-center justify-between text-xs">
+              <span class="text-on-surface-variant">المندوب: <strong class="text-on-surface">محمود الدسوقي</strong></span>
+              <a href="../order-tracking/OrderTracking.html" class="text-primary font-bold hover:underline">تتبع الطلب</a>
+            </div>
+          </div>
+
+          <!-- Staff Agent In-charge -->
+          <div class="flex items-center gap-3 pt-2">
+            <div class="relative">
+              <div class="w-12 h-12 rounded-2xl bg-primary text-white font-black text-lg flex items-center justify-center shadow-xs">إف</div>
+              <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-surface rounded-full"></span>
+            </div>
+            <div>
+              <h4 class="font-heading font-bold text-sm text-on-surface">أ. إبراهيم فريد</h4>
+              <p class="text-xs text-on-surface-variant">مشرف عمليات ناولي - قطاع نوى وشبين</p>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="pt-2 flex flex-col gap-2">
+            <a href="tel:01012345678" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-surface-container hover:bg-surface-container-high text-xs font-bold text-on-surface border border-outline-variant/30 transition-colors">
+              <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+              <span>اتصال هاتفي بالمشرف</span>
+            </a>
+            <button class="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-error hover:bg-error/5 border border-error/20 transition-colors">
+              إغلاق التذكرة لحل المشكلة
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Help Notice -->
+        <div class="bg-amber-50 rounded-2xl border border-amber-200/60 p-4 text-xs text-amber-900 leading-relaxed">
+          <strong>ملاحظة هامة:</strong> إذا كان المندوب أمام منزلك حالياً، يرجى التحدث معه مباشرة والتأكد من إجمالي المبلغ المكتوب في الفاتورة الورقية قبل الدفع كاش.
+        </div>
+
+      </aside>
+
+      <!-- Right Column / Active Chat Thread -->
+      <section class="lg:col-span-2 flex flex-col h-[720px] bg-surface rounded-3xl border border-outline-variant/30 shadow-xs overflow-hidden">
+        
+        <!-- Chat Header -->
+        <div class="px-6 py-4 border-b border-outline-variant/20 bg-surface-container-low flex items-center justify-between">
+          <div>
+            <h3 class="font-heading font-black text-base text-on-surface">تأخر وصول المندوب أكثر من 40 دقيقة مع عدم الرد</h3>
+            <p class="text-xs text-on-surface-variant">تم فتح التذكرة اليوم 06:45 م • الرد الفوري مفعل</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold font-mono-num">
+            متصل الآن
+          </span>
+        </div>
+
+        <!-- Messages Thread -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-5 bg-surface-container-lowest">
+          
+          <!-- System Timestamp -->
+          <div class="text-center">
+            <span class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant text-2xs font-bold">اليوم، 06:45 م</span>
+          </div>
+
+          <!-- Customer Initial Message (Right-aligned in RTL) -->
+          <div class="flex items-start gap-3 flex-row-reverse max-w-xl mr-auto">
+            <div class="w-9 h-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center font-bold text-xs shrink-0">أنت</div>
+            <div class="space-y-1 text-left rtl:text-right">
+              <div class="p-4 rounded-2xl rounded-tr-none bg-primary text-white text-sm leading-relaxed shadow-xs">
+                مساء الخير، طلبي رقم #NW-8921 من الحاتي تأخر جداً وبحاول أرن على المندوب رقمه غير متاح، والأكل كده هيبرد. ياريت تشوفوا المندوب وصل لفين لأننا مستنيين العشاء.
+              </div>
+              <span class="text-2xs text-on-surface-variant px-1 font-mono-num">06:45 م • تم الإرسال</span>
+            </div>
+          </div>
+
+          <!-- Support Agent Auto/System Reply -->
+          <div class="flex items-start gap-3 max-w-xl">
+            <div class="w-9 h-9 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center font-black text-xs shrink-0">آلي</div>
+            <div class="space-y-1">
+              <div class="p-4 rounded-2xl rounded-tl-none bg-surface-container text-on-surface text-sm leading-relaxed border border-outline-variant/20">
+                مرحباً بك أستاذ أحمد. تم استلام بلاغك وربطه بطلبك الحالي لدى مطعم الحاتي. تم إشعار مشرف وردية نوى (أ. إبراهيم فريد) للتدخل الفوري.
+              </div>
+              <span class="text-2xs text-on-surface-variant px-1 font-mono-num">06:46 م</span>
+            </div>
+          </div>
+
+          <!-- Support Agent Live Response -->
+          <div class="flex items-start gap-3 max-w-xl">
+            <div class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center font-black text-xs shrink-0">إف</div>
+            <div class="space-y-1">
+              <div class="p-4 rounded-2xl rounded-tl-none bg-surface border border-outline-variant/40 text-on-surface text-sm leading-relaxed shadow-xs">
+                أهلاً بك يا فندم، أنا إبراهيم من عمليات نوى. 
+                <br><br>
+                تواصلت هاتفياً مع المندوب محمود حالا عبر جهاز اللاسلكي المحلي، كان في منطقة جامع السلام وكانت الشبكة ضعيفة بعض الشيء، واستلم الأوردر ساخن في الحافظة الحرارية من المطعم وهو الآن أمام كوبري السكة الحديد في طريقه لشارعك، سيكون عندك خلال 4 إلى 5 دقائق بإذن الله.
+              </div>
+              <span class="text-2xs text-on-surface-variant px-1 font-mono-num">06:50 م • أ. إبراهيم فريد</span>
+            </div>
+          </div>
+
+          <!-- Customer Follow-up -->
+          <div class="flex items-start gap-3 flex-row-reverse max-w-xl mr-auto">
+            <div class="w-9 h-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center font-bold text-xs shrink-0">أنت</div>
+            <div class="space-y-1 text-left rtl:text-right">
+              <div class="p-4 rounded-2xl rounded-tr-none bg-primary text-white text-sm leading-relaxed shadow-xs">
+                تمام يا أستاذ إبراهيم، شاكر جداً لاهتمامك وسرعة الرد. معايا 250 ج.م فكة، هل معاه فكة الـ 5 جنيه؟
+              </div>
+              <span class="text-2xs text-on-surface-variant px-1 font-mono-num">06:52 م • تم الإرسال</span>
+            </div>
+          </div>
+
+          <!-- Support Agent Final Note -->
+          <div class="flex items-start gap-3 max-w-xl">
+            <div class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center font-black text-xs shrink-0">إف</div>
+            <div class="space-y-1">
+              <div class="p-4 rounded-2xl rounded-tl-none bg-surface border border-outline-variant/40 text-on-surface text-sm leading-relaxed shadow-xs">
+                نعم بالتأكيد يا فندم، كل مناديبنا مجهزين بفكة كافية. وبالهنا والشفا مقدماً، ولو في أي ملاحظة أنا متابع معك على نفس الشات حتى استلامك للطلب كاملاً.
+              </div>
+              <span class="text-2xs text-on-surface-variant px-1 font-mono-num">06:53 م • أ. إبراهيم فريد</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Chat Input Bar -->
+        <div class="p-4 border-t border-outline-variant/20 bg-surface">
+          <form class="flex items-center gap-3">
+            <button type="button" class="p-2.5 rounded-2xl text-on-surface-variant hover:bg-surface-container transition-colors" title="إرفاق صورة">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
+            </button>
+            <input type="text" placeholder="اكتب ردك أو استفسارك هنا للأستاذ إبراهيم..." class="flex-1 h-12 px-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 focus:border-primary focus:outline-none text-sm font-medium">
+            <button type="submit" class="h-12 px-6 rounded-2xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs transition-all flex items-center gap-2">
+              <span>إرسال</span>
+              <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+            </button>
+          </form>
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-surface border-t border-outline-variant/30 mt-16 py-8">
+    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant font-medium">
+      <div class="flex items-center gap-2">
+        <span>© 2025 منصة ناولي - قرية نوى، مركز شبين القناطر، القليوبية</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <a href="../legal-help/LegalHelp.html" class="hover:text-primary transition-colors">الشروط والأحكام</a>
+        <a href="../legal-help/LegalHelp.html" class="hover:text-primary transition-colors">سياسة الخصوصية</a>
+        <a href="../support-center/SupportCenter.html" class="hover:text-primary transition-colors">مركز المساعدة</a>
+      </div>
+    </div>
+  </footer>
+
+
+
+</body></html>

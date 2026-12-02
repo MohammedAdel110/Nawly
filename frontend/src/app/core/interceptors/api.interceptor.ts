@@ -8,10 +8,11 @@ import { AuthService } from '../services/auth.service';
 const PUBLIC_AUTH_URLS = [
   '/api/v1/auth/otp/request',
   '/api/v1/auth/otp/verify',
+  '/api/v1/auth/register',
+  '/api/v1/auth/password/reset',
   '/api/v1/auth/login/password',
   '/api/v1/auth/mfa/verify',
   '/api/v1/auth/token/refresh',
-  '/api/v1/auth/logout',
 ];
 
 function isPublicAuthRequest(url: string): boolean {
@@ -36,6 +37,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
 
   const isAuthEndpoint = isPublicAuthRequest(req.url);
+  const isLogoutEndpoint = req.url.includes('/api/v1/auth/logout');
   const initialToken = isAuthEndpoint ? null : auth.getAccessToken();
   const outgoing = attachHeaders(req, initialToken, i18n.locale());
 
@@ -45,8 +47,8 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      if (error.status === 401 && !isAuthEndpoint && auth.session()?.refreshToken) {
-        return auth.refreshToken().pipe(
+      if (error.status === 401 && !isAuthEndpoint && !isLogoutEndpoint && auth.isAuthenticated()) {
+        return auth.refreshAccessToken().pipe(
           switchMap((newTokens) => {
             const retried = attachHeaders(req, newTokens.accessToken, i18n.locale());
             return next(retried);
@@ -56,10 +58,6 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
             return throwError(() => refreshErr);
           }),
         );
-      }
-
-      if (error.status === 401 && !isAuthEndpoint && auth.isAuthenticated()) {
-        auth.handleSessionExpired(router.url || '/');
       }
 
       return throwError(() => error);

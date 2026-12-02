@@ -1,26 +1,13 @@
 import { Routes } from '@angular/router';
+import { storeOwnerGuard } from '../../core/guards/role.guard';
 import { storeStatusGateGuard } from '../../core/guards/status-gate.guard';
-import {
-  NawlyRoutePlaceholderComponent,
-  RoutePlaceholderData,
-} from '../../shared/components/route-placeholder/nawly-route-placeholder.component';
 import { StoreStatusGateComponent } from './pages/store-status-gate/store-status-gate.component';
-
-function storePage(pageId: string, titleAr: string, titleEn: string): RoutePlaceholderData {
-  return {
-    pageId,
-    titleAr,
-    titleEn,
-    areaAr: 'بوابة المتجر',
-    areaEn: 'Store Portal',
-    phase: 'Phase 4',
-  };
-}
 
 export const STORE_ROUTES: Routes = [
   {
     path: 'status',
     component: StoreStatusGateComponent,
+    title: 'حالة حساب المتجر — نوى | Store Status',
   },
   {
     path: '',
@@ -29,73 +16,114 @@ export const STORE_ROUTES: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-02', 'لوحة متابعة المتجر', 'Store Dashboard'),
+        loadComponent: () =>
+          import('./pages/store-dashboard/store-dashboard.component').then(
+            (m) => m.StoreDashboardComponent,
+          ),
+        title: 'لوحة متابعة المتجر — نوى | NAWA Store Dashboard',
       },
       {
         path: 'orders',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-03', 'طابور الطلبات المباشر', 'Live Order Queue'),
+        loadComponent: () =>
+          import('./pages/orders/store-orders.component').then((m) => m.StoreOrdersComponent),
+        title: 'طابور الطلبات — لوحة المتجر | NAWA Orders',
       },
       {
         path: 'orders/history',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-05', 'سجل طلبات المتجر', 'Store Order History'),
+        loadComponent: () =>
+          import('./pages/orders/store-orders.component').then((m) => m.StoreOrdersComponent),
+        data: { history: true },
+        title: 'سجل الطلبات — لوحة المتجر | NAWA Order History',
       },
       {
         path: 'orders/:id',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-04', 'تفاصيل طلب المتجر', 'Store Order Detail'),
+        loadComponent: () =>
+          import('./pages/order-detail/store-order-detail.component').then(
+            (m) => m.StoreOrderDetailComponent,
+          ),
+        title: 'تفاصيل الطلب — لوحة المتجر | NAWA Order Detail',
       },
       {
         path: 'menu',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-06', 'إدارة القائمة والمنتجات', 'Menu & Catalog Manager'),
+        loadComponent: () =>
+          import('./pages/menu/store-menu-manager.component').then(
+            (m) => m.StoreMenuManagerComponent,
+          ),
+        title: 'إدارة المنيو — لوحة المتجر | NAWA Store Menu',
       },
       {
         path: 'menu/products/new',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-07', 'إضافة منتج جديد', 'Create Product'),
+        canActivate: [storeOwnerGuard],
+        loadComponent: () =>
+          import('./pages/product-editor/store-product-editor.component').then(
+            (m) => m.StoreProductEditorComponent,
+          ),
+        title: 'إضافة منتج — لوحة المتجر | NAWA New Product',
       },
       {
         path: 'menu/products/:id/options',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-08', 'مجموعات إضافات المنتج', 'Product Option Groups'),
+        canActivate: [storeOwnerGuard],
+        loadComponent: () =>
+          import('./pages/product-options/store-product-options.component').then(
+            (m) => m.StoreProductOptionsComponent,
+          ),
+        title: 'خيارات المنتج — لوحة المتجر | NAWA Product Options',
       },
       {
         path: 'menu/products/:id',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-07', 'تعديل المنتج', 'Edit Product'),
+        canActivate: [storeOwnerGuard],
+        loadComponent: () =>
+          import('./pages/product-editor/store-product-editor.component').then(
+            (m) => m.StoreProductEditorComponent,
+          ),
+        title: 'تعديل المنتج — لوحة المتجر | NAWA Edit Product',
       },
       {
         path: 'hours',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-09', 'مواعيد عمل المتجر', 'Operating Hours'),
+        canActivate: [storeOwnerGuard],
+        loadComponent: () =>
+          import('./pages/opening-hours/store-opening-hours.component').then(
+            (m) => m.StoreOpeningHoursComponent,
+          ),
+        title: 'مواعيد العمل — لوحة المتجر | NAWA Opening Hours',
       },
       {
         path: 'settings',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-10', 'إعدادات المتجر والشعار والمناطق', 'Store Profile, Zones & Images'),
+        canActivate: [storeOwnerGuard],
+        loadComponent: () =>
+          import('./pages/settings/store-settings.component').then(
+            (m) => m.StoreSettingsComponent,
+          ),
+        title: 'إعدادات المتجر — لوحة المتجر | NAWA Store Settings',
       },
       {
         path: 'staff',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-11', 'موظفو المتجر والصلاحيات', 'Store Staff & Access'),
+        canActivate: [storeOwnerGuard],
+        loadComponent: () =>
+          import('./pages/staff/store-staff.component').then((m) => m.StoreStaffComponent),
+        title: 'فريق المتجر — لوحة المتجر | NAWA Store Staff',
       },
       {
         path: 'reviews',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-12', 'تقييمات العملاء للمتجر', 'Store Reviews'),
+        loadComponent: () =>
+          import('./pages/reviews/store-reviews.component').then((m) => m.StoreReviewsComponent),
+        title: 'تقييمات العملاء — لوحة المتجر | NAWA Store Reviews',
       },
       {
         path: 'finance',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-13', 'المالية وكشف الحساب', 'Store Finance & Ledger'),
+        canActivate: [storeOwnerGuard],
+        loadComponent: () =>
+          import('./pages/finance/store-finance.component').then((m) => m.StoreFinanceComponent),
+        title: 'المالية وكشف الحساب — لوحة المتجر | NAWA Store Finance',
       },
       {
         path: 'finance/settlements/:id',
-        component: NawlyRoutePlaceholderComponent,
-        data: storePage('S-14', 'تفاصيل التسوية المالية', 'Settlement Detail'),
+        canActivate: [storeOwnerGuard],
+        loadComponent: () =>
+          import('./pages/settlement-detail/store-settlement-detail.component').then(
+            (m) => m.StoreSettlementDetailComponent,
+          ),
+        title: 'تفاصيل التسوية — لوحة المتجر | NAWA Settlement Detail',
       },
     ],
   },

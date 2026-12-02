@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>محرر الصنف - الحاتي | ناولي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Cairo', sans-serif; }
+    .font-mono-num { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface min-h-[884px] flex flex-col pb-6" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Top Bar -->
+  <header class="bg-surface border-b border-outline-variant/30 sticky top-0 z-40 px-4 h-16 flex items-center justify-between shadow-xs">
+    <div class="flex items-center gap-2.5">
+      <a href="../mobile-store-menu/StoreMenuMobile.html" class="p-1.5 text-on-surface-variant hover:text-on-surface">
+        <svg class="w-6 h-6 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+      </a>
+      <h1 class="font-heading font-black text-sm text-on-surface">إضافة / تعديل صنف</h1>
+    </div>
+
+    <a href="../mobile-store-option-groups/StoreOptionGroupsMobile.html" class="text-xs font-bold text-primary">
+      الخيارات ←
+    </a>
+  </header>
+
+  <!-- Mobile Form Body -->
+  <main class="p-4 space-y-4 flex-1">
+    
+    <form action="../mobile-store-option-groups/StoreOptionGroupsMobile.html" class="bg-surface rounded-2xl border border-outline-variant/30 p-4 shadow-xs space-y-4">
+      
+      <!-- Arabic Title -->
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-on-surface">اسم الصنف باللغة العربية *</label>
+        <input type="text" value="وجبة مشكل كباب وكفتة ضاني" class="w-full h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-medium focus:border-primary focus:outline-none" required>
+      </div>
+
+      <!-- Category -->
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-on-surface">القسم في المنيو *</label>
+        <select class="w-full h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-medium focus:border-primary focus:outline-none">
+          <option selected>مشويات الفحم</option>
+          <option>حواوشي وسندوتشات</option>
+          <option>أرز وطواجن</option>
+          <option>سلطات ومقبلات</option>
+        </select>
+      </div>
+
+      <!-- Description -->
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-on-surface">مكونات الوجبة وتفاصيلها</label>
+        <textarea rows="3" class="w-full p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-medium resize-none leading-relaxed">ربع كباب ضاني مع ربع كفتة فحم، سلطة خضراء، طحينة، و3 عيش بلدي ساخن.</textarea>
+      </div>
+
+      <!-- Cash Price in EGP -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-on-surface">سعر البيع كاش *</label>
+          <div class="relative">
+            <input type="number" value="210" class="w-full h-11 pr-3 pl-8 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-bold font-mono-num" required>
+            <span class="absolute left-2.5 top-3 text-3xs font-bold text-on-surface-variant">ج.م</span>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-on-surface">سعر العرض (مشطوب)</label>
+          <div class="relative">
+            <input type="number" placeholder="230" class="w-full h-11 pr-3 pl-8 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs font-mono-num">
+            <span class="absolute left-2.5 top-3 text-3xs font-bold text-on-surface-variant">ج.م</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Photo Box Mobile -->
+      <div class="border-2 border-dashed border-outline-variant/50 rounded-xl p-3 text-center cursor-pointer hover:bg-surface-container-low">
+        <span class="text-2xl block mb-1">🥩</span>
+        <p class="text-xs font-bold text-on-surface">التقط صورة للوجبة من المحل</p>
+        <p class="text-3xs text-on-surface-variant mt-0.5">JPG / PNG حتى 5 ميجابايت</p>
+      </div>
+
+      <!-- Availability Switch -->
+      <div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+        <div>
+          <span class="block text-xs font-bold text-on-surface">جاهز ومتاح للطلب فوراً</span>
+          <span class="text-3xs text-on-surface-variant">يظهر متاحاً لزبائن نوى في التطبيق</span>
+        </div>
+        <input type="checkbox" checked class="rounded text-primary focus:ring-primary w-4 h-4">
+      </div>
+
+      <!-- Submit CTA -->
+      <div class="pt-2">
+        <button type="submit" class="w-full py-3 rounded-xl bg-primary text-white font-bold text-xs shadow-xs hover:bg-primary-hover transition-colors">
+          حفظ الصنف وتعديل الخيارات (S-08)
+        </button>
+      </div>
+
+    </form>
+
+  </main>
+
+
+
+</body></html>

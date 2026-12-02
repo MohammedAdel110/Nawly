@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تقييم الأوردر — ناولي</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .star-btn { color: #f59e0b; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface min-h-[884px] flex flex-col justify-center p-4 font-body antialiased selection:bg-light-primary-container" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Rating Card -->
+  <div class="bg-white rounded-3xl border border-light-outline-variant/70 shadow-lg p-5 space-y-5">
+    
+    <div class="text-center space-y-1">
+      <span class="text-[10px] font-code font-bold text-light-primary bg-light-primary-container/40 px-2.5 py-0.5 rounded-full">
+        طلب #NW-ORD-7712
+      </span>
+      <h1 class="font-headline font-extrabold text-label-lg text-light-on-surface">كيف كانت تجربتك مع ناولي؟</h1>
+      <p class="text-xs text-light-on-surface-variant">مخبز وفطائر الأصيل • كابتن محمود رضا</p>
+    </div>
+
+    <!-- Rating 1: Food -->
+    <div class="space-y-1.5 text-center">
+      <h2 class="font-headline font-bold text-xs text-light-on-surface">1. جودة وسخونة الأكل</h2>
+      <div class="flex items-center justify-center gap-1" dir="ltr">
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-3xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-3xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-3xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-3xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-3xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+      </div>
+      <span class="text-[11px] text-light-primary font-bold">ممتاز (طازج وساخن)</span>
+    </div>
+
+    <!-- Rating 2: Courier -->
+    <div class="p-3.5 rounded-2xl bg-light-surface-variant/30 border border-light-outline-variant/50 text-center space-y-1.5">
+      <h3 class="font-headline font-bold text-xs text-light-on-surface">2. تعامل وسرعة كابتن التوصيل</h3>
+      <div class="flex items-center justify-center gap-1" dir="ltr">
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-2xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-2xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-2xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-2xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+        <button class="star-btn p-1"><span class="material-symbols-outlined text-2xl" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+      </div>
+    </div>
+
+    <!-- Written Note -->
+    <div>
+      <textarea rows="2" placeholder="كلمة شكر أو ملاحظة للمحل..." class="w-full p-3 rounded-xl border border-light-outline-variant text-xs text-light-on-surface focus:ring-1 focus:ring-light-primary">الفطير كان ممتاز وساخن جداً، شكراً ناولي!</textarea>
+    </div>
+
+    <!-- Buttons -->
+    <div class="space-y-2 pt-1">
+      <a href="../mobile-orders-history/OrdersHistoryMobile.html" class="w-full bg-light-primary hover:bg-light-primary/95 text-white font-headline text-label-md font-bold py-3 px-4 rounded-xl shadow-md text-center block">
+        إرسال التقييم
+      </a>
+      <a href="../mobile-orders-history/OrdersHistoryMobile.html" class="w-full text-center text-xs font-headline font-semibold text-light-outline block py-1">
+        تخطي التقييم الآن
+      </a>
+    </div>
+
+  </div>
+
+
+
+</body></html>

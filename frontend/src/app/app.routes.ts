@@ -1,87 +1,135 @@
 import { Routes } from '@angular/router';
 import { guestOnlyGuard, unsavedChangesGuard } from './core/guards/auth.guard';
 import { adminRoleGuard, courierRoleGuard, storeRoleGuard } from './core/guards/role.guard';
-import { CustomerSigninComponent } from './features/public/pages/customer-signin/customer-signin.component';
-import { HelpPageComponent } from './features/public/pages/help-page/help-page.component';
-import { JoinCourierComponent } from './features/public/pages/join-courier/join-courier.component';
-import { JoinStoreComponent } from './features/public/pages/join-store/join-store.component';
-import { LegalPageComponent } from './features/public/pages/legal-page/legal-page.component';
-import { StaffSigninComponent } from './features/public/pages/staff-signin/staff-signin.component';
-import { SystemStatusPageComponent } from './features/public/pages/system-status-page/system-status-page.component';
 
 export const routes: Routes = [
-  // A-01: Customer Sign-in / Register
+  // A-01: Customer Sign-in / Verified Registration
   {
     path: 'signin',
     canActivate: [guestOnlyGuard],
-    component: CustomerSigninComponent,
+    loadComponent: () =>
+      import('./features/public/pages/customer-signin/customer-signin.component').then(
+        (m) => m.CustomerSigninComponent,
+      ),
     title: 'دخول العملاء — نوى | NAWA Customer Sign in',
+  },
+  {
+    path: 'register',
+    canActivate: [guestOnlyGuard],
+    data: { initialMode: 'register' },
+    loadComponent: () =>
+      import('./features/public/pages/customer-signin/customer-signin.component').then(
+        (m) => m.CustomerSigninComponent,
+      ),
+    title: 'إنشاء حساب عميل — نوى | NAWA Create Account',
+  },
+  // Dedicated Partners & Delivery Hub (Store Owners + Couriers)
+  {
+    path: 'partners',
+    loadComponent: () =>
+      import('./features/public/pages/partners-hub/partners-hub.component').then(
+        (m) => m.PartnersHubComponent,
+      ),
+    title: 'بوابة الشركاء والتوصيل — نوى | NAWA Partners & Delivery',
   },
   // A-02: Store, Courier & Admin Password + MFA Sign-in
   {
     path: 'staff/signin',
     canActivate: [guestOnlyGuard],
-    component: StaffSigninComponent,
+    loadComponent: () =>
+      import('./features/public/pages/staff-signin/staff-signin.component').then(
+        (m) => m.StaffSigninComponent,
+      ),
     title: 'بوابة الشركاء والإدارة — نوى | NAWA Partner Sign in',
   },
   // A-03: Join as a Store (4-step wizard)
   {
     path: 'join/store',
-    component: JoinStoreComponent,
     canDeactivate: [unsavedChangesGuard],
+    loadComponent: () =>
+      import('./features/public/pages/join-store/join-store.component').then(
+        (m) => m.JoinStoreComponent,
+      ),
     title: 'سجّل محلك — نوى | Join NAWA as a Store',
   },
   // A-04: Join as a Courier
   {
     path: 'join/courier',
-    component: JoinCourierComponent,
+    loadComponent: () =>
+      import('./features/public/pages/join-courier/join-courier.component').then(
+        (m) => m.JoinCourierComponent,
+      ),
     title: 'انضم كمندوب توصيل — نوى | Join NAWA as a Courier',
   },
   // A-05: Legal, Help & System Pages
   {
     path: 'terms',
-    component: LegalPageComponent,
+    loadComponent: () =>
+      import('./features/public/pages/legal-page/legal-page.component').then(
+        (m) => m.LegalPageComponent,
+      ),
     data: { legalType: 'terms' },
     title: 'الشروط والأحكام — نوى | NAWA Terms of Service',
   },
   {
     path: 'privacy',
-    component: LegalPageComponent,
+    loadComponent: () =>
+      import('./features/public/pages/legal-page/legal-page.component').then(
+        (m) => m.LegalPageComponent,
+      ),
     data: { legalType: 'privacy' },
     title: 'سياسة الخصوصية — نوى | NAWA Privacy Policy',
   },
   {
     path: 'help',
-    component: HelpPageComponent,
+    loadComponent: () =>
+      import('./features/public/pages/help-page/help-page.component').then(
+        (m) => m.HelpPageComponent,
+      ),
     title: 'المساعدة والدعم — نوى | NAWA Help & Support',
   },
   {
     path: '404',
-    component: SystemStatusPageComponent,
+    loadComponent: () =>
+      import('./features/public/pages/system-status-page/system-status-page.component').then(
+        (m) => m.SystemStatusPageComponent,
+      ),
     data: { kind: 'not-found' },
     title: 'الصفحة غير موجودة — نوى | NAWA',
   },
   {
     path: 'forbidden',
-    component: SystemStatusPageComponent,
+    loadComponent: () =>
+      import('./features/public/pages/system-status-page/system-status-page.component').then(
+        (m) => m.SystemStatusPageComponent,
+      ),
     data: { kind: 'forbidden' },
     title: 'غير مصرح — نوى | NAWA',
   },
   {
     path: 'error',
-    component: SystemStatusPageComponent,
+    loadComponent: () =>
+      import('./features/public/pages/system-status-page/system-status-page.component').then(
+        (m) => m.SystemStatusPageComponent,
+      ),
     data: { kind: 'error' },
     title: 'خطأ في النظام — نوى | NAWA',
   },
   {
     path: 'offline',
-    component: SystemStatusPageComponent,
+    loadComponent: () =>
+      import('./features/public/pages/system-status-page/system-status-page.component').then(
+        (m) => m.SystemStatusPageComponent,
+      ),
     data: { kind: 'offline' },
     title: 'لا يوجد اتصال — نوى | NAWA',
   },
   {
     path: 'maintenance',
-    component: SystemStatusPageComponent,
+    loadComponent: () =>
+      import('./features/public/pages/system-status-page/system-status-page.component').then(
+        (m) => m.SystemStatusPageComponent,
+      ),
     data: { kind: 'maintenance' },
     title: 'صيانة النظام — نوى | NAWA',
   },
@@ -112,7 +160,10 @@ export const routes: Routes = [
   // Catch-all -> 404
   {
     path: '**',
-    component: SystemStatusPageComponent,
+    loadComponent: () =>
+      import('./features/public/pages/system-status-page/system-status-page.component').then(
+        (m) => m.SystemStatusPageComponent,
+      ),
     data: { kind: 'not-found' },
   },
 ];

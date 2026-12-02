@@ -109,9 +109,9 @@ export function parseHttpError(error: unknown, locale: UiLocale): ParsedApiError
 
   return {
     status: error.status,
-    message,
-    fieldErrors: rawFieldErrors,
-    traceId,
+    message: localizeBackendDetail(message, error.status, locale),
+    fieldErrors: localizeFieldErrors(rawFieldErrors, locale),
+    traceId: error.status >= 500 ? traceId : null,
     retryAfterSeconds,
     isSuspended,
     isInvalidCredentials,
@@ -119,6 +119,84 @@ export function parseHttpError(error: unknown, locale: UiLocale): ParsedApiError
     isMfaInvalid,
     remainingAttempts,
   };
+}
+
+function localizeBackendDetail(message: string, status: number, locale: UiLocale): string {
+  if (locale !== 'ar' || !message) return message;
+  // If already contains Arabic characters, keep as-is
+  if (/[\u0600-\u06FF]/.test(message)) return message;
+
+  const low = message.toLowerCase();
+  if (low.includes('already exists') || low.includes('already registered') || low.includes('phone number is already')) {
+    return 'هذا الرقم مسجل بالفعل لدينا. يمكنك تسجيل الدخول مباشرة بكلمة المرور.';
+  }
+  if (low.includes('no account is registered')) {
+    return 'لا يوجد حساب مسجل بهذا الرقم. يرجى إنشاء حساب جديد أولاً.';
+  }
+  if (low.includes('no password has been set')) {
+    return 'لم يتم تعيين كلمة مرور لهذا الحساب بعد. استخدم خيار استعادة/تعيين كلمة المرور لإعدادها لمرة واحدة.';
+  }
+  if (low.includes('invalid credential') || low.includes('invalid mobile number or password')) {
+    return 'بيانات الدخول غير صحيحة. تأكد من الرقم وكلمة المرور.';
+  }
+  if (low.includes('incorrect verification code')) {
+    return 'رمز التحقق غير صحيح. يرجى التأكد من الأرقام الستة.';
+  }
+  if (low.includes('invalid, locked, or expired')) {
+    return 'انتهت صلاحية رمز التحقق أو تم استنفاد المحاولات. يرجى طلب رمز جديد.';
+  }
+  if (low.includes('wait before requesting another verification code')) {
+    return 'يرجى الانتظار قليلاً قبل طلب رمز تحقق جديد.';
+  }
+  if (low.includes('valid egyptian mobile')) {
+    return 'يرجى إدخال رقم موبايل مصري صحيح مكون من 11 رقماً.';
+  }
+  if (low.includes('suspended')) {
+    return 'تم تعليق هذا الحساب مؤقتاً. يرجى التواصل مع الدعم الفني.';
+  }
+  if (low.includes('already reviewed')) {
+    return 'لقد قمت بتقييم هذا الطلب بالفعل.';
+  }
+  if (low.includes('only delivered orders can be reviewed')) {
+    return 'يمكن تقييم الطلبات التي تم تسليمها فقط.';
+  }
+  if (low.includes('delivery confirmation code')) {
+    return 'كود تأكيد التسليم المكوّن من 4 أرقام غير صحيح.';
+  }
+  if (low.includes('current password is incorrect')) {
+    return 'كلمة المرور الحالية غير صحيحة.';
+  }
+  if (low.includes('currently closed or paused')) {
+    return 'المتجر مغلق حالياً أو متوقف مؤقتاً عن استقبال الطلبات.';
+  }
+  if (low.includes('does not deliver to this area')) {
+    return 'المتجر لا يوصل لهذه المنطقة حالياً.';
+  }
+  if (low.includes('minimum order')) {
+    return 'قيمة السلة أقل من الحد الأدنى المطلوب للطلب.';
+  }
+  if (low.includes('coupon code not found')) {
+    return 'كود الخصم غير موجود أو غير صالح.';
+  }
+  if (status === 429) {
+    return TRANSLATIONS.ar.errRateLimited;
+  }
+  if (status >= 500) {
+    return TRANSLATIONS.ar.errServer;
+  }
+  return message;
+}
+
+function localizeFieldErrors(
+  errors: Record<string, string[]>,
+  locale: UiLocale,
+): Record<string, string[]> {
+  if (locale !== 'ar') return errors;
+  const out: Record<string, string[]> = {};
+  for (const [key, list] of Object.entries(errors)) {
+    out[key] = list.map((msg) => localizeBackendDetail(msg, 400, locale));
+  }
+  return out;
 }
 
 export function getFieldError(parsed: ParsedApiError | null, ...candidateKeys: string[]): string | null {

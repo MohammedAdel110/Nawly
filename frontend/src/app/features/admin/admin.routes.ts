@@ -1,141 +1,170 @@
 import { Routes } from '@angular/router';
 import { adminRoleGuard } from '../../core/guards/role.guard';
-import {
-  NawlyRoutePlaceholderComponent,
-  RoutePlaceholderData,
-} from '../../shared/components/route-placeholder/nawly-route-placeholder.component';
-
-function adminPage(pageId: string, titleAr: string, titleEn: string): RoutePlaceholderData {
-  return {
-    pageId,
-    titleAr,
-    titleEn,
-    areaAr: 'لوحة الإدارة والعمليات',
-    areaEn: 'Admin & Operations Console',
-    phase: 'Phase 5',
-  };
-}
 
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
     pathMatch: 'full',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations', 'AdminFinance', 'AdminSupport'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-01', 'نظرة عامة على التشغيل', 'Executive Operations Overview'),
+    loadComponent: () =>
+      import('./pages/admin-dashboard/admin-dashboard.component').then(
+        (m) => m.AdminDashboardComponent,
+      ),
+    title: 'نظرة عامة على التشغيل — إدارة نوى | NAWA Admin',
   },
   {
     path: 'orders',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations', 'AdminSupport'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-02', 'سجل جميع الطلبات', 'Global Orders Console'),
+    loadComponent: () =>
+      import('./pages/admin-orders/admin-orders.component').then((m) => m.AdminOrdersComponent),
+    title: 'سجل جميع الطلبات — إدارة نوى | NAWA Admin Orders',
   },
   {
     path: 'orders/:id',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations', 'AdminSupport'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-03', 'تفاصيل الطلب والتدخل الإداري', 'Admin Order Detail & Overrides'),
+    loadComponent: () =>
+      import('./pages/admin-order-detail/admin-order-detail.component').then(
+        (m) => m.AdminOrderDetailComponent,
+      ),
+    title: 'تفاصيل الطلب والتدخل الإداري — إدارة نوى | NAWA Admin Order Detail',
   },
   {
     path: 'dispatch',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-04', 'مراقبة التوصيل والموجات الحية', 'Live Dispatch & Wave Monitor'),
+    loadComponent: () =>
+      import('./pages/admin-dispatch/admin-dispatch.component').then(
+        (m) => m.AdminDispatchComponent,
+      ),
+    title: 'مراقبة التوصيل والموجات الحية — إدارة نوى | NAWA Dispatch',
   },
   {
     path: 'stores',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-05', 'اعتماد وإدارة المتاجر', 'Store Approvals & Directory'),
+    loadComponent: () =>
+      import('./pages/admin-stores/admin-stores.component').then((m) => m.AdminStoresComponent),
+    title: 'اعتماد وإدارة المتاجر — إدارة نوى | NAWA Stores',
   },
   {
     path: 'couriers',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-06', 'اعتماد وإدارة المناديب والحد النقدي', 'Courier Approvals & Cash Caps'),
+    loadComponent: () =>
+      import('./pages/admin-couriers/admin-couriers.component').then(
+        (m) => m.AdminCouriersComponent,
+      ),
+    title: 'اعتماد وإدارة المناديب — إدارة نوى | NAWA Couriers',
   },
   {
     path: 'users',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations', 'AdminSupport'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-07', 'دليل المستخدمين والصلاحيات', 'Customer & Staff Directory'),
+    loadComponent: () =>
+      import('./pages/admin-users/admin-users.component').then((m) => m.AdminUsersComponent),
+    title: 'دليل المستخدمين والصلاحيات — إدارة نوى | NAWA Users',
   },
   {
     path: 'categories',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-08', 'تصنيفات المحلات', 'Store Categories'),
+    loadComponent: () =>
+      import('./pages/admin-categories/admin-categories.component').then(
+        (m) => m.AdminCategoriesComponent,
+      ),
+    title: 'تصنيفات المحلات — إدارة نوى | NAWA Categories',
   },
   {
     path: 'zones',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-09', 'نطاقات التوصيل ومناطق نوى', 'Delivery Zones & Village Areas'),
+    loadComponent: () =>
+      import('./pages/admin-zones-areas/admin-zones-areas.component').then(
+        (m) => m.AdminZonesAreasComponent,
+      ),
+    title: 'نطاقات التوصيل ومناطق نوى — إدارة نوى | NAWA Zones',
   },
   {
     path: 'coupons',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-10', 'الكوبونات والعروض الترويجية', 'Coupons & Promotions'),
+    loadComponent: () =>
+      import('./pages/admin-coupons/admin-coupons.component').then((m) => m.AdminCouponsComponent),
+    title: 'الكوبونات والعروض الترويجية — إدارة نوى | NAWA Coupons',
   },
   {
     path: 'banners',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-11', 'إدارة البانرات الرئيسية', 'Home Banners'),
+    loadComponent: () =>
+      import('./pages/admin-banners/admin-banners.component').then((m) => m.AdminBannersComponent),
+    title: 'إدارة البانرات الرئيسية — إدارة نوى | NAWA Banners',
   },
   {
     path: 'payments',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminFinance'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-12', 'معاملات الدفع والمبالغ المستردة', 'Payment Transactions & Refunds'),
+    loadComponent: () =>
+      import('./pages/admin-payments/admin-payments.component').then(
+        (m) => m.AdminPaymentsComponent,
+      ),
+    title: 'معاملات الدفع والمبالغ المستردة — إدارة نوى | NAWA Payments',
   },
   {
     path: 'finance/settlements',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminFinance'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-13', 'تسويات المتاجر', 'Store Settlements'),
+    loadComponent: () =>
+      import('./pages/admin-settlements/admin-settlements.component').then(
+        (m) => m.AdminSettlementsComponent,
+      ),
+    title: 'تسويات المتاجر والمناديب — إدارة نوى | NAWA Settlements',
   },
   {
     path: 'finance/courier-cash',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminFinance'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-14', 'مطابقة تحصيل المناديب النقدي', 'Courier COD Reconciliation'),
+    loadComponent: () =>
+      import('./pages/admin-courier-cash/admin-courier-cash.component').then(
+        (m) => m.AdminCourierCashComponent,
+      ),
+    title: 'مطابقة تحصيل المناديب النقدي — إدارة نوى | NAWA Courier COD',
   },
   {
     path: 'finance/ledger',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminFinance'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-15', 'مستكشف القيود المالية', 'Ledger Explorer & Journal'),
+    loadComponent: () =>
+      import('./pages/admin-ledger/admin-ledger.component').then((m) => m.AdminLedgerComponent),
+    title: 'مستكشف القيود المالية — إدارة نوى | NAWA Ledger',
   },
   {
     path: 'reviews',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations', 'AdminSupport'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-16', 'مراجعة وإدارة التقييمات', 'Review Moderation'),
+    loadComponent: () =>
+      import('./pages/admin-reviews/admin-reviews.component').then((m) => m.AdminReviewsComponent),
+    title: 'مراجعة وإدارة التقييمات — إدارة نوى | NAWA Reviews',
   },
   {
     path: 'support',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations', 'AdminSupport'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-17', 'طابور تذاكر الدعم الفني', 'Support Ticket Queue'),
+    loadComponent: () =>
+      import('./pages/admin-support/admin-support.component').then((m) => m.AdminSupportComponent),
+    title: 'طابور تذاكر الدعم الفني — إدارة نوى | NAWA Support Queue',
   },
   {
     path: 'broadcast',
     canActivate: [adminRoleGuard(['AdminSuper', 'AdminOperations'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-18', 'الإشعارات الجماعية والتنبيهات', 'Announcements & Push Broadcast'),
+    loadComponent: () =>
+      import('./pages/admin-broadcast/admin-broadcast.component').then(
+        (m) => m.AdminBroadcastComponent,
+      ),
+    title: 'الإشعارات الجماعية والتنبيهات — إدارة نوى | NAWA Broadcast',
   },
   {
     path: 'settings',
     canActivate: [adminRoleGuard(['AdminSuper'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-19', 'إعدادات النظام والمميزات', 'System & Feature Settings'),
+    loadComponent: () =>
+      import('./pages/admin-settings/admin-settings.component').then(
+        (m) => m.AdminSettingsComponent,
+      ),
+    title: 'إعدادات النظام والمميزات — إدارة نوى | NAWA Settings',
   },
   {
     path: 'audit',
     canActivate: [adminRoleGuard(['AdminSuper'])],
-    component: NawlyRoutePlaceholderComponent,
-    data: adminPage('M-20', 'سجل التدقيق الأمني', 'Audit Log Viewer'),
+    loadComponent: () =>
+      import('./pages/admin-audit-logs/admin-audit-logs.component').then(
+        (m) => m.AdminAuditLogsComponent,
+      ),
+    title: 'سجل التدقيق الأمني — إدارة نوى | NAWA Audit Logs',
   },
 ];

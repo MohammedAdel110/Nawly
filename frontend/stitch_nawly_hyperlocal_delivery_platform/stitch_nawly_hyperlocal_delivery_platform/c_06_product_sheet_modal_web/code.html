@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تفاصيل الصنف والإضافات — ناولي</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-slate-900/60 text-light-on-surface min-h-[1024px] flex items-center justify-center p-6 font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Dismissible overlay linking back to Store Page -->
+  <a href="../store-page/StorePage.html" class="fixed inset-0" aria-label="إغلاق"></a>
+
+  <!-- Desktop Centered Modal Dialog Card (Product Customization Sheet) -->
+  <div class="relative z-10 bg-white rounded-3xl border border-light-outline-variant/80 shadow-2xl p-8 max-w-2xl w-full space-y-6 max-h-[942px] overflow-y-auto" data-stitch-vh="max-h-[942px]===max-h-[92vh]">
+    
+    <!-- Header with Close Action -->
+    <div class="flex items-start justify-between gap-4 border-b border-light-outline-variant/50 pb-4">
+      <div class="flex items-center gap-3">
+        <div class="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-800 border border-amber-200 flex items-center justify-center font-bold">
+          <span class="material-symbols-outlined text-4xl">kebab_dining</span>
+        </div>
+        <div>
+          <span class="text-xs font-headline font-bold text-light-primary">مشويات ومطعم البركة</span>
+          <h1 class="font-headline font-extrabold text-headline-sm text-light-on-surface">وجبة كفتة بلدي مشوية على الفحم</h1>
+        </div>
+      </div>
+
+      <a href="../store-page/StorePage.html" class="p-2 rounded-xl hover:bg-light-surface-variant text-light-outline hover:text-light-on-surface transition-colors" aria-label="إغلاق">
+        <span class="material-symbols-outlined text-2xl">close</span>
+      </a>
+    </div>
+
+    <!-- Dish Description & Base Price -->
+    <div class="p-4 rounded-2xl bg-light-surface-variant/30 border border-light-outline-variant/50 flex items-center justify-between">
+      <p class="text-xs text-light-on-surface-variant leading-relaxed max-w-md">
+        لحم بلدي صافي مشوي على فحم الخشب الطبيعي + سرفيس أرز بسمتي بالخلطة + سلطة طحينة + عيش بلدي ساخن من الفرن.
+      </p>
+      <div class="text-left shrink-0">
+        <span class="text-[11px] text-light-outline block font-headline">السعر الأساسي</span>
+        <strong class="font-code font-bold text-2xl text-light-primary">95.00 <span class="text-xs font-headline font-semibold">ج.م</span></strong>
+      </div>
+    </div>
+
+    <!-- Customization Section 1: Choose Rice Style (Required single select) -->
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline font-bold text-label-md text-light-on-surface">اختيار نوع الأرز <span class="text-error">*</span></h3>
+        <span class="text-xs bg-light-surface-variant text-light-outline px-2.5 py-0.5 rounded-full font-headline">إلزامي (اختر 1)</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-body-sm">
+        <label class="flex items-center justify-between p-3.5 rounded-xl border-2 border-light-primary bg-light-primary/5 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <input type="radio" name="rice" value="basmati" checked class="text-light-primary">
+            <span class="font-headline font-bold text-light-primary">أرز بسمتي أصفر بالخلطة</span>
+          </div>
+          <span class="text-xs text-light-outline font-headline">مجاناً</span>
+        </label>
+
+        <label class="flex items-center justify-between p-3.5 rounded-xl border border-light-outline-variant hover:border-light-outline cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <input type="radio" name="rice" value="egyptian" class="text-light-primary">
+            <span class="font-headline font-bold text-light-on-surface">أرز مصري بالشعرية والسمن</span>
+          </div>
+          <span class="text-xs text-light-outline font-headline">مجاناً</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Customization Section 2: Optional Extras (Checkboxes) -->
+    <div class="space-y-3 border-t border-light-outline-variant/40 pt-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline font-bold text-label-md text-light-on-surface">إضافات ومقبلات مقترحة</h3>
+        <span class="text-xs text-light-outline font-headline">اختياري</span>
+      </div>
+
+      <div class="space-y-2 text-body-sm">
+        <label class="flex items-center justify-between p-3 rounded-xl border border-light-outline-variant hover:bg-light-surface-variant/20 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" id="extra-tahina" onchange="calcTotal()" class="w-4 h-4 text-light-primary border-light-outline rounded">
+            <span>طبق سلطة طحينة إضافي كبير</span>
+          </div>
+          <strong class="font-code text-xs text-light-primary font-bold">+ 10.00 ج.م</strong>
+        </label>
+
+        <label class="flex items-center justify-between p-3 rounded-xl border border-light-outline-variant hover:bg-light-surface-variant/20 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" id="extra-bread" onchange="calcTotal()" class="w-4 h-4 text-light-primary border-light-outline rounded">
+            <span>5 أرغفة عيش بلدي ساخن إضافي</span>
+          </div>
+          <strong class="font-code text-xs text-light-primary font-bold">+ 5.00 ج.م</strong>
+        </label>
+
+        <label class="flex items-center justify-between p-3 rounded-xl border border-light-outline-variant hover:bg-light-surface-variant/20 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" id="extra-kofta" onchange="calcTotal()" class="w-4 h-4 text-light-primary border-light-outline rounded">
+            <span>قطعتين كفتة بلدي مشوية إضافية</span>
+          </div>
+          <strong class="font-code text-xs text-light-primary font-bold">+ 30.00 ج.م</strong>
+        </label>
+      </div>
+    </div>
+
+    <!-- Special Instructions Note -->
+    <div class="space-y-2 border-t border-light-outline-variant/40 pt-4">
+      <label class="block font-headline text-label-md text-light-on-surface">ملاحظات خاصة للمطبخ والشيف بنوى (اختياري)</label>
+      <input type="text" placeholder="مثال: زيادة البقدونس، بدون شطة، تسوية زيادة..." class="w-full px-4 py-2.5 rounded-xl border border-light-outline-variant bg-light-surface text-body-sm text-light-on-surface focus:ring-2 focus:ring-light-primary">
+    </div>
+
+    <!-- Bottom Bar: Quantity Stepper & Add to Cart CTA -->
+    <div class="pt-4 border-t border-light-outline-variant/60 flex items-center justify-between gap-4">
+      
+      <!-- Stepper -->
+      <div class="flex items-center gap-3 bg-light-surface-variant/50 p-1.5 rounded-xl border border-light-outline-variant/60">
+        <button type="button" onclick="changeQty(-1)" class="w-9 h-9 rounded-lg bg-white hover:bg-slate-50 text-light-on-surface flex items-center justify-center shadow-xs font-bold text-lg">
+          -
+        </button>
+        <span class="font-code font-bold text-lg text-light-primary px-2" id="qty-val">1</span>
+        <button type="button" onclick="changeQty(1)" class="w-9 h-9 rounded-lg bg-white hover:bg-slate-50 text-light-on-surface flex items-center justify-center shadow-xs font-bold text-lg">
+          +
+        </button>
+      </div>
+
+      <!-- Add to Cart CTA -->
+      <a href="../cart/Cart.html" class="flex-1 bg-light-primary hover:bg-light-primary/95 text-light-on-primary font-headline text-label-lg font-bold py-3.5 px-6 rounded-xl shadow-md shadow-light-primary/20 flex items-center justify-between gap-2 transition-all">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-xl">add_shopping_cart</span>
+          <span>إضافة الصنف لسلة الطلبات</span>
+        </div>
+        <div class="flex items-baseline gap-1" dir="ltr">
+          <span class="font-code font-bold text-lg" id="modal-total-price">95.00</span>
+          <span class="text-xs font-headline">EGP</span>
+        </div>
+      </a>
+
+    </div>
+
+  </div>
+
+  <script>
+    let qty = 1;
+    const basePrice = 95.0;
+
+    function changeQty(delta) {
+      if (qty + delta >= 1) {
+        qty += delta;
+        document.getElementById('qty-val').textContent = qty;
+        calcTotal();
+      }
+    }
+
+    function calcTotal() {
+      let extra = 0;
+      if (document.getElementById('extra-tahina').checked) extra += 10;
+      if (document.getElementById('extra-bread').checked) extra += 5;
+      if (document.getElementById('extra-kofta').checked) extra += 30;
+
+      const total = (basePrice + extra) * qty;
+      document.getElementById('modal-total-price').textContent = total.toFixed(2);
+    }
+  </script>
+
+
+</body></html>

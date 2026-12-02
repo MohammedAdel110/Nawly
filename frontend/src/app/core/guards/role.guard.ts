@@ -22,8 +22,20 @@ function requireAnyRole(allowedRoles: readonly RoleName[], loginPath: string): C
   };
 }
 
-export const customerGuard: CanActivateFn = requireAnyRole(['Customer'], '/signin');
-export const storeRoleGuard: CanActivateFn = requireAnyRole(STORE_ROLES, '/staff/signin');
+export const customerGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.isAuthenticated()) {
+    return router.createUrlTree(['/signin'], {
+      queryParams: { returnUrl: state.url },
+    });
+  }
+
+  return true;
+};
+export const storeRoleGuard: CanActivateFn = requireAnyRole([...STORE_ROLES, ...ADMIN_ROLES], '/staff/signin');
+export const storeOwnerGuard: CanActivateFn = requireAnyRole(['StoreOwner', ...ADMIN_ROLES], '/staff/signin');
 export const courierRoleGuard: CanActivateFn = requireAnyRole(['Courier'], '/staff/signin');
 
 export const adminRoleGuard = (subRoles: readonly RoleName[] = ADMIN_ROLES): CanActivateFn =>

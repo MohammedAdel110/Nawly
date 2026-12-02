@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import confetti from 'canvas-confetti';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -11,10 +12,11 @@ import {
   StoreCategoryDto,
   StoreDetailsDto,
 } from '../../../../core/models/api.models';
+import { AuthService } from '../../../../core/services/auth.service';
 import { DiscoveryService } from '../../../../core/services/discovery.service';
 import { normalizeEgyptianMobile } from '../../../../core/utils/phone.util';
 import { ParsedApiError, getFieldError, parseHttpError } from '../../../../core/utils/problem-details.util';
-import { NawlyAppShellPublicComponent } from '../../../../shared/components/app-shell-public/nawly-app-shell-public.component';
+import { NawlyPartnerShellComponent } from '../../../../shared/components/partner-shell/nawly-partner-shell.component';
 import { NawlyPasswordInputComponent } from '../../../../shared/components/password-input/nawly-password-input.component';
 import {
   NawlyPhoneInputComponent,
@@ -37,17 +39,60 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    NawlyAppShellPublicComponent,
+    NawlyPartnerShellComponent,
     NawlyPhoneInputComponent,
     NawlyPasswordInputComponent,
   ],
   template: `
-    <nawly-app-shell-public
-      brandIcon="storefront"
-      [brandBadge]="i18n.isRtl() ? 'بوابة التجار' : 'Store Portal'"
+    <nawly-partner-shell
+      [brandBadge]="i18n.isRtl() ? 'انضمام المتاجر والمطاعم' : 'Store Onboarding'"
     >
       <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        @if (submittedStore(); as created) {
+        @if (auth.isStoreUser()) {
+          <div class="max-w-2xl mx-auto nawly-card p-8 sm:p-10 text-center space-y-6">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-light-primary-container text-light-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-4xl" aria-hidden="true">storefront</span>
+            </div>
+
+            <div class="space-y-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-label font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                {{ i18n.pick('حساب متجر مسجّل بالفعل', 'Store account already registered') }}
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-headline font-bold text-slate-900">
+                {{ i18n.pick('حسابك مرتبط بمتجر على نوى بالفعل', 'You already manage a store on NAWA') }}
+              </h1>
+              <p class="text-sm sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed">
+                {{
+                  i18n.pick(
+                    'أنت مسجل الدخول حالياً بالحساب (' + (auth.session()?.fullName || '') + '). يمكنك إدارة الطلبات والمنيو مباشرة من لوحة المتجر، أو تسجيل الخروج إذا أردت التقديم لمتجر جديد.',
+                    'You are currently signed in as (' + (auth.session()?.fullName || '') + '). Open your Store Dashboard directly, or sign out to register a different store.'
+                  )
+                }}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <a routerLink="/store" class="nawly-btn-primary">
+                <span class="material-symbols-outlined text-lg" aria-hidden="true">dashboard</span>
+                <span>{{ i18n.pick('الانتقال إلى لوحة المتجر', 'Go to Store Dashboard') }}</span>
+              </a>
+              <a routerLink="/store/status" class="nawly-btn-outline">
+                <span class="material-symbols-outlined text-lg text-light-primary" aria-hidden="true">verified</span>
+                <span>{{ i18n.pick('حالة المتجر', 'Store Status') }}</span>
+              </a>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                class="text-xs font-label font-bold text-rose-700 hover:underline cursor-pointer"
+                (click)="auth.logout('/join/store').subscribe()"
+              >
+                {{ i18n.pick('تسجيل الخروج لتسجيل متجر آخر', 'Sign out to register another store') }}
+              </button>
+            </div>
+          </div>
+        } @else if (submittedStore(); as created) {
           <!-- Confirmation State -->
           <div class="max-w-2xl mx-auto bg-white rounded-3xl border border-light-outline-variant/80 shadow-xl p-8 sm:p-12 text-center">
             <div class="w-20 h-20 mx-auto rounded-full bg-emerald-50 border border-emerald-200 text-success flex items-center justify-center mb-6">
@@ -94,7 +139,7 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a
                 routerLink="/staff/signin"
-                class="min-h-[48px] px-6 py-3 rounded-xl bg-light-primary hover:bg-teal-900 text-white font-label font-bold inline-flex items-center gap-2 transition-colors"
+                class="min-h-[48px] px-6 py-3 rounded-xl bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold inline-flex items-center gap-2 transition-colors"
               >
                 <span class="material-symbols-outlined text-lg" aria-hidden="true">login</span>
                 <span>{{ i18n.isRtl() ? 'تسجيل دخول الشركاء' : 'Partner Sign in' }}</span>
@@ -171,6 +216,9 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
                 }
               }
             </div>
+            <p class="sm:hidden mt-3 pt-2.5 border-t border-slate-100 text-center text-xs font-label font-bold text-light-primary">
+              {{ stepLabels()[currentStep() - 1]?.label }}
+            </p>
           </div>
 
           @if (apiError(); as err) {
@@ -178,11 +226,6 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
               <span class="material-symbols-outlined text-error shrink-0 mt-0.5" aria-hidden="true">error</span>
               <div class="min-w-0">
                 <p>{{ err.message }}</p>
-                @if (err.traceId) {
-                  <p class="mt-1 text-xs opacity-80 font-code ltr-num">
-                    {{ i18n.dict().errTraceLabel }}: {{ err.traceId }}
-                  </p>
-                }
               </div>
             </div>
           }
@@ -426,7 +469,7 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
                       >
                         <div
                           class="absolute inset-0 opacity-45"
-                          style="background-image: radial-gradient(#006874 1px, transparent 1px); background-size: 20px 20px;"
+                          style="background-image: radial-gradient(#E84E0F 1px, transparent 1px); background-size: 20px 20px;"
                         ></div>
                         <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 300" aria-hidden="true">
                           <path d="M0,150 Q250,120 500,160 T800,140" fill="none" stroke="#FFFFFF" stroke-width="14" />
@@ -448,8 +491,8 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
                         </div>
 
                         <!-- Current GPS Coordinate Badge -->
-                        <div class="absolute bottom-3 start-3 bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-light-outline-variant text-label-sm font-code text-light-on-surface ltr-num shadow-xs">
-                          {{ displayCoords() }}
+                        <div class="absolute bottom-3 start-3 bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-light-outline-variant text-label-sm font-code text-light-on-surface shadow-xs">
+                          <span class="ltr-num inline-block">{{ displayCoords() }}</span>
                         </div>
 
                         <!-- Use Browser GPS Button -->
@@ -742,7 +785,7 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
                 @if (currentStep() < 4) {
                   <button
                     type="button"
-                    class="min-h-[52px] px-8 py-3 rounded-xl bg-light-primary hover:bg-teal-900 text-white font-label font-bold text-base shadow-md shadow-light-primary/20 inline-flex items-center gap-2 cursor-pointer transition-all"
+                    class="min-h-[52px] px-8 py-3 rounded-xl bg-light-primary hover:bg-[#C83E06] text-white font-label font-bold text-base shadow-md shadow-light-primary/20 inline-flex items-center gap-2 cursor-pointer transition-all"
                     (click)="nextStep()"
                   >
                     <span>{{ i18n.isRtl() ? 'الخطوة التالية' : 'Next Step' }}</span>
@@ -771,11 +814,12 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
           }
         }
       </div>
-    </nawly-app-shell-public>
+    </nawly-partner-shell>
   `,
 })
 export class JoinStoreComponent implements OnInit, CanComponentDeactivate {
   private readonly fb = inject(FormBuilder);
+  protected readonly auth = inject(AuthService);
   protected readonly discovery = inject(DiscoveryService);
   protected readonly i18n = inject(I18nService);
 
@@ -1097,6 +1141,12 @@ export class JoinStoreComponent implements OnInit, CanComponentDeactivate {
         next: (store) => {
           this.submitting.set(false);
           this.submittedStore.set(store);
+          void confetti({
+            particleCount: 75,
+            spread: 68,
+            origin: { y: 0.62 },
+            colors: ['#FF5A00', '#FFB347', '#10B981', '#0F1D33'],
+          });
         },
         error: (err: unknown) => {
           this.submitting.set(false);

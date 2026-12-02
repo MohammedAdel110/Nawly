@@ -1,0 +1,443 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تحكم المتجر - مطعم الحاتي الأصيل | ناولي</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#B45309',
+        'success': '#15803D',
+        'error': '#BA1A1A',
+        'warning': '#D97706',
+        'light-primary': '#006874',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#97F0FF',
+        'light-on-primary-container': '#001F24',
+        'light-secondary': '#4A6267',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCE8ED',
+        'light-on-secondary-container': '#051F23',
+        'light-surface': '#FBFDFD',
+        'light-on-surface': '#191C1D',
+        'light-surface-variant': '#DBE4E6',
+        'light-on-surface-variant': '#3F484A',
+        'light-outline': '#6F797B',
+        'light-outline-variant': '#BFC8CA',
+        'dark-primary': '#4FD8EB',
+        'dark-on-primary': '#00363D',
+        'dark-primary-container': '#004F58',
+        'dark-on-primary-container': '#97F0FF',
+        'dark-secondary': '#B0CBD0',
+        'dark-on-secondary': '#1B3439',
+        'dark-secondary-container': '#324B4F',
+        'dark-on-secondary-container': '#CCE8ED',
+        'dark-surface': '#191C1D',
+        'dark-on-surface': '#E1E3E3',
+        'dark-surface-variant': '#3F484A',
+        'dark-on-surface-variant': '#BFC8CA',
+        'dark-outline': '#899294',
+        'dark-outline-variant': '#3F484A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'body': ['"Tajawal"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'code': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-xl': ['34px', { lineHeight: '42px', fontWeight: '700' }],
+        'headline-xl-mobile': ['26px', { lineHeight: '34px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'code-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&amp;family=Tajawal:wght@400;500;700&amp;family=Source+Code+Pro:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Tajawal', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Cairo', sans-serif; }
+    .font-mono-num { font-family: 'Source Code Pro', monospace; }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Store Portal Top Header -->
+  <header class="bg-surface border-b border-outline-variant/30 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between gap-6">
+      
+      <!-- Brand & Store Name -->
+      <div class="flex items-center gap-6">
+        <a href="StoreDashboard.html" class="flex items-center gap-3">
+          <div class="w-11 h-11 bg-primary rounded-2xl flex items-center justify-center text-white font-black text-2xl shadow-sm">ن</div>
+          <div class="flex flex-col">
+            <span class="font-heading text-xl font-black text-primary tracking-tight leading-none">لوحة المتجر</span>
+            <span class="text-xs text-on-surface-variant font-medium">ناولي • شركاء نوى</span>
+          </div>
+        </a>
+
+        <div class="h-8 w-px bg-outline-variant/40 hidden md:block"></div>
+
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary font-black text-base flex items-center justify-center">ح</div>
+          <div>
+            <h2 class="font-heading font-black text-sm text-on-surface">مطعم الحاتي الأصيل</h2>
+            <div class="flex items-center gap-2 text-2xs">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="text-emerald-700 font-bold">المتجر مفتوح الآن</span>
+              <span class="text-on-surface-variant">• قرية نوى (طريق المحطة)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="hidden lg:flex items-center gap-6 font-bold text-sm text-on-surface-variant">
+        <a href="StoreDashboard.html" class="text-primary font-black">الرئيسية والإحصائيات</a>
+        <a href="../store-live-orders/StoreLiveOrders.html" class="hover:text-primary transition-colors flex items-center gap-2">
+          <span>الطلبات الحية</span>
+          <span class="px-2 py-0.5 rounded-full bg-error text-white font-mono-num text-xs">3</span>
+        </a>
+        <a href="../store-order-history/StoreOrderHistory.html" class="hover:text-primary transition-colors">سجل المبيعات</a>
+        <a href="../store-status/StoreStatus.html" class="hover:text-primary transition-colors">حالة الحساب</a>
+      </nav>
+
+      <!-- Store Control Actions -->
+      <div class="flex items-center gap-3">
+        <a href="../store-live-orders/StoreLiveOrders.html" class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-xs transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <span>لوحة التحضير المباشرة</span>
+        </a>
+        <a href="../staff-signin/StaffSignIn.html" class="p-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container transition-colors" title="تسجيل الخروج">
+          <svg class="w-5 h-5 text-error" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Dashboard Main Content -->
+  <main class="flex-1 max-w-7xl mx-auto px-6 py-8 w-full space-y-8">
+    
+    <!-- Welcome Strip & Operational Status Toggle -->
+    <div class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div>
+        <h1 class="font-heading text-2xl font-black text-on-surface">لوحة عمليات المتجر لليوم</h1>
+        <p class="text-sm text-on-surface-variant mt-1">تحديث لحظي لطلبات أهل نوى والمبالغ النقدية المحصلة ومواعيد الاستلام</p>
+      </div>
+
+      <div class="flex items-center gap-4 bg-surface-container-low px-5 py-3 rounded-2xl border border-outline-variant/30">
+        <div>
+          <span class="block text-2xs text-on-surface-variant">حالة استقبال طلبات القرية:</span>
+          <span class="font-bold text-sm text-emerald-700">مفتوح ويستقبل طلبات</span>
+        </div>
+        <button class="px-4 py-2 rounded-xl text-xs font-bold text-error bg-surface border border-outline-variant/40 hover:bg-error/5 transition-colors">
+          إيقاف مؤقت 30 دقيقة
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Metric Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      
+      <!-- Metric 1: Today's Orders -->
+      <div class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-on-surface-variant">طلبات اليوم</span>
+          <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+          </div>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="font-heading font-black text-3xl text-on-surface font-mono-num">24</span>
+          <span class="text-xs text-emerald-700 font-bold font-mono-num">+18% عن أمس</span>
+        </div>
+        <p class="text-2xs text-on-surface-variant">منها 3 طلبات قيد التحضير والتسليم حالياً</p>
+      </div>
+
+      <!-- Metric 2: Today's Cash Revenue -->
+      <div class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-on-surface-variant">مبيعات كاش اليوم</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="font-heading font-black text-3xl text-emerald-800 font-mono-num">3,850</span>
+          <span class="text-xs text-on-surface-variant font-bold">ج.م</span>
+        </div>
+        <p class="text-2xs text-on-surface-variant">متوسط قيمة الطلب 160 ج.م</p>
+      </div>
+
+      <!-- Metric 3: Pending Orders in Kitchen -->
+      <div class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-on-surface-variant">في المطبخ الآن</span>
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="font-heading font-black text-3xl text-amber-900 font-mono-num">3</span>
+          <span class="text-xs text-amber-800 font-bold">تتطلب تسليماً للمندوب</span>
+        </div>
+        <a href="../store-live-orders/StoreLiveOrders.html" class="text-2xs font-bold text-primary hover:underline block">
+          فتح شاشة المطبخ والطلبات ←
+        </a>
+      </div>
+
+      <!-- Metric 4: Courier Dispatch Status -->
+      <div class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-on-surface-variant">مناديب نوى في الخدمة</span>
+          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+          </div>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="font-heading font-black text-3xl text-on-surface font-mono-num">8</span>
+          <span class="text-xs text-emerald-700 font-bold">جاهزون للاستلام</span>
+        </div>
+        <p class="text-2xs text-on-surface-variant">متوسط وقت وصول المندوب للمحل: 6 دقائق</p>
+      </div>
+
+    </div>
+
+    <!-- Active Orders Fast Overview -->
+    <div class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-heading font-black text-lg text-on-surface">طلبات تتطلب إجراءً الآن</h3>
+          <p class="text-xs text-on-surface-variant mt-0.5">الطلبات الواردة حديثاً من زبائن نوى بانتظار التأكيد أو التسليم للمندوب</p>
+        </div>
+        <a href="../store-live-orders/StoreLiveOrders.html" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
+          <span>شاشة التحضير الكاملة (S-03)</span>
+          <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+        </a>
+      </div>
+
+      <!-- Quick Action Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-xs">
+          <thead>
+            <tr class="border-b border-outline-variant/30 text-on-surface-variant">
+              <th class="py-3 px-4 font-bold">رقم الطلب</th>
+              <th class="py-3 px-4 font-bold">العميل / العنوان في نوى</th>
+              <th class="py-3 px-4 font-bold">الأصناف</th>
+              <th class="py-3 px-4 font-bold">المبلغ كاش</th>
+              <th class="py-3 px-4 font-bold">الحالة</th>
+              <th class="py-3 px-4 font-bold">المندوب المعين</th>
+              <th class="py-3 px-4 font-bold text-left rtl:text-right">الإجراء السريع</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant/20">
+            
+            <!-- Order 1: Ready for pickup -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface">
+                <a href="../store-order-detail/StoreOrderDetail.html" class="text-primary hover:underline">#NW-8921</a>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-bold text-on-surface">أحمد يوسف</p>
+                <p class="text-2xs text-on-surface-variant">الميدان القبلي، بجوار مدرسة نوى</p>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-medium text-on-surface">1x وجبة كباب وكفتة مشكل + 2x أرز بسمتي</p>
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-emerald-800">
+                245 ج.م
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-bold bg-amber-100 text-amber-900">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                  <span>جاهز للاستلام</span>
+                </span>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-bold text-on-surface">محمود الدسوقي</p>
+                <p class="text-2xs text-on-surface-variant font-mono-num">0109 876 5432</p>
+              </td>
+              <td class="py-4 px-4 text-left rtl:text-right">
+                <a href="../store-order-detail/StoreOrderDetail.html" class="px-4 py-2 rounded-xl bg-primary text-white font-bold text-xs shadow-xs hover:bg-primary-hover transition-colors">
+                  تسليم للمندوب
+                </a>
+              </td>
+            </tr>
+
+            <!-- Order 2: In Kitchen -->
+            <tr class="hover:bg-surface-container-low transition-colors">
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface">
+                <a href="../store-order-detail/StoreOrderDetail.html" class="text-primary hover:underline">#NW-8925</a>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-bold text-on-surface">عمر الشيخ</p>
+                <p class="text-2xs text-on-surface-variant">طريق محطة قطار نوى</p>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-medium text-on-surface">2x حواوشي بلدي مخصوص + طحينة ومخلل</p>
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-emerald-800">
+                120 ج.م
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-bold bg-blue-100 text-blue-900">
+                  <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                  <span>قيد الشوي في المطبخ</span>
+                </span>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-bold text-on-surface">طارق مصطفى</p>
+                <p class="text-2xs text-on-surface-variant">في الطريق للمحل (3 د)</p>
+              </td>
+              <td class="py-4 px-4 text-left rtl:text-right">
+                <button class="px-4 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 font-bold text-xs text-on-surface transition-colors">
+                  تأكيد الجاهزية
+                </button>
+              </td>
+            </tr>
+
+            <!-- Order 3: New incoming -->
+            <tr class="hover:bg-surface-container-low transition-colors bg-primary/5">
+              <td class="py-4 px-4 font-mono-num font-bold text-on-surface">
+                <a href="../store-order-detail/StoreOrderDetail.html" class="text-primary hover:underline">#NW-8928</a>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-bold text-on-surface">د. سامح عبد العليم</p>
+                <p class="text-2xs text-on-surface-variant">الشارع الغربي بجوار المسجد الكبير</p>
+              </td>
+              <td class="py-4 px-4">
+                <p class="font-medium text-on-surface">1x نص كفتة كاش + شوربة لسان عصفور</p>
+              </td>
+              <td class="py-4 px-4 font-mono-num font-bold text-emerald-800">
+                195 ج.م
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-bold bg-error/15 text-error">
+                  <span class="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span>
+                  <span>طلب جديد (منذ دقيقة)</span>
+                </span>
+              </td>
+              <td class="py-4 px-4">
+                <span class="text-2xs text-on-surface-variant">جاري البحث عن أقرب مندوب</span>
+              </td>
+              <td class="py-4 px-4 text-left rtl:text-right">
+                <div class="flex items-center gap-2">
+                  <button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors">
+                    قبول والبدء
+                  </button>
+                  <button class="px-3 py-2 rounded-xl text-error hover:bg-error/10 text-xs font-bold transition-colors">
+                    رفض
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Quick Links to Operations -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <a href="../store-live-orders/StoreLiveOrders.html" class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs hover:border-primary/50 transition-all flex items-start gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+        </div>
+        <div>
+          <h4 class="font-heading font-bold text-base text-on-surface">شاشة الطلبات الحية (S-03)</h4>
+          <p class="text-xs text-on-surface-variant mt-1">عرض شاشات المطبخ، والتنبيه الصوتي للأوردرات الجديدة، وتأكيد خروج الطلب مع المندوب.</p>
+        </div>
+      </a>
+
+      <a href="../store-order-history/StoreOrderHistory.html" class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs hover:border-primary/50 transition-all flex items-start gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+        </div>
+        <div>
+          <h4 class="font-heading font-bold text-base text-on-surface">سجل مبيعات المتجر (S-05)</h4>
+          <p class="text-xs text-on-surface-variant mt-1">تقارير الأرباح والكاش الأسبوعية، وطباعة فواتير المحاسبة مع إدارة ناولي المحلية.</p>
+        </div>
+      </a>
+
+      <a href="../store-status/StoreStatus.html" class="bg-surface rounded-3xl border border-outline-variant/30 p-6 shadow-xs hover:border-primary/50 transition-all flex items-start gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        </div>
+        <div>
+          <h4 class="font-heading font-bold text-base text-on-surface">إعدادات المتجر والتراخيص</h4>
+          <p class="text-xs text-on-surface-variant mt-1">تعديل مواعيد العمل، أوقات فتح وإغلاق المحل، والبيانات البنكية ورقم هاتف المطبخ.</p>
+        </div>
+      </a>
+
+    </div>
+
+  </main>
+
+  <!-- Portal Footer -->
+  <footer class="bg-surface border-t border-outline-variant/30 mt-16 py-6">
+    <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
+      <span>بوابة متاجر ناولي • مطعم الحاتي الأصيل • نوى، مركز شبين القناطر</span>
+      <div class="flex items-center gap-6">
+        <span>هاتف الدعم الميداني: <strong class="font-mono-num text-primary">0101 234 5678</strong></span>
+      </div>
+    </div>
+  </footer>
+
+
+
+</body></html>

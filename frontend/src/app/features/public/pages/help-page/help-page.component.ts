@@ -125,10 +125,11 @@ const FAQS: readonly FaqItem[] = [
       [brandBadge]="i18n.isRtl() ? 'الدعم والمعلومات' : 'Help & Legal'"
     >
       <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
-        <!-- Teal Gradient Support Hero Card -->
-        <div class="bg-gradient-to-br from-light-primary to-teal-900 rounded-3xl p-7 sm:p-12 text-white shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
-          <div class="space-y-4 max-w-xl">
-            <span class="inline-flex items-center gap-2 bg-white/15 px-3.5 py-1.5 rounded-full text-label-sm font-label">
+        <!-- Mesh Support Hero Card -->
+        <div class="nawly-mesh-hero rounded-3xl p-7 sm:p-12 text-white shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 relative overflow-hidden">
+          <div class="nawly-subtle-grid absolute inset-0 opacity-35 pointer-events-none"></div>
+          <div class="relative z-10 space-y-4 max-w-xl">
+            <span class="inline-flex items-center gap-2 bg-white/12 border border-white/15 px-3.5 py-1.5 rounded-full text-label-sm font-label text-amber-200">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>
                 {{
@@ -143,7 +144,7 @@ const FAQS: readonly FaqItem[] = [
               {{ i18n.isRtl() ? 'أهلاً بك.. كيف نقدر نساعدك اليوم؟' : 'Hello — how can we help you today?' }}
             </h1>
 
-            <p class="text-body-md text-teal-100 leading-relaxed">
+            <p class="text-body-md text-slate-300 leading-relaxed">
               {{
                 i18n.isRtl()
                   ? 'واجهت مشكلة في طلبك؟ تريد الاستفسار عن استعادة كلمة مرور شريك أو الانضمام كمتجر أو كابتن؟ نحن بجانبك خطوة بخطوة.'
@@ -182,10 +183,10 @@ const FAQS: readonly FaqItem[] = [
           </label>
           <div class="relative">
             <span
-              class="material-symbols-outlined absolute start-4 top-1/2 -translate-y-1/2 text-light-outline text-xl pointer-events-none"
+              class="pointer-events-none absolute inset-y-0 start-0 flex w-12 items-center justify-center text-light-outline"
               aria-hidden="true"
             >
-              search
+              <span class="material-symbols-outlined text-xl">search</span>
             </span>
             <input
               id="faq-search"
@@ -267,6 +268,20 @@ const FAQS: readonly FaqItem[] = [
 
         <!-- Bottom Cross Navigation -->
         <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a
+            routerLink="/support"
+            class="nawly-btn-primary text-sm"
+          >
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">confirmation_number</span>
+            <span>{{ i18n.pick('تذاكر الدعم الفني', 'My Support Tickets') }}</span>
+          </a>
+          <a
+            routerLink="/stores"
+            class="min-h-[48px] px-5 py-2.5 rounded-xl border border-light-outline-variant bg-white hover:bg-light-surface-variant/30 font-label font-bold text-sm text-light-on-surface inline-flex items-center gap-2 transition-colors"
+          >
+            <span class="material-symbols-outlined text-lg text-light-primary" aria-hidden="true">storefront</span>
+            <span>{{ i18n.dict().navBrowseStores }}</span>
+          </a>
           <a
             routerLink="/terms"
             class="min-h-[48px] px-5 py-2.5 rounded-xl border border-light-outline-variant bg-white hover:bg-light-surface-variant/30 font-label font-bold text-sm text-light-on-surface inline-flex items-center gap-2 transition-colors"
