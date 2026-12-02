@@ -322,7 +322,10 @@ public sealed class FulfilmentCodAndPinHardeningIntegrationTests(NawlyApiFactory
             if (existingOffer1 is null)
             {
                 existingOffer1 = del1.CreateOffer(assignedCourierId, 1, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5));
-                await db.SaveChangesAsync();
+            }
+            else
+            {
+                existingOffer1.ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5);
             }
             offer1Id = existingOffer1.Id;
 
@@ -330,8 +333,12 @@ public sealed class FulfilmentCodAndPinHardeningIntegrationTests(NawlyApiFactory
             if (existingOffer2 is null)
             {
                 existingOffer2 = del2.CreateOffer(assignedCourierId, 1, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5));
-                await db.SaveChangesAsync();
             }
+            else
+            {
+                existingOffer2.ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5);
+            }
+            await db.SaveChangesAsync();
             offer2Id = existingOffer2.Id;
         }
 

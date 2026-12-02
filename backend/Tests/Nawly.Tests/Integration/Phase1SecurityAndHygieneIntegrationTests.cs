@@ -518,8 +518,11 @@ public sealed class Phase1SecurityAndHygieneIntegrationTests(NawlyApiFactory fac
         Assert.Null(loginRes.Tokens);
         Assert.False(string.IsNullOrWhiteSpace(loginRes.MfaChallengeToken));
 
+        var config = factory.Services.GetRequiredService<IConfiguration>();
+        var audience = config["Jwt:Audience"] ?? "Nawly.Clients";
+
         var rawMfaJwt = new JwtSecurityTokenHandler().ReadJwtToken(loginRes.MfaChallengeToken!);
-        Assert.Contains("Nawly.Clients.mfa", rawMfaJwt.Audiences);
+        Assert.Contains($"{audience}.mfa", rawMfaJwt.Audiences);
 
         // 2. MFA challenge token MUST be rejected (401) across [Authorize] endpoints and SignalR hubs
         using (var mfaBearerClient = CreateAuthenticatedClient(loginRes.MfaChallengeToken!))
@@ -535,10 +538,8 @@ public sealed class Phase1SecurityAndHygieneIntegrationTests(NawlyApiFactory fac
         }
 
         // 3. Defense-in-depth: even if a token carries the normal audience, "mfa_challenge: true" is rejected by OnTokenValidated
-        var config = factory.Services.GetRequiredService<IConfiguration>();
         var jwtSecret = config["Jwt:SecretKey"] ?? "Nawly-Dev-JWT-Signing-Key-Change-In-Production-2026!";
         var issuer = config["Jwt:Issuer"] ?? "Nawly.Api";
-        var audience = config["Jwt:Audience"] ?? "Nawly.Clients";
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
         var creds = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
         var nowUtc = DateTime.UtcNow;
