@@ -26,6 +26,7 @@ public sealed class AuthService(
     ITokenService tokenService,
     ISmsSender smsSender,
     IClock clock,
+    SecretCodeProtector secretCodeProtector,
     ISessionRevocationCache? sessionRevocationCache = null,
     ICurrentUser? currentUser = null,
     IAuthRepository? authRepository = null,
@@ -78,7 +79,7 @@ public sealed class AuthService(
             : existingUser is not null && existingUser.Status == UserStatus.Active;
 
         var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-        var codeHash = ServiceHelpers.HashSecretCode(code);
+        var codeHash = secretCodeProtector.HashSecretCode(code);
         var expiresAt = clock.UtcNow.AddMinutes(OtpExpiryMinutes);
 
         if (!shouldDispatchSms)
@@ -162,7 +163,7 @@ public sealed class AuthService(
         if (challenge is null || !challenge.CanVerify(clock.UtcNow))
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
-        if (!ServiceHelpers.VerifySecretCode(request.Code, challenge.CodeHash))
+        if (!secretCodeProtector.VerifySecretCode(request.Code, challenge.CodeHash))
         {
             challenge.IncrementAttempts();
             otpRepo.Update(challenge);
@@ -204,7 +205,7 @@ public sealed class AuthService(
         if (challenge is null || !challenge.CanVerify(clock.UtcNow))
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
-        if (!ServiceHelpers.VerifySecretCode(request.OtpCode, challenge.CodeHash))
+        if (!secretCodeProtector.VerifySecretCode(request.OtpCode, challenge.CodeHash))
         {
             challenge.IncrementAttempts();
             otpRepo.Update(challenge);
@@ -273,7 +274,7 @@ public sealed class AuthService(
         if (challenge is null || !challenge.CanVerify(clock.UtcNow))
             return Result.Failure<LoginResponseDto>(GenericInvalidOtpCredentialsError());
 
-        if (!ServiceHelpers.VerifySecretCode(request.OtpCode, challenge.CodeHash))
+        if (!secretCodeProtector.VerifySecretCode(request.OtpCode, challenge.CodeHash))
         {
             challenge.IncrementAttempts();
             otpRepo.Update(challenge);
@@ -660,7 +661,7 @@ public sealed class AuthService(
             ExpiresAt = now.AddMinutes(MfaChallengeExpiryMinutes),
             CreatedAt = now
         };
-        challenge.CodeHash = ServiceHelpers.HashSecretCode(challenge.Id.ToString("N"), deterministic: true);
+        challenge.CodeHash = secretCodeProtector.HashSecretCode(challenge.Id.ToString("N"), deterministic: true);
 
         await unitOfWork.GetRepository<OtpChallenge, Guid>().AddAsync(challenge, ct);
         if (saveImmediately)

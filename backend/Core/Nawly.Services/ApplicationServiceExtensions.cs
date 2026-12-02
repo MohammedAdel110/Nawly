@@ -72,7 +72,7 @@ public static class ApplicationServiceExtensions
         services.AddSingleton(new JwtSigningOptions(jwtSecret));
 
         var codePepper = ResolveAndValidateCodePepper(configuration, isDevelopment);
-        ServiceHelpers.ConfigureCodePepper(codePepper);
+        services.AddSingleton(new SecretCodeProtector(codePepper));
 
         services.Configure<NawlyOperationalOptions>(options => BindOperationalOptions(configuration, options));
 

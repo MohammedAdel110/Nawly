@@ -221,7 +221,7 @@ public static class WebSecurityExtensions
 
             options.AddPolicy("pin-verify", httpContext =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    GetGeneralApiPartitionKey(httpContext),
+                    GetPinVerifyPartitionKey(httpContext),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = environment?.IsDevelopment() == true ? 15 : 5,
@@ -270,6 +270,33 @@ public static class WebSecurityExtensions
         });
 
         return services;
+    }
+
+    public static string GetPinVerifyPartitionKey(HttpContext context)
+    {
+        var actorKey = GetGeneralApiPartitionKey(context);
+        var targetId = TryResolveNormalizedRouteId(context, "orderId")
+            ?? TryResolveNormalizedRouteId(context, "deliveryId");
+
+        return targetId is not null
+            ? $"pin:{actorKey}:{targetId}"
+            : actorKey;
+    }
+
+    private static string? TryResolveNormalizedRouteId(HttpContext context, string routeKey)
+    {
+        if (!context.Request.RouteValues.TryGetValue(routeKey, out var rawValue) || rawValue is null)
+            return null;
+
+        var rawText = rawValue.ToString()?.Trim();
+        if (string.IsNullOrWhiteSpace(rawText))
+            return null;
+
+        // Canonicalize GUIDs (lowercase "D" format) so format/case variations (e.g., "N" or uppercase)
+        // cannot bypass the per-order / per-delivery brute-force rate limit.
+        return Guid.TryParse(rawText, out var parsedGuid)
+            ? parsedGuid.ToString("D")
+            : rawText.ToLowerInvariant();
     }
 
     private static string GetClientIpPartitionKey(HttpContext context)

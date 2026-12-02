@@ -1,6 +1,15 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text.Json;
+using Nawly.Shared.DTOs.Auth.Login;
+using Nawly.Shared.DTOs.Cart;
+using Nawly.Shared.DTOs.Delivery;
+using Nawly.Shared.EnumHelper.OrderEnums;
+using Nawly.Shared.EnumHelper.PaymentEnums;
+using Nawly.Web.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -270,6 +279,167 @@ public sealed class FinalProductionReadinessPolishTests : IClassFixture<NawlyApi
             .AddSingleton<IPaymentGateway>(new SandboxPaymentGateway(stagingOnlineConfig))
             .BuildServiceProvider();
         Program.ValidateStartupGuards(stagingSandboxProvider, stagingOnlineConfig, stagingEnv);
+    }
+
+    [Fact]
+    public void PinVerifyPartitionKey_ScopesByCanonicalOrderOrDeliveryId_AndFallsBackWhenAbsent()
+    {
+        var userId = Guid.NewGuid();
+        var orderId = Guid.Parse("A1B2C3D4-E5F6-4711-89AB-CDEF01234567");
+        var otherOrderId = Guid.Parse("11111111-2222-4333-8444-555555555555");
+        var deliveryId = Guid.Parse("FEDCBA98-7654-4321-89AB-0123456789AB");
+
+        HttpContext BuildContext(string? routeKey = null, object? routeValue = null)
+        {
+            var ctx = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    [new Claim(ClaimTypes.NameIdentifier, userId.ToString("D"))],
+                    authenticationType: "TestAuth"))
+            };
+            ctx.Connection.RemoteIpAddress = IPAddress.Loopback;
+
+            if (routeKey is not null && routeValue is not null)
+                ctx.Request.RouteValues[routeKey] = routeValue;
+
+            return ctx;
+        }
+
+        var canonicalOrderKey = WebSecurityExtensions.GetPinVerifyPartitionKey(BuildContext("orderId", orderId.ToString("D")));
+        var upperNoDashOrderKey = WebSecurityExtensions.GetPinVerifyPartitionKey(BuildContext("orderId", orderId.ToString("N").ToUpperInvariant()));
+        var otherOrderKey = WebSecurityExtensions.GetPinVerifyPartitionKey(BuildContext("orderId", otherOrderId));
+        var deliveryKey = WebSecurityExtensions.GetPinVerifyPartitionKey(BuildContext("deliveryId", deliveryId.ToString("B").ToUpperInvariant()));
+        var fallbackKey = WebSecurityExtensions.GetPinVerifyPartitionKey(BuildContext());
+
+        Assert.Equal($"pin:user:{userId:D}:{orderId:D}", canonicalOrderKey);
+        Assert.Equal(canonicalOrderKey, upperNoDashOrderKey);
+        Assert.NotEqual(canonicalOrderKey, otherOrderKey);
+        Assert.Equal($"pin:user:{userId:D}:{deliveryId:D}", deliveryKey);
+        Assert.Equal($"user:{userId:D}", fallbackKey);
+    }
+
+    [Fact]
+    public async Task PinVerifyRateLimit_AllowsCompletingSixDistinctOrders_WhileBlockingSixthAttemptOnSameOrderAndDelivery()
+    {
+        await using var stagingFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            // Non-Development environment activates the strict Production permit limit (5 requests / 5 minutes).
+            builder.UseEnvironment(Environments.Staging);
+            builder.UseSetting("Seeding:EnableDemoData", "false");
+            builder.UseSetting("Sms:EndpointUrl", ValidSmsEndpoint);
+            builder.UseSetting("Sms:ApiKey", ValidSmsApiKey);
+            builder.UseSetting("Payments:OnlinePaymentsEnabled", "false");
+            builder.UseSetting("Jwt:SecretKey", ValidJwtSecret);
+            builder.UseSetting("Security:CodePepper", ValidCodePepper);
+            builder.UseSetting("Storage:SigningSecret", ValidStorageSecret);
+        });
+
+        using var anonClient = stagingFactory.CreateClient();
+
+        async Task<HttpClient> LoginClientAsync(string phone)
+        {
+            var loginRes = await anonClient.PostAsJsonAsync(
+                "/api/v1/auth/login/password",
+                new LoginRequestDto(phone, SeederAsync.DevDefaultDemoPassword, "PinVerifyRateLimitTests"),
+                NawlyApiFactory.JsonOptions);
+            Assert.Equal(HttpStatusCode.OK, loginRes.StatusCode);
+            var loginDto = (await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>(NawlyApiFactory.JsonOptions))!;
+            var client = stagingFactory.CreateClient();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", loginDto.Tokens!.AccessToken);
+            return client;
+        }
+
+        using var storeClient = await LoginClientAsync("01000000010");
+        using var customerClient = await LoginClientAsync("01000000020");
+        using var courierClient = await LoginClientAsync("01000000030");
+
+        // Ensure demo store is open regardless of wall-clock test execution hour
+        Assert.Equal(HttpStatusCode.NoContent, (await storeClient.PostAsync("/api/v1/store-portal/resume", null)).StatusCode);
+        var open24Hours = Enum.GetValues<DayOfWeek>()
+            .Select(day => new StoreOpeningHourDto(day, new TimeOnly(0, 0), new TimeOnly(23, 59), false))
+            .ToList();
+        Assert.Equal(HttpStatusCode.NoContent, (await storeClient.PutAsJsonAsync("/api/v1/store-portal/opening-hours", open24Hours, NawlyApiFactory.JsonOptions)).StatusCode);
+
+        var menu = await storeClient.GetFromJsonAsync<StoreMenuDto>("/api/v1/store-portal/menu", NawlyApiFactory.JsonOptions);
+        var categoryId = menu!.Categories[0].Id;
+
+        var createProdRes = await storeClient.PostAsJsonAsync(
+            "/api/v1/store-portal/menu/products",
+            new UpsertProductDto(categoryId, "Pin RateLimit Pickup Dish", "طبق اختبار حد الإكمال", "Test", "اختبار", null, 50m, null, true, 30, "SKU-PIN-RL", null, 5, 1),
+            NawlyApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.Created, createProdRes.StatusCode);
+        var product = (await createProdRes.Content.ReadFromJsonAsync<ProductDto>(NawlyApiFactory.JsonOptions))!;
+
+        // 1. Store cashier completes 6 (>5) DISTINCT orders within the 5-minute window -> zero HTTP 429
+        for (var i = 0; i < 6; i++)
+        {
+            Assert.Equal(
+                HttpStatusCode.OK,
+                (await customerClient.PostAsJsonAsync("/api/v1/cart/items", new UpsertCartItemDto(product.Id, 1, null, [], true), NawlyApiFactory.JsonOptions)).StatusCode);
+
+            var placeReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/orders")
+            {
+                Content = JsonContent.Create(new PlaceOrderRequestDto(null, FulfilmentType.Pickup, PaymentMethod.Cash), options: NawlyApiFactory.JsonOptions)
+            };
+            placeReq.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+            var placeRes = await customerClient.SendAsync(placeReq);
+            Assert.Equal(HttpStatusCode.Created, placeRes.StatusCode);
+            var placed = (await placeRes.Content.ReadFromJsonAsync<OrderDetailsDto>(NawlyApiFactory.JsonOptions))!;
+
+            Assert.Equal(HttpStatusCode.OK, (await storeClient.PostAsJsonAsync($"/api/v1/store-portal/orders/{placed.Id}/accept", new AcceptOrderDto(5), NawlyApiFactory.JsonOptions)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await storeClient.PostAsync($"/api/v1/store-portal/orders/{placed.Id}/preparing", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await storeClient.PostAsync($"/api/v1/store-portal/orders/{placed.Id}/ready", null)).StatusCode);
+
+            var completeRes = await storeClient.PostAsJsonAsync(
+                $"/api/v1/store-portal/orders/{placed.Id}/complete",
+                new CompleteStoreOrderDto(),
+                NawlyApiFactory.JsonOptions);
+            Assert.Equal(HttpStatusCode.OK, completeRes.StatusCode);
+            var completed = (await completeRes.Content.ReadFromJsonAsync<OrderDetailsDto>(NawlyApiFactory.JsonOptions))!;
+            Assert.Equal(OrderStatus.Delivered, completed.Status);
+        }
+
+        // 2. Repeated PIN verification attempts on the SAME orderId are capped at 5 per 5 min (6th hits 429, even across GUID format variations)
+        var targetOrderId = Guid.NewGuid();
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var res = await storeClient.PostAsJsonAsync(
+                $"/api/v1/store-portal/orders/{targetOrderId}/complete",
+                new CompleteStoreOrderDto("0000"),
+                NawlyApiFactory.JsonOptions);
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, res.StatusCode);
+        }
+
+        var sixthSameOrderRes = await storeClient.PostAsJsonAsync(
+            $"/api/v1/store-portal/orders/{targetOrderId.ToString("N").ToUpperInvariant()}/complete",
+            new CompleteStoreOrderDto("0000"),
+            NawlyApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.TooManyRequests, sixthSameOrderRes.StatusCode);
+        var orderRateLimitProblem = await sixthSameOrderRes.Content.ReadFromJsonAsync<JsonElement>(NawlyApiFactory.JsonOptions);
+        Assert.Equal("common.rate_limited", orderRateLimitProblem.GetProperty("code").GetString());
+
+        // 3. Courier MarkDelivered shares per-deliveryId isolation: 6th attempt on same deliveryId hits 429, another deliveryId succeeds past limiter
+        var targetDeliveryId = Guid.NewGuid();
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var res = await courierClient.PostAsJsonAsync(
+                $"/api/v1/courier/deliveries/{targetDeliveryId}/delivered",
+                new ConfirmDeliveryCodeDto("0000", null),
+                NawlyApiFactory.JsonOptions);
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, res.StatusCode);
+        }
+
+        var sixthSameDeliveryRes = await courierClient.PostAsJsonAsync(
+            $"/api/v1/courier/deliveries/{targetDeliveryId.ToString("N").ToUpperInvariant()}/delivered",
+            new ConfirmDeliveryCodeDto("0000", null),
+            NawlyApiFactory.JsonOptions);
+        Assert.Equal(HttpStatusCode.TooManyRequests, sixthSameDeliveryRes.StatusCode);
+
+        var otherDeliveryRes = await courierClient.PostAsJsonAsync(
+            $"/api/v1/courier/deliveries/{Guid.NewGuid()}/delivered",
+            new ConfirmDeliveryCodeDto("0000", null),
+            NawlyApiFactory.JsonOptions);
+        Assert.NotEqual(HttpStatusCode.TooManyRequests, otherDeliveryRes.StatusCode);
     }
 
     private static IConfiguration BuildValidProdConfig(Action<Dictionary<string, string?>>? mutate = null)

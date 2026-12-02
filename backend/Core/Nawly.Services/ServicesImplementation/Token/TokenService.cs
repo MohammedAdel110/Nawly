@@ -19,6 +19,7 @@ public sealed class TokenService(
     IConfiguration configuration,
     IClock clock,
     IUnitOfWork unitOfWork,
+    SecretCodeProtector secretCodeProtector,
     ICurrentUser? currentUser = null,
     JwtSigningOptions? signingOptions = null) : ITokenService
 {
@@ -109,7 +110,7 @@ public sealed class TokenService(
     }
 
     public string HashToken(string rawToken)
-        => ServiceHelpers.HashSecretCode(rawToken, deterministic: true);
+        => secretCodeProtector.HashSecretCode(rawToken, deterministic: true);
 
     public string GenerateMfaChallengeToken(Guid userId, Guid? challengeId = null)
     {

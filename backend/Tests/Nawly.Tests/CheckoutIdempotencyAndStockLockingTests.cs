@@ -20,6 +20,7 @@ using Nawly.Domain.Models.Ordering;
 using Nawly.Domain.Models.Platform;
 using Nawly.Presentation.Controllers.Order;
 using Nawly.Presentation.Controllers.Payment;
+using Nawly.Services.ServicesImplementation;
 using Nawly.Services.ServicesImplementation.Order;
 using Nawly.Services.ServicesImplementation.Pricing.StrategyPattern;
 using Nawly.Shared.Common.Configuration;
@@ -213,7 +214,8 @@ public sealed class CheckoutIdempotencyAndStockLockingTests
             new NoOpDomainEventDispatcher(),
             new StubCurrentUser(userId),
             clock,
-            Options.Create(new NawlyOperationalOptions()));
+            Options.Create(new NawlyOperationalOptions()),
+            new SecretCodeProtector("UnitTest-Code-Pepper-At-Least-32-Bytes-2026!#"));
 
         var placeResult = await sut.PlaceOrderAsync(
             userId,

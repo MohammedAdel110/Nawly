@@ -37,7 +37,8 @@ public sealed class DeliveryService(
     IDomainEventDispatcher domainEventDispatcher,
     ICurrentUser currentUser,
     IClock clock,
-    IOptions<NawlyOperationalOptions> operationalOptions) : IDeliveryService
+    IOptions<NawlyOperationalOptions> operationalOptions,
+    SecretCodeProtector secretCodeProtector) : IDeliveryService
 {
     public async Task<Result<DeliveryDto>> CreateForOrderAsync(Guid orderId, CancellationToken ct = default)
     {
@@ -476,7 +477,7 @@ public sealed class DeliveryService(
         }
 
         if (string.IsNullOrWhiteSpace(request.Code) ||
-            !ServiceHelpers.VerifyProtectedDeliveryPin(request.Code, order.Id, order.DeliveryPinCiphertext))
+            !secretCodeProtector.VerifyProtectedDeliveryPin(request.Code, order.Id, order.DeliveryPinCiphertext))
         {
             delivery.PinAttempts += 1;
             delivery.UpdatedAt = clock.UtcNow;

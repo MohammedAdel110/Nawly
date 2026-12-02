@@ -49,7 +49,8 @@ public sealed class OrderService(
     IDomainEventDispatcher domainEventDispatcher,
     ICurrentUser currentUser,
     IClock clock,
-    IOptions<NawlyOperationalOptions> operationalOptions) : IOrderService
+    IOptions<NawlyOperationalOptions> operationalOptions,
+    SecretCodeProtector secretCodeProtector) : IOrderService
 {
 
     public async Task<Result<OrderDetailsDto>> PlaceOrderAsync(
@@ -361,7 +362,7 @@ public sealed class OrderService(
                 if (request.FulfilmentType == FulfilmentType.Delivery)
                 {
                     var deliveryPin = RandomNumberGenerator.GetInt32(1000, 10000).ToString();
-                    order.DeliveryPinCiphertext = ServiceHelpers.ProtectDeliveryPin(deliveryPin, order.Id);
+                    order.DeliveryPinCiphertext = secretCodeProtector.ProtectDeliveryPin(deliveryPin, order.Id);
                 }
 
                 foreach (var item in orderItems)
@@ -543,7 +544,7 @@ public sealed class OrderService(
         var rawCourierPhone = orderDelivery?.Courier?.User?.PhoneNumber;
         var courierPhone = string.IsNullOrWhiteSpace(rawCourierPhone) ? null : rawCourierPhone;
         var revealedConfirmationCode = viewerRole == OrderActorRole.Customer && order.Status == OrderStatus.PickedUp
-            ? ServiceHelpers.UnprotectDeliveryPin(order.DeliveryPinCiphertext, order.Id)
+            ? secretCodeProtector.UnprotectDeliveryPin(order.DeliveryPinCiphertext, order.Id)
             : null;
 
         return Result.Success(order.ToDetailsDto(viewerRole, courierFirstName, courierPhone, revealedConfirmationCode));
@@ -749,7 +750,7 @@ public sealed class OrderService(
                     "4-digit delivery confirmation code is required to complete a self-delivery order."));
             }
 
-            if (!ServiceHelpers.VerifyProtectedDeliveryPin(confirmationCode, order.Id, order.DeliveryPinCiphertext))
+            if (!secretCodeProtector.VerifyProtectedDeliveryPin(confirmationCode, order.Id, order.DeliveryPinCiphertext))
             {
                 order.DeliveryPinAttempts += 1;
                 order.UpdatedAt = clock.UtcNow;

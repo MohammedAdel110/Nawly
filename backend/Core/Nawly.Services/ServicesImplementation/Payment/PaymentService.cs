@@ -30,7 +30,8 @@ public sealed class PaymentService(
     IRealtimeNotifier realtimeNotifier,
     ICurrentUser currentUser,
     IConfiguration configuration,
-    IClock clock) : IPaymentService
+    IClock clock,
+    SecretCodeProtector secretCodeProtector) : IPaymentService
 {
     private static readonly Error OnlinePaymentsDisabledError = Error.ServiceUnavailable(
         "payment.online_disabled",
@@ -188,7 +189,7 @@ public sealed class PaymentService(
 
             externalEventId = TryGetString(root, "eventId")
                 ?? TryGetString(root, "id")
-                ?? ServiceHelpers.HashSecretCode(rawPayload, deterministic: true);
+                ?? secretCodeProtector.HashSecretCode(rawPayload, deterministic: true);
 
             providerOrderId = TryGetString(root, "providerOrderId")
                 ?? TryGetString(root, "orderId");
@@ -240,7 +241,7 @@ public sealed class PaymentService(
         {
             Provider = provider,
             ExternalEventId = externalEventId,
-            PayloadHash = ServiceHelpers.HashSecretCode(rawPayload, deterministic: true),
+            PayloadHash = secretCodeProtector.HashSecretCode(rawPayload, deterministic: true),
             Signature = signatureHeader,
             ReceivedAt = clock.UtcNow
         };
